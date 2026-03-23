@@ -1,34 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
 import GameCanvas from './components/GameCanvas';
 import ControlPanel from './components/ControlPanel';
-import LoginScreen, { AuthMode, AuthResult } from './components/LoginScreen';
 import { GameState, WeatherType, TimeOfDay, FloorType, WaterTheme, ItemCategory } from './types';
-import { Save, Check, Sun, Volume2, VolumeX, LogOut } from 'lucide-react';
+import { Save, Check, Sun, Volume2, VolumeX } from 'lucide-react';
 
 type BgmType = 'WAVE' | 'PEACEFUL' | 'RAIN' | 'JAZZ' | 'NEWAGE' | 'CUSTOM_1' | 'CUSTOM_2';
-type StoredUserRecord = {
-  username: string;
-  password: string;
-  createdAt: string;
-  updatedAt: string;
-};
-type StoredUsers = Record<string, StoredUserRecord>;
 
 const CUSTOM_BGM_FILES: Record<'CUSTOM_1' | 'CUSTOM_2', string> = {
   CUSTOM_1: 'audio/bgm1.mp3',
   CUSTOM_2: 'audio/bgm2.mp3'
 };
-const USERS_STORAGE_KEY = 'yaloo-camp-users';
-const CURRENT_USER_STORAGE_KEY = 'yaloo-camp-current-user';
+const DEFAULT_PROFILE_ID = 'default';
 const LEGACY_SAVE_STORAGE_KEY = 'yaloo-camp-save';
-const USERNAME_REGEX = /^[A-Za-z]{3,16}$/;
-const PASSWORD_REGEX = /^\d{4}$/;
 const ALLOWED_HAIRSTYLES = ['SHORT', 'LONG', 'PONYTAIL', 'PONYTAIL_PINK', 'BUN_GREEN', 'HIPPIE'] as const;
 
 const resolveAssetUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 const canUseStorage = () => typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
 const getUserSaveKey = (username: string) => `yaloo-camp-save:${username}`;
-const normalizeUsername = (value: string) => value.trim().toLowerCase();
 const normalizeVector3 = (value: any, fallback: [number, number, number]): [number, number, number] => [
   typeof value?.[0] === 'number' ? value[0] : fallback[0],
   typeof value?.[1] === 'number' ? value[1] : fallback[1],
@@ -46,8 +34,8 @@ const normalizeHairstyle = (hairstyle: any) => {
 };
 
 const createDefaultGameState = (): GameState => ({
-  weather: WeatherType.SUNNY,
-  time: TimeOfDay.DAY,
+  weather: WeatherType.RAINY,
+  time: TimeOfDay.SUNSET,
   floor: FloorType.GRASS,
   waterTheme: WaterTheme.BLUE,
   islandTheme: 'forest',
@@ -57,7 +45,7 @@ const createDefaultGameState = (): GameState => ({
       id: 'tent_1',
       type: 'TRIANGLE',
       size: 'MEDIUM',
-      pattern: 'ORANGE',
+      pattern: 'HEARTS',
       rug: 'ETHNIC',
       isLit: false,
       isDoorOpen: true,
@@ -73,11 +61,11 @@ const createDefaultGameState = (): GameState => ({
     id: 'main_avatar',
     gender: 'FEMALE',
     skinTone: 'TONE1',
-    outfit: 'SKY_BIKINI_SKIRT',
-    shoes: 'RED_CANVAS',
-    hairstyle: 'LONG',
+    outfit: 'BLACK_ONEPIECE',
+    shoes: 'BAREFOOT',
+    hairstyle: 'PONYTAIL',
     blush: 'NONE',
-    accessories: [],
+    accessories: ['EARRINGS_HOOP', 'FLOWER_PIN'],
     position: [0, 0, 0],
     rotation: [0, 0, 0],
     pose: 'IDLE'
@@ -194,39 +182,6 @@ const normalizeLoadedGameState = (parsed: any): GameState => {
   return next as GameState;
 };
 
-const readStoredUsers = (): StoredUsers => {
-  if (!canUseStorage()) return {};
-  const raw = localStorage.getItem(USERS_STORAGE_KEY);
-  if (!raw) return {};
-
-  try {
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-
-    return Object.entries(parsed).reduce((acc, [key, value]) => {
-      if (!value || typeof value !== 'object') return acc;
-      const record = value as Partial<StoredUserRecord>;
-      const username = normalizeUsername(typeof record.username === 'string' ? record.username : key);
-      if (!username || typeof record.password !== 'string') return acc;
-      acc[username] = {
-        username,
-        password: record.password,
-        createdAt: typeof record.createdAt === 'string' ? record.createdAt : new Date().toISOString(),
-        updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : new Date().toISOString(),
-      };
-      return acc;
-    }, {} as StoredUsers);
-  } catch (error) {
-    console.error('Failed to parse users', error);
-    return {};
-  }
-};
-
-const writeStoredUsers = (users: StoredUsers) => {
-  if (!canUseStorage()) return;
-  localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
-};
-
 const loadGameStateForUser = (username: string): GameState => {
   if (!canUseStorage()) return createDefaultGameState();
   const saved = localStorage.getItem(getUserSaveKey(username));
@@ -245,52 +200,23 @@ const saveGameStateForUser = (username: string, gameState: GameState) => {
   localStorage.setItem(getUserSaveKey(username), JSON.stringify(gameState));
 };
 
-const migrateLegacySaveToUser = (username: string): GameState | null => {
-  if (!canUseStorage()) return null;
-  if (localStorage.getItem(getUserSaveKey(username))) {
-    return loadGameStateForUser(username);
+const loadInitialGameState = (): GameState => {
+  if (!canUseStorage()) return createDefaultGameState();
+  if (localStorage.getItem(getUserSaveKey(DEFAULT_PROFILE_ID))) {
+    return loadGameStateForUser(DEFAULT_PROFILE_ID);
   }
 
   const legacy = localStorage.getItem(LEGACY_SAVE_STORAGE_KEY);
-  if (!legacy) return null;
+  if (!legacy) return createDefaultGameState();
 
   try {
     const migratedState = normalizeLoadedGameState(JSON.parse(legacy));
-    saveGameStateForUser(username, migratedState);
+    saveGameStateForUser(DEFAULT_PROFILE_ID, migratedState);
     return migratedState;
   } catch (error) {
     console.error('Failed to migrate legacy save', error);
-    return null;
+    return createDefaultGameState();
   }
-};
-
-const getStoredCurrentUser = (): string | null => {
-  if (!canUseStorage()) return null;
-  const raw = localStorage.getItem(CURRENT_USER_STORAGE_KEY);
-  if (!raw) return null;
-  const username = normalizeUsername(raw);
-  return readStoredUsers()[username] ? username : null;
-};
-
-const setStoredCurrentUser = (username: string | null) => {
-  if (!canUseStorage()) return;
-  if (username) {
-    localStorage.setItem(CURRENT_USER_STORAGE_KEY, username);
-    return;
-  }
-  localStorage.removeItem(CURRENT_USER_STORAGE_KEY);
-};
-
-const validateUsername = (value: string) => {
-  const trimmed = value.trim();
-  if (!trimmed) return '아이디를 입력해주세요.';
-  if (!USERNAME_REGEX.test(trimmed)) return '아이디는 영어 3-16자만 사용할 수 있습니다.';
-  return null;
-};
-
-const validatePassword = (value: string) => {
-  if (!PASSWORD_REGEX.test(value)) return '비밀번호는 숫자 4자리여야 합니다.';
-  return null;
 };
 
 function App() {
@@ -300,8 +226,6 @@ function App() {
   const [isBgmOn, setIsBgmOn] = useState(true);
   const [bgmType, setBgmType] = useState<BgmType>('CUSTOM_2');
   const [isBgmMenuOpen, setIsBgmMenuOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState<string | null>(null);
-  const [authReady, setAuthReady] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved'>('idle');
   const bgmRef = useRef<{
     type: BgmType;
@@ -315,12 +239,7 @@ function App() {
   const [gameState, setGameState] = useState<GameState>(createDefaultGameState());
 
   useEffect(() => {
-    const storedUser = getStoredCurrentUser();
-    if (storedUser) {
-      setCurrentUser(storedUser);
-      setGameState(loadGameStateForUser(storedUser));
-    }
-    setAuthReady(true);
+    setGameState(loadInitialGameState());
   }, []);
 
   useEffect(() => {
@@ -349,84 +268,9 @@ function App() {
     setIsBgmMenuOpen(false);
   };
 
-  const applyUserSession = (username: string, nextState: GameState) => {
-    setStoredCurrentUser(username);
-    setCurrentUser(username);
-    setGameState(nextState);
-    setSaveStatus('idle');
-    resetOverlayState();
-  };
-
-  const handleAuthenticate = (mode: AuthMode, usernameInput: string, passwordInput: string): AuthResult => {
-    const usernameError = validateUsername(usernameInput);
-    if (usernameError) return { ok: false, error: usernameError };
-
-    const passwordError = validatePassword(passwordInput);
-    if (passwordError) return { ok: false, error: passwordError };
-
-    const username = normalizeUsername(usernameInput);
-    const now = new Date().toISOString();
-    const users = readStoredUsers();
-    const existingUser = users[username];
-
-    if (mode === 'login') {
-      if (!existingUser) {
-        return { ok: false, error: '존재하지 않는 아이디입니다. 새 계정을 만들어주세요.' };
-      }
-      if (existingUser.password !== passwordInput) {
-        return { ok: false, error: '비밀번호가 올바르지 않습니다.' };
-      }
-      users[username] = { ...existingUser, updatedAt: now };
-      writeStoredUsers(users);
-      applyUserSession(username, loadGameStateForUser(username));
-      return { ok: true };
-    }
-
-    if (existingUser) {
-      return { ok: false, error: '이미 사용 중인 아이디입니다.' };
-    }
-
-    users[username] = {
-      username,
-      password: passwordInput,
-      createdAt: now,
-      updatedAt: now,
-    };
-    writeStoredUsers(users);
-    applyUserSession(username, migrateLegacySaveToUser(username) ?? createDefaultGameState());
-    return { ok: true, message: '새 계정을 만들었습니다.' };
-  };
-
-  const handleLogout = () => {
-    try {
-      if (currentUser) {
-        saveGameStateForUser(currentUser, gameState);
-      }
-    } catch (error) {
-      console.error('Failed to save before logout', error);
-    }
-
-    if (bgmRef.current) {
-      bgmRef.current.gain.gain.value = 0;
-      bgmRef.current.stop();
-      bgmRef.current = null;
-    }
-
-    setStoredCurrentUser(null);
-    setCurrentUser(null);
-    setGameState(createDefaultGameState());
-    setSaveStatus('idle');
-    resetOverlayState();
-  };
-
   const saveGame = () => {
-    if (!currentUser) {
-      alert('로그인 후 저장할 수 있습니다.');
-      return;
-    }
-
     try {
-      saveGameStateForUser(currentUser, gameState);
+      saveGameStateForUser(DEFAULT_PROFILE_ID, gameState);
       showSaveSuccess();
     } catch (error) {
       console.error('Save failed', error);
@@ -854,19 +698,11 @@ function App() {
   }, []);
   
   useEffect(() => {
-    if (!currentUser) {
-      if (bgmRef.current) {
-        bgmRef.current.gain.gain.value = 0;
-        bgmRef.current.stop();
-        bgmRef.current = null;
-      }
-      return;
-    }
     setBgmEnabled(isBgmOn, bgmType);
-  }, [currentUser, isBgmOn, bgmType]);
+  }, [isBgmOn, bgmType]);
 
   useEffect(() => {
-    if (!currentUser || !isBgmOn) return;
+    if (!isBgmOn) return;
     const kickstart = () => {
       const node = ensureBgm(bgmType);
       if (!node) return;
@@ -879,7 +715,7 @@ function App() {
       window.removeEventListener('pointerdown', kickstart);
       window.removeEventListener('keydown', kickstart);
     };
-  }, [currentUser, isBgmOn, bgmType]);
+  }, [isBgmOn, bgmType]);
 
   const handleRemoveItem = (id: string) => {
     // Check if it's an item, pet, or friend (handled in ControlPanel mostly, but good to have here)
@@ -997,20 +833,6 @@ function App() {
     setIsBgmMenuOpen(false);
   };
 
-  if (!authReady) {
-    return (
-      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-orange-100 via-amber-50 to-sky-100">
-        <div className="rounded-full border-2 border-white bg-white/85 px-5 py-3 text-sm font-black tracking-wide text-slate-600 shadow-lg">
-          Loading camp...
-        </div>
-      </div>
-    );
-  }
-
-  if (!currentUser) {
-    return <LoginScreen onAuthenticate={handleAuthenticate} />;
-  }
-
   return (
     <div className="w-full h-full relative overflow-hidden">
       
@@ -1040,12 +862,9 @@ function App() {
               <h1 className="text-sm font-black text-orange-500 tracking-wide flex items-center gap-2">
                 ⛺ Zoey's camp
               </h1>
-              <span className="rounded-full bg-orange-100 px-2 py-1 text-[11px] font-black uppercase tracking-wide text-orange-600">
-                @{currentUser}
-              </span>
               <button 
                 onClick={saveGame}
-                className={`transition-all flex items-center justify-center gap-1 rounded-full px-2 py-1 text-xs font-black ${
+                className={`transition-all flex items-center justify-center rounded-full p-2 text-xs font-black ${
                   saveStatus === 'saved'
                     ? 'bg-emerald-100 text-emerald-600'
                     : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
@@ -1053,19 +872,10 @@ function App() {
                 title="Save Game"
               >
                 {saveStatus === 'saved' ? <Check size={16} /> : <Save size={16} />}
-                <span>{saveStatus === 'saved' ? 'Saved' : 'Save'}</span>
               </button>
            </div>
 
            <div className="flex items-center gap-2">
-            <button
-              onClick={handleLogout}
-              className="bg-white/80 backdrop-blur-md px-3 py-2 rounded-full shadow-lg border-2 border-white text-slate-600 font-bold text-xs hover:scale-105 transition-transform flex items-center gap-1"
-              title="Log out"
-            >
-              <LogOut size={14} />
-              LOG OUT
-            </button>
             <button
               onClick={handleWeatherButton}
               className={`w-9 h-9 rounded-full border-2 border-white shadow-lg flex items-center justify-center transition-transform ${
