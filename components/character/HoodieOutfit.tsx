@@ -1,6 +1,8 @@
 import { MeshStandardMaterial, Color } from 'three';
 import { useMemo } from 'react';
 
+type Position3 = [number, number, number];
+
 function HoodieMaterial() {
   const material = useMemo(() => {
     const mat = new MeshStandardMaterial({
@@ -13,7 +15,11 @@ function HoodieMaterial() {
   return <primitive object={material} attach="material" />;
 }
 
-export function HoodieOutfit({ position = [0, 0.6, 0] }) {
+type HoodieOutfitProps = {
+  position?: Position3;
+};
+
+export function HoodieOutfit({ position = [0, 0.6, 0] }: HoodieOutfitProps) {
   return (
     <group position={position}>
       {/* Main hoodie body */}

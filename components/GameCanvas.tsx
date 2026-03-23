@@ -113,7 +113,8 @@ const PetAutoMover = ({
                 const currentRot = pet.rotation?.[1] ?? desiredRot;
                 const rotationY = lerpAngle(currentRot, desiredRot, Math.min(1, alpha * 2.2));
                 changed = true;
-                return { ...pet, position: nextPos, rotation: [0, rotationY, 0] };
+                const nextRotation: [number, number, number] = [0, rotationY, 0];
+                return { ...pet, position: nextPos, rotation: nextRotation };
             });
             return changed ? { ...prev, pets: nextPets } : prev;
         });
@@ -1689,7 +1690,7 @@ const Snowman = () => (
         <mesh position={[0, 1.05, 0.4]} rotation={[1.5, 0, 0]}><coneGeometry args={[0.04, 0.25]} /><meshStandardMaterial color="#e67e22" /></mesh>
         
         {/* Red Scarf */}
-        <mesh position={[0, 0.8, 0]}><torusGeometry args={[0.3, 0.08, 8, 16]} rotation={[1.5, 0, 0]} /><meshStandardMaterial color="#e74c3c" /></mesh>
+        <mesh position={[0, 0.8, 0]} rotation={[1.5, 0, 0]}><torusGeometry args={[0.3, 0.08, 8, 16]} /><meshStandardMaterial color="#e74c3c" /></mesh>
         <mesh position={[0.2, 0.6, 0.2]} rotation={[0.2, 0, -0.2]}><capsuleGeometry args={[0.08, 0.4]} /><meshStandardMaterial color="#e74c3c" /></mesh>
 
         {/* Arms */}
@@ -1989,8 +1990,8 @@ const BirdModel = () => (
          <mesh position={[0, 0.1, 0.25]} rotation={[0.2,0,0]}><coneGeometry args={[0.04, 0.1]} /><meshStandardMaterial color="#f1c40f" /></mesh>
          <mesh position={[0.06, 0.15, 0.22]}><sphereGeometry args={[0.015]} /><meshBasicMaterial color="black" /></mesh>
          <mesh position={[-0.06, 0.15, 0.22]}><sphereGeometry args={[0.015]} /><meshBasicMaterial color="black" /></mesh>
-         <mesh position={[0.18, 0, 0]} rotation={[0,0,-0.5]}><ellipsoidGeometry args={[0.2, 0.05, 0.1]} /><meshToonMaterial color="white" /></mesh>
-         <mesh position={[-0.18, 0, 0]} rotation={[0,0,0.5]}><ellipsoidGeometry args={[0.2, 0.05, 0.1]} /><meshToonMaterial color="white" /></mesh>
+         <mesh position={[0.18, 0, 0]} rotation={[0,0,-0.5]} scale={[0.2, 0.05, 0.1]}><sphereGeometry args={[1, 16, 12]} /><meshToonMaterial color="white" /></mesh>
+         <mesh position={[-0.18, 0, 0]} rotation={[0,0,0.5]} scale={[0.2, 0.05, 0.1]}><sphereGeometry args={[1, 16, 12]} /><meshToonMaterial color="white" /></mesh>
          <mesh position={[0.05, -0.2, 0]}><cylinderGeometry args={[0.01, 0.01, 0.15]} /><meshBasicMaterial color="#e67e22" /></mesh>
          <mesh position={[-0.05, -0.2, 0]}><cylinderGeometry args={[0.01, 0.01, 0.15]} /><meshBasicMaterial color="#e67e22" /></mesh>
     </group>
@@ -2894,7 +2895,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             {/* Hood part of raincoat - visible behind head */}
             {avatar.outfit === 'YELLOW_RAINCOAT' && (
                 <group position={[0, -0.1, -0.15]} rotation={[0.2, 0, 0]}>
-                    <mesh><sphereGeometry args={[0.25, 16, 16, 0, Math.PI * 2, 0, 1.5]} rotation={[-Math.PI/2, 0, 0]} /><meshToonMaterial color="#f1c40f" side={THREE.DoubleSide} /></mesh>
+                    <mesh rotation={[-Math.PI / 2, 0, 0]}><sphereGeometry args={[0.25, 16, 16, 0, Math.PI * 2, 0, 1.5]} /><meshToonMaterial color="#f1c40f" side={THREE.DoubleSide} /></mesh>
                 </group>
             )}
             <mesh>
@@ -4371,7 +4372,7 @@ const GameCanvas = ({
 
                     {/* Grid only in edit mode */}
                     {isEditMode && (
-                        <Grid position={[0, 0.01, 0]} args={[40, 40]} cellColor={isNight ? "#444" : "white"} sectionColor={isNight ? "#666" : "white"} fadeDistance={25} opacity={0.3} />
+                        <Grid position={[0, 0.01, 0]} args={[40, 40]} cellColor={isNight ? "#444" : "white"} sectionColor={isNight ? "#666" : "white"} fadeDistance={25} />
                     )}
 
                     {gameState.tents.map(tent => (

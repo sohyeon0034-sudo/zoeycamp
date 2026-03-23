@@ -1,6 +1,8 @@
 import { MeshStandardMaterial, Color } from 'three';
 import { useMemo } from 'react';
 
+type Position3 = [number, number, number];
+
 function TwinTailsHairMaterial() {
   const material = useMemo(() => {
     const mat = new MeshStandardMaterial({
@@ -13,7 +15,11 @@ function TwinTailsHairMaterial() {
   return <primitive object={material} attach="material" />;
 }
 
-export function TwinTailsHair({ position = [0, 1.2, 0] }) {
+type TwinTailsHairProps = {
+  position?: Position3;
+};
+
+export function TwinTailsHair({ position = [0, 1.2, 0] }: TwinTailsHairProps) {
   return (
     <group position={position}>
       {/* Top hair cap */}

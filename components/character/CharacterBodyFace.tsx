@@ -1,6 +1,8 @@
 import { MeshStandardMaterial, Color } from 'three';
 import { useMemo } from 'react';
 
+type Position3 = [number, number, number];
+
 function SkinMaterial() {
   const material = useMemo(() => {
     const mat = new MeshStandardMaterial({
@@ -25,7 +27,11 @@ function BlushMaterial() {
   return <primitive object={material} attach="material" />;
 }
 
-export function CharacterBodyFace({ position = [0, 0.6, 0] }) {
+type CharacterBodyFaceProps = {
+  position?: Position3;
+};
+
+export function CharacterBodyFace({ position = [0, 0.6, 0] }: CharacterBodyFaceProps) {
   return (
     <group position={position}>
       {/* Body (cylinder) */}

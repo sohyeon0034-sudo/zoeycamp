@@ -3,14 +3,21 @@ import CharacterBodyFace from './CharacterBodyFace';
 import TwinTailsHair from './TwinTailsHair';
 import SideBraidHair from './SideBraidHair';
 import HoodieOutfit from './HoodieOutfit';
-import SweaterSkirtOutfit from './SweaterSkirtOutfit';
+import { SweaterSkirtOutfit } from './SweaterSkirtOutfit';
 
-// type: 'twinTails' | 'sideBraid' | ...
+type Position3 = [number, number, number];
+
+type Character3DProps = {
+  hair?: 'twinTails' | 'sideBraid';
+  outfit?: 'hoodie' | 'sweaterSkirt';
+  position?: Position3;
+};
+
 export function Character3D({
   hair = 'twinTails',
   outfit = 'hoodie',
   position = [0, 0, 0],
-}) {
+}: Character3DProps) {
   return (
     <group position={position}>
       <CharacterBodyFace />

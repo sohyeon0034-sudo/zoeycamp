@@ -1,19 +1,26 @@
 import { MeshStandardMaterial, Color } from 'three';
 import { useMemo } from 'react';
 
+type Position3 = [number, number, number];
+
 function BobHairMaterial() {
-  const material = useMemo(() => {
-     // const mat = new MeshStandardMaterial({
-     //   color: new Color('#e0b080'),
-     //   roughness: 0.65,
-     //   metalness: 0,
-     // });
-     // return mat;
-  }, []);
+  const material = useMemo(
+    () =>
+      new MeshStandardMaterial({
+        color: new Color('#e0b080'),
+        roughness: 0.65,
+        metalness: 0,
+      }),
+    []
+  );
   return <primitive object={material} attach="material" />;
 }
 
-export function BobHair({ position = [0, 1.2, 0] }) {
+type BobHairProps = {
+  position?: Position3;
+};
+
+export function BobHair({ position = [0, 1.2, 0] }: BobHairProps) {
   return (
     <group position={position}>
       {/* Main hemisphere */}
@@ -43,8 +50,5 @@ export function BobHair({ position = [0, 1.2, 0] }) {
     </group>
   );
 }
-  // export default BobHair;
-  // 
-  // 
-  // 
+
 export default BobHair;

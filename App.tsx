@@ -1,16 +1,297 @@
 import React, { useState, useEffect, useRef } from 'react';
 import GameCanvas from './components/GameCanvas';
 import ControlPanel from './components/ControlPanel';
-import { GameState, WeatherType, TimeOfDay, GameItem, FloorType, WaterTheme } from './types';
-import { Save, Check, Sun, Volume2, VolumeX } from 'lucide-react';
+import LoginScreen, { AuthMode, AuthResult } from './components/LoginScreen';
+import { GameState, WeatherType, TimeOfDay, FloorType, WaterTheme, ItemCategory } from './types';
+import { Save, Check, Sun, Volume2, VolumeX, LogOut } from 'lucide-react';
 
 type BgmType = 'WAVE' | 'PEACEFUL' | 'RAIN' | 'JAZZ' | 'NEWAGE' | 'CUSTOM_1' | 'CUSTOM_2';
+type StoredUserRecord = {
+  username: string;
+  password: string;
+  createdAt: string;
+  updatedAt: string;
+};
+type StoredUsers = Record<string, StoredUserRecord>;
 
 const CUSTOM_BGM_FILES: Record<'CUSTOM_1' | 'CUSTOM_2', string> = {
   CUSTOM_1: 'audio/bgm1.mp3',
   CUSTOM_2: 'audio/bgm2.mp3'
 };
+const USERS_STORAGE_KEY = 'yaloo-camp-users';
+const CURRENT_USER_STORAGE_KEY = 'yaloo-camp-current-user';
+const LEGACY_SAVE_STORAGE_KEY = 'yaloo-camp-save';
+const USERNAME_REGEX = /^[A-Za-z]{3,16}$/;
+const PASSWORD_REGEX = /^\d{4}$/;
+const ALLOWED_HAIRSTYLES = ['SHORT', 'LONG', 'PONYTAIL', 'PONYTAIL_PINK', 'BUN_GREEN', 'HIPPIE'] as const;
+
 const resolveAssetUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`;
+const canUseStorage = () => typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
+const getUserSaveKey = (username: string) => `yaloo-camp-save:${username}`;
+const normalizeUsername = (value: string) => value.trim().toLowerCase();
+const normalizeVector3 = (value: any, fallback: [number, number, number]): [number, number, number] => [
+  typeof value?.[0] === 'number' ? value[0] : fallback[0],
+  typeof value?.[1] === 'number' ? value[1] : fallback[1],
+  typeof value?.[2] === 'number' ? value[2] : fallback[2],
+];
+const normalizeOutfit = (outfit: any) => {
+  if (outfit === 'PINK_DRESS') return 'JEANS_BLOUSE';
+  if (outfit === 'YELLOW_MIDI_DRESS') return 'GREEN_ONEPIECE';
+  if (outfit === 'WHITE_FLOWER_DRESS') return 'GREEN_ONEPIECE';
+  return outfit;
+};
+const normalizeHairstyle = (hairstyle: any) => {
+  if (ALLOWED_HAIRSTYLES.includes(hairstyle)) return hairstyle;
+  return 'SHORT';
+};
+
+const createDefaultGameState = (): GameState => ({
+  weather: WeatherType.SUNNY,
+  time: TimeOfDay.DAY,
+  floor: FloorType.GRASS,
+  waterTheme: WaterTheme.BLUE,
+  islandTheme: 'forest',
+  cameraMode: 'ISLAND',
+  tents: [
+    {
+      id: 'tent_1',
+      type: 'TRIANGLE',
+      size: 'MEDIUM',
+      pattern: 'ORANGE',
+      rug: 'ETHNIC',
+      isLit: false,
+      isDoorOpen: true,
+      position: [4, 0, -4],
+    }
+  ],
+  placedItems: [
+    { id: 'start_tree_1', itemId: 'tree_pine', name: 'Pine Tree', icon: '🌲', category: ItemCategory.PLANT, position: [0, 0, -6], rotation: [0, 0, 0] },
+    { id: 'start_tree_2', itemId: 'tree_zelkova', name: 'Zelkova', icon: '🥦', category: ItemCategory.PLANT, position: [-8, 0, -5], rotation: [0, 0, 0] },
+    { id: 'start_tree_3', itemId: 'tree_round', name: 'Round Tree', icon: '🌳', category: ItemCategory.PLANT, position: [9, 0, 2], rotation: [0, 0, 0] },
+  ],
+  avatar: {
+    id: 'main_avatar',
+    gender: 'FEMALE',
+    skinTone: 'TONE1',
+    outfit: 'SKY_BIKINI_SKIRT',
+    shoes: 'RED_CANVAS',
+    hairstyle: 'LONG',
+    blush: 'NONE',
+    accessories: [],
+    position: [0, 0, 0],
+    rotation: [0, 0, 0],
+    pose: 'IDLE'
+  },
+  partners: [],
+  pets: [
+    {
+      id: 'pet_initial',
+      name: 'Cloudy',
+      type: 'Maltese',
+      mood: 'Happy',
+      lastThought: '',
+      icon: '🐶',
+      position: [-3, 0, 5],
+      rotation: [0, 0, 0]
+    }
+  ]
+});
+
+const normalizeLoadedGameState = (parsed: any): GameState => {
+  const fallback = createDefaultGameState();
+  if (!parsed || !parsed.avatar) return fallback;
+
+  const next: any = { ...fallback, ...parsed };
+
+  if (!next.tents && next.tent) {
+    next.tents = [{ ...next.tent }];
+  }
+
+  next.tents = Array.isArray(next.tents)
+    ? next.tents.map((tent: any, idx: number) => ({
+        id: tent?.id ?? `tent_${idx + 1}`,
+        type: tent?.type ?? 'TRIANGLE',
+        size: tent?.size ?? 'MEDIUM',
+        pattern: tent?.pattern ?? 'ORANGE',
+        rug: tent?.rug ?? 'ETHNIC',
+        isLit: tent?.isLit ?? false,
+        isDoorOpen: tent?.isDoorOpen ?? true,
+        position: normalizeVector3(tent?.position, [4, 0, -4]),
+      }))
+    : fallback.tents;
+
+  next.cameraMode = 'ISLAND';
+  next.waterTheme = next.waterTheme ?? WaterTheme.BLUE;
+  next.floor = next.floor ?? FloorType.GRASS;
+
+  const rawAvatar = next.avatar ?? {};
+  next.avatar = {
+    ...fallback.avatar,
+    ...rawAvatar,
+    skinTone: rawAvatar.skinTone ?? 'TONE1',
+    outfit: normalizeOutfit(rawAvatar.outfit ?? fallback.avatar.outfit),
+    hairstyle: normalizeHairstyle(rawAvatar.hairstyle),
+    position: [0, 0, 0],
+    rotation: normalizeVector3(rawAvatar.rotation, fallback.avatar.rotation),
+    pose: 'IDLE',
+  };
+
+  next.partners = Array.isArray(next.partners)
+    ? next.partners.map((partner: any, idx: number) => {
+        const basePartner = {
+          ...fallback.avatar,
+          id: `friend_${idx + 1}`,
+          gender: 'FEMALE' as const,
+          outfit: 'SKY_BIKINI_SKIRT' as const,
+          shoes: 'RED_CANVAS' as const,
+          hairstyle: 'LONG' as const,
+          accessories: [],
+          position: [0, 0, 0] as [number, number, number],
+          rotation: [0, 0, 0] as [number, number, number],
+          pose: 'IDLE' as const,
+          blush: 'NONE' as const,
+        };
+        return {
+          ...basePartner,
+          ...partner,
+          skinTone: partner?.skinTone ?? 'TONE1',
+          outfit: normalizeOutfit(partner?.outfit ?? basePartner.outfit),
+          hairstyle: normalizeHairstyle(partner?.hairstyle),
+          accessories: Array.isArray(partner?.accessories) ? partner.accessories : [],
+          position: normalizeVector3(partner?.position, basePartner.position),
+          rotation: normalizeVector3(partner?.rotation, basePartner.rotation),
+          pose: partner?.pose ?? 'IDLE',
+        };
+      })
+    : [];
+
+  next.pets = Array.isArray(next.pets)
+    ? next.pets.map((pet: any, idx: number) => ({
+        id: pet?.id ?? `pet_${idx + 1}`,
+        name: pet?.name ?? 'Cloudy',
+        type: pet?.type ?? 'Maltese',
+        mood: pet?.mood ?? 'Happy',
+        lastThought: pet?.lastThought ?? '',
+        icon: pet?.icon ?? '🐶',
+        position: [typeof pet?.position?.[0] === 'number' ? pet.position[0] : 0, 0, typeof pet?.position?.[2] === 'number' ? pet.position[2] : 0],
+        rotation: normalizeVector3(pet?.rotation, [0, 0, 0]),
+      }))
+    : fallback.pets;
+
+  next.placedItems = Array.isArray(next.placedItems)
+    ? next.placedItems.map((item: any) => ({
+        ...item,
+        position: normalizeVector3(item?.position, [0, 0, 0]),
+        rotation: normalizeVector3(item?.rotation, [0, 0, 0]),
+      }))
+    : fallback.placedItems;
+
+  const firstMailboxIndex = next.placedItems.findIndex((item: any) => item?.itemId === 'mailbox');
+  if (firstMailboxIndex !== -1) {
+    next.placedItems = next.placedItems.filter((item: any, idx: number) => item?.itemId !== 'mailbox' || idx === firstMailboxIndex);
+  }
+
+  return next as GameState;
+};
+
+const readStoredUsers = (): StoredUsers => {
+  if (!canUseStorage()) return {};
+  const raw = localStorage.getItem(USERS_STORAGE_KEY);
+  if (!raw) return {};
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+
+    return Object.entries(parsed).reduce((acc, [key, value]) => {
+      if (!value || typeof value !== 'object') return acc;
+      const record = value as Partial<StoredUserRecord>;
+      const username = normalizeUsername(typeof record.username === 'string' ? record.username : key);
+      if (!username || typeof record.password !== 'string') return acc;
+      acc[username] = {
+        username,
+        password: record.password,
+        createdAt: typeof record.createdAt === 'string' ? record.createdAt : new Date().toISOString(),
+        updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : new Date().toISOString(),
+      };
+      return acc;
+    }, {} as StoredUsers);
+  } catch (error) {
+    console.error('Failed to parse users', error);
+    return {};
+  }
+};
+
+const writeStoredUsers = (users: StoredUsers) => {
+  if (!canUseStorage()) return;
+  localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+};
+
+const loadGameStateForUser = (username: string): GameState => {
+  if (!canUseStorage()) return createDefaultGameState();
+  const saved = localStorage.getItem(getUserSaveKey(username));
+  if (!saved) return createDefaultGameState();
+
+  try {
+    return normalizeLoadedGameState(JSON.parse(saved));
+  } catch (error) {
+    console.error('Failed to load user save', error);
+    return createDefaultGameState();
+  }
+};
+
+const saveGameStateForUser = (username: string, gameState: GameState) => {
+  if (!canUseStorage()) return;
+  localStorage.setItem(getUserSaveKey(username), JSON.stringify(gameState));
+};
+
+const migrateLegacySaveToUser = (username: string): GameState | null => {
+  if (!canUseStorage()) return null;
+  if (localStorage.getItem(getUserSaveKey(username))) {
+    return loadGameStateForUser(username);
+  }
+
+  const legacy = localStorage.getItem(LEGACY_SAVE_STORAGE_KEY);
+  if (!legacy) return null;
+
+  try {
+    const migratedState = normalizeLoadedGameState(JSON.parse(legacy));
+    saveGameStateForUser(username, migratedState);
+    return migratedState;
+  } catch (error) {
+    console.error('Failed to migrate legacy save', error);
+    return null;
+  }
+};
+
+const getStoredCurrentUser = (): string | null => {
+  if (!canUseStorage()) return null;
+  const raw = localStorage.getItem(CURRENT_USER_STORAGE_KEY);
+  if (!raw) return null;
+  const username = normalizeUsername(raw);
+  return readStoredUsers()[username] ? username : null;
+};
+
+const setStoredCurrentUser = (username: string | null) => {
+  if (!canUseStorage()) return;
+  if (username) {
+    localStorage.setItem(CURRENT_USER_STORAGE_KEY, username);
+    return;
+  }
+  localStorage.removeItem(CURRENT_USER_STORAGE_KEY);
+};
+
+const validateUsername = (value: string) => {
+  const trimmed = value.trim();
+  if (!trimmed) return '아이디를 입력해주세요.';
+  if (!USERNAME_REGEX.test(trimmed)) return '아이디는 영어 3-16자만 사용할 수 있습니다.';
+  return null;
+};
+
+const validatePassword = (value: string) => {
+  if (!PASSWORD_REGEX.test(value)) return '비밀번호는 숫자 4자리여야 합니다.';
+  return null;
+};
 
 function App() {
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
@@ -19,6 +300,9 @@ function App() {
   const [isBgmOn, setIsBgmOn] = useState(true);
   const [bgmType, setBgmType] = useState<BgmType>('CUSTOM_2');
   const [isBgmMenuOpen, setIsBgmMenuOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saved'>('idle');
   const bgmRef = useRef<{
     type: BgmType;
     ctx: AudioContext;
@@ -26,175 +310,127 @@ function App() {
     play?: () => void;
     stop: () => void;
   } | null>(null);
-  
-  const [gameState, setGameState] = useState<GameState>({
-    weather: WeatherType.SUNNY,
-    time: TimeOfDay.DAY,
-    floor: FloorType.GRASS, // Initialize Floor
-    waterTheme: WaterTheme.BLUE,
-    islandTheme: 'forest',
-    cameraMode: 'ISLAND',
-    tents: [
-      {
-        id: 'tent_1',
-        type: 'TRIANGLE',
-        size: 'MEDIUM',
-        pattern: 'ORANGE', 
-        rug: 'ETHNIC', 
-        isLit: false,
-        isDoorOpen: true, 
-        position: [4, 0, -4],
-      }
-    ],
-    // Initialize with starter items so they are editable
-    placedItems: [
-        { id: 'start_tree_1', itemId: 'tree_pine', name: 'Pine Tree', icon: '🌲', category: 'PLANT' as any, position: [0, 0, -6], rotation: [0, 0, 0] },
-        { id: 'start_tree_2', itemId: 'tree_zelkova', name: 'Zelkova', icon: '🥦', category: 'PLANT' as any, position: [-8, 0, -5], rotation: [0, 0, 0] },
-        { id: 'start_tree_3', itemId: 'tree_round', name: 'Round Tree', icon: '🌳', category: 'PLANT' as any, position: [9, 0, 2], rotation: [0, 0, 0] },
-    ],
-    avatar: {
-      id: 'main_avatar',
-      gender: 'FEMALE',
-      skinTone: 'TONE1',
-      outfit: 'SKY_BIKINI_SKIRT',
-      shoes: 'RED_CANVAS',
-      hairstyle: 'LONG',
-      blush: 'NONE',
-      accessories: [], 
-      position: [0, 0, 0],
-      rotation: [0, 0, 0],
-      pose: 'IDLE'
-    },
-    partners: [],
-    pets: [
-      {
-        id: 'pet_initial',
-        name: 'Cloudy',
-        type: 'Maltese',
-        mood: 'Happy',
-        lastThought: '',
-        icon: '🐶',
-        position: [-3, 0, 5],
-        rotation: [0, 0, 0]
-      }
-    ]
-  });
+  const saveResetTimerRef = useRef<number | null>(null);
 
-  // Load state on mount
+  const [gameState, setGameState] = useState<GameState>(createDefaultGameState());
+
   useEffect(() => {
-    const saved = localStorage.getItem('yaloo-camp-save');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        // Basic validation/migration could go here
-        if (parsed && parsed.avatar) {
-          if (!parsed.tents && parsed.tent) {
-            parsed.tents = [{ ...parsed.tent }];
-          }
-          if (Array.isArray(parsed.tents)) {
-            parsed.tents = parsed.tents.map((t: any, idx: number) => ({
-              id: t.id ?? `tent_${idx + 1}`,
-              type: t.type ?? 'TRIANGLE',
-              size: t.size ?? 'MEDIUM',
-              pattern: t.pattern ?? 'ORANGE',
-              rug: t.rug ?? 'ETHNIC',
-              isLit: t.isLit ?? false,
-              isDoorOpen: t.isDoorOpen ?? true,
-              position: t.position ?? [4, 0, -4]
-            }));
-          } else {
-            parsed.tents = [{
-              id: 'tent_1',
-              type: 'TRIANGLE',
-              size: 'MEDIUM',
-              pattern: 'ORANGE',
-              rug: 'ETHNIC',
-              isLit: false,
-              isDoorOpen: true,
-              position: [4, 0, -4]
-            }];
-          }
-          if (!parsed.cameraMode) {
-            parsed.cameraMode = 'ISLAND';
-          }
-          if (!parsed.waterTheme) {
-            parsed.waterTheme = WaterTheme.BLUE;
-          }
-          if (parsed.avatar && !parsed.avatar.skinTone) {
-            parsed.avatar.skinTone = 'TONE1';
-          }
-          if (parsed.avatar && parsed.avatar.outfit === 'PINK_DRESS') {
-            parsed.avatar.outfit = 'JEANS_BLOUSE';
-          }
-          if (parsed.avatar && parsed.avatar.outfit === 'YELLOW_MIDI_DRESS') {
-            parsed.avatar.outfit = 'GREEN_ONEPIECE';
-          }
-          if (parsed.avatar && parsed.avatar.outfit === 'WHITE_FLOWER_DRESS') {
-            parsed.avatar.outfit = 'GREEN_ONEPIECE';
-          }
-          if (parsed.avatar && !['SHORT', 'LONG', 'PONYTAIL', 'PONYTAIL_PINK', 'BUN_GREEN', 'HIPPIE'].includes(parsed.avatar.hairstyle)) {
-            parsed.avatar.hairstyle = 'SHORT';
-          }
-          if (Array.isArray(parsed.partners)) {
-            parsed.partners = parsed.partners.map((p: any) => {
-              const withSkin = p.skinTone ? p : { ...p, skinTone: 'TONE1' };
-              if (withSkin.outfit === 'PINK_DRESS') {
-                return { ...withSkin, outfit: 'JEANS_BLOUSE' };
-              }
-              if (withSkin.outfit === 'YELLOW_MIDI_DRESS') {
-                return { ...withSkin, outfit: 'GREEN_ONEPIECE' };
-              }
-              if (withSkin.outfit === 'WHITE_FLOWER_DRESS') {
-                return { ...withSkin, outfit: 'GREEN_ONEPIECE' };
-              }
-              if (!['SHORT', 'LONG', 'PONYTAIL', 'PONYTAIL_PINK', 'BUN_GREEN', 'HIPPIE'].includes(withSkin.hairstyle)) {
-                return { ...withSkin, hairstyle: 'SHORT' };
-              }
-              return withSkin;
-            });
-          }
-          if (parsed.avatar) {
-            parsed.avatar.position = [0, 0, 0];
-            parsed.avatar.pose = 'IDLE';
-          }
-          if (Array.isArray(parsed.pets)) {
-            parsed.pets = parsed.pets.map((pet: any) => ({
-              ...pet,
-              position: [pet?.position?.[0] ?? 0, 0, pet?.position?.[2] ?? 0]
-            }));
-          }
-          if (Array.isArray(parsed.placedItems)) {
-            const firstMailboxIndex = parsed.placedItems.findIndex((item: any) => item?.itemId === 'mailbox');
-            if (firstMailboxIndex !== -1) {
-              parsed.placedItems = parsed.placedItems.filter((item: any, idx: number) => item?.itemId !== 'mailbox' || idx === firstMailboxIndex);
-            }
-          }
-          parsed.cameraMode = 'ISLAND';
-          setGameState(parsed);
-        }
-      } catch (e) {
-        console.error("Failed to load save", e);
-      }
+    const storedUser = getStoredCurrentUser();
+    if (storedUser) {
+      setCurrentUser(storedUser);
+      setGameState(loadGameStateForUser(storedUser));
     }
+    setAuthReady(true);
   }, []);
 
-  const saveGame = () => {
-    try {
-      localStorage.setItem('yaloo-camp-save', JSON.stringify(gameState));
-      // Simple visual feedback
-      const btn = document.getElementById('save-btn');
-      if (btn) {
-        const originalText = btn.innerHTML;
-        btn.innerHTML = 'Saved!';
-        btn.style.backgroundColor = '#4cd137';
-        setTimeout(() => {
-          btn.innerHTML = originalText;
-          btn.style.backgroundColor = '';
-        }, 1500);
+  useEffect(() => {
+    return () => {
+      if (saveResetTimerRef.current !== null) {
+        window.clearTimeout(saveResetTimerRef.current);
       }
-    } catch (e) {
-      console.error("Save failed", e);
-      alert("Could not save game (storage full?)");
+    };
+  }, []);
+
+  const showSaveSuccess = () => {
+    setSaveStatus('saved');
+    if (saveResetTimerRef.current !== null) {
+      window.clearTimeout(saveResetTimerRef.current);
+    }
+    saveResetTimerRef.current = window.setTimeout(() => {
+      setSaveStatus('idle');
+      saveResetTimerRef.current = null;
+    }, 1500);
+  };
+
+  const resetOverlayState = () => {
+    setSelectedItemId(null);
+    setIsEditMode(false);
+    setIsWeatherPanelOpen(false);
+    setIsBgmMenuOpen(false);
+  };
+
+  const applyUserSession = (username: string, nextState: GameState) => {
+    setStoredCurrentUser(username);
+    setCurrentUser(username);
+    setGameState(nextState);
+    setSaveStatus('idle');
+    resetOverlayState();
+  };
+
+  const handleAuthenticate = (mode: AuthMode, usernameInput: string, passwordInput: string): AuthResult => {
+    const usernameError = validateUsername(usernameInput);
+    if (usernameError) return { ok: false, error: usernameError };
+
+    const passwordError = validatePassword(passwordInput);
+    if (passwordError) return { ok: false, error: passwordError };
+
+    const username = normalizeUsername(usernameInput);
+    const now = new Date().toISOString();
+    const users = readStoredUsers();
+    const existingUser = users[username];
+
+    if (mode === 'login') {
+      if (!existingUser) {
+        return { ok: false, error: '존재하지 않는 아이디입니다. 새 계정을 만들어주세요.' };
+      }
+      if (existingUser.password !== passwordInput) {
+        return { ok: false, error: '비밀번호가 올바르지 않습니다.' };
+      }
+      users[username] = { ...existingUser, updatedAt: now };
+      writeStoredUsers(users);
+      applyUserSession(username, loadGameStateForUser(username));
+      return { ok: true };
+    }
+
+    if (existingUser) {
+      return { ok: false, error: '이미 사용 중인 아이디입니다.' };
+    }
+
+    users[username] = {
+      username,
+      password: passwordInput,
+      createdAt: now,
+      updatedAt: now,
+    };
+    writeStoredUsers(users);
+    applyUserSession(username, migrateLegacySaveToUser(username) ?? createDefaultGameState());
+    return { ok: true, message: '새 계정을 만들었습니다.' };
+  };
+
+  const handleLogout = () => {
+    try {
+      if (currentUser) {
+        saveGameStateForUser(currentUser, gameState);
+      }
+    } catch (error) {
+      console.error('Failed to save before logout', error);
+    }
+
+    if (bgmRef.current) {
+      bgmRef.current.gain.gain.value = 0;
+      bgmRef.current.stop();
+      bgmRef.current = null;
+    }
+
+    setStoredCurrentUser(null);
+    setCurrentUser(null);
+    setGameState(createDefaultGameState());
+    setSaveStatus('idle');
+    resetOverlayState();
+  };
+
+  const saveGame = () => {
+    if (!currentUser) {
+      alert('로그인 후 저장할 수 있습니다.');
+      return;
+    }
+
+    try {
+      saveGameStateForUser(currentUser, gameState);
+      showSaveSuccess();
+    } catch (error) {
+      console.error('Save failed', error);
+      alert('Could not save game (storage full?)');
     }
   };
 
@@ -618,11 +854,19 @@ function App() {
   }, []);
   
   useEffect(() => {
+    if (!currentUser) {
+      if (bgmRef.current) {
+        bgmRef.current.gain.gain.value = 0;
+        bgmRef.current.stop();
+        bgmRef.current = null;
+      }
+      return;
+    }
     setBgmEnabled(isBgmOn, bgmType);
-  }, [isBgmOn, bgmType]);
+  }, [currentUser, isBgmOn, bgmType]);
 
   useEffect(() => {
-    if (!isBgmOn) return;
+    if (!currentUser || !isBgmOn) return;
     const kickstart = () => {
       const node = ensureBgm(bgmType);
       if (!node) return;
@@ -635,7 +879,7 @@ function App() {
       window.removeEventListener('pointerdown', kickstart);
       window.removeEventListener('keydown', kickstart);
     };
-  }, [isBgmOn, bgmType]);
+  }, [currentUser, isBgmOn, bgmType]);
 
   const handleRemoveItem = (id: string) => {
     // Check if it's an item, pet, or friend (handled in ControlPanel mostly, but good to have here)
@@ -753,6 +997,20 @@ function App() {
     setIsBgmMenuOpen(false);
   };
 
+  if (!authReady) {
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-orange-100 via-amber-50 to-sky-100">
+        <div className="rounded-full border-2 border-white bg-white/85 px-5 py-3 text-sm font-black tracking-wide text-slate-600 shadow-lg">
+          Loading camp...
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return <LoginScreen onAuthenticate={handleAuthenticate} />;
+  }
+
   return (
     <div className="w-full h-full relative overflow-hidden">
       
@@ -782,17 +1040,32 @@ function App() {
               <h1 className="text-sm font-black text-orange-500 tracking-wide flex items-center gap-2">
                 ⛺ Zoey's camp
               </h1>
+              <span className="rounded-full bg-orange-100 px-2 py-1 text-[11px] font-black uppercase tracking-wide text-orange-600">
+                @{currentUser}
+              </span>
               <button 
-                id="save-btn"
                 onClick={saveGame}
-                className="text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center"
+                className={`transition-all flex items-center justify-center gap-1 rounded-full px-2 py-1 text-xs font-black ${
+                  saveStatus === 'saved'
+                    ? 'bg-emerald-100 text-emerald-600'
+                    : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
+                }`}
                 title="Save Game"
               >
-                <Save size={18} />
+                {saveStatus === 'saved' ? <Check size={16} /> : <Save size={16} />}
+                <span>{saveStatus === 'saved' ? 'Saved' : 'Save'}</span>
               </button>
            </div>
 
            <div className="flex items-center gap-2">
+            <button
+              onClick={handleLogout}
+              className="bg-white/80 backdrop-blur-md px-3 py-2 rounded-full shadow-lg border-2 border-white text-slate-600 font-bold text-xs hover:scale-105 transition-transform flex items-center gap-1"
+              title="Log out"
+            >
+              <LogOut size={14} />
+              LOG OUT
+            </button>
             <button
               onClick={handleWeatherButton}
               className={`w-9 h-9 rounded-full border-2 border-white shadow-lg flex items-center justify-center transition-transform ${

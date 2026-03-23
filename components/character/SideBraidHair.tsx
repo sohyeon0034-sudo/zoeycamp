@@ -1,6 +1,8 @@
 import { MeshStandardMaterial, Color } from 'three';
 import { useMemo } from 'react';
 
+type Position3 = [number, number, number];
+
 function SideBraidHairMaterial() {
   const material = useMemo(() => {
     const mat = new MeshStandardMaterial({
@@ -13,7 +15,11 @@ function SideBraidHairMaterial() {
   return <primitive object={material} attach="material" />;
 }
 
-export function SideBraidHair({ position = [0, 1.2, 0] }) {
+type SideBraidHairProps = {
+  position?: Position3;
+};
+
+export function SideBraidHair({ position = [0, 1.2, 0] }: SideBraidHairProps) {
   return (
     <group position={position}>
       {/* Top hair cap */}
