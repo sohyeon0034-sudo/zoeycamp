@@ -11,13 +11,13 @@ const MOVEMENT_SPEED = 4;
 const ISLAND_RADIUS = 22;
 const ISLAND_TOP_Y = 0;
 const ISLAND_HEIGHT = 0.6;
-const ISLAND_CENTER_HEIGHT = 1.3;
-const ISLAND_EDGE_HEIGHT = 0.8;
+const ISLAND_CENTER_HEIGHT = 1.0;
+const ISLAND_EDGE_HEIGHT = 1.0;
 const ISLAND_CENTER_RADIUS = 0.8;
 const ISLAND_EDGE_RADIUS = 1.0;
 const ISLAND_EDGE_Y_OFFSET = ISLAND_EDGE_HEIGHT - ISLAND_CENTER_HEIGHT;
-const PET_GROUND_OFFSET = -0.06;
-const TREE_GROUND_OFFSET = -0.08;
+const PET_GROUND_OFFSET = 0;
+const TREE_GROUND_OFFSET = 0;
 
 const getItemGroundOffset = (itemId: string) => {
     if (itemId.startsWith('tree_') || itemId === 'mini_tree') return TREE_GROUND_OFFSET;
@@ -40,6 +40,87 @@ const getTentScale = (size: TentSize) => (size === 'SMALL' ? 0.8 : (size === 'LA
 const getTentRadius = (size: TentSize) => 1.6 * getTentScale(size);
 
 const GREETINGS = ["Hi!", "Hello!", "Hey there!", "Yo!", "Nice day!", "Campsite looks great!", "Anyone have snacks?", "Relaxing...", "Good vibes only"];
+
+const PetAutoMover = ({
+    pets,
+    isEditMode,
+    homeRef,
+    setGameState
+}: {
+    pets: PetState[];
+    isEditMode: boolean;
+    homeRef: React.MutableRefObject<Record<string, [number, number, number]>>;
+    setGameState: React.Dispatch<React.SetStateAction<GameState>>;
+}) => {
+    const targetsRef = useRef<Record<string, [number, number, number]>>({});
+    const nextAtRef = useRef<Record<string, number>>({});
+    const phaseRef = useRef<Record<string, number>>({});
+    const accumRef = useRef(0);
+
+    const lerpAngle = useCallback((a: number, b: number, t: number) => {
+        const delta = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+        return a + delta * t;
+    }, []);
+
+    const pickTarget = useCallback((home: [number, number, number]) => {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 0.6 + Math.random() * 1.6;
+        const x = home[0] + Math.cos(angle) * dist;
+        const z = home[2] + Math.sin(angle) * dist;
+        const target = new THREE.Vector3(x, 0, z);
+        if (target.length() > ISLAND_RADIUS - 1) target.setLength(ISLAND_RADIUS - 1);
+        return [target.x, 0, target.z] as [number, number, number];
+    }, []);
+
+    useFrame((state, delta) => {
+        if (isEditMode || pets.length === 0) return;
+        accumRef.current += delta;
+        if (accumRef.current < 0.03) return; // smoother updates
+        const dt = accumRef.current;
+        accumRef.current = 0;
+        const now = state.clock.elapsedTime;
+
+        setGameState(prev => {
+            let changed = false;
+            const nextPets = prev.pets.map(pet => {
+                const home = homeRef.current[pet.id] || pet.position;
+                let target = targetsRef.current[pet.id];
+                if (phaseRef.current[pet.id] === undefined) {
+                    phaseRef.current[pet.id] = Math.random() * 1.6;
+                }
+                const phase = phaseRef.current[pet.id] ?? 0;
+                const nextAt = nextAtRef.current[pet.id] ?? phase;
+
+                if (!target || now >= nextAt) {
+                    target = pickTarget(home);
+                    targetsRef.current[pet.id] = target;
+                    nextAtRef.current[pet.id] = now + 3.0 + Math.random() * 3.5 + phase;
+                }
+
+                const dx = target[0] - pet.position[0];
+                const dz = target[2] - pet.position[2];
+                const dist = Math.hypot(dx, dz);
+                if (dist < 0.02) return pet;
+
+                const smooth = 1.6;
+                const alpha = (1 - Math.exp(-smooth * dt)) * 0.75;
+                const nextPos: [number, number, number] = [
+                    pet.position[0] + dx * alpha,
+                    0,
+                    pet.position[2] + dz * alpha
+                ];
+                const desiredRot = Math.atan2(dx, dz);
+                const currentRot = pet.rotation?.[1] ?? desiredRot;
+                const rotationY = lerpAngle(currentRot, desiredRot, Math.min(1, alpha * 2.2));
+                changed = true;
+                return { ...pet, position: nextPos, rotation: [0, rotationY, 0] };
+            });
+            return changed ? { ...prev, pets: nextPets } : prev;
+        });
+    });
+
+    return null;
+};
 const TABLETOP_ITEM_IDS = new Set([
     'pot',
     'coffee_pot',
@@ -613,22 +694,24 @@ const Tree = ({ type }: { type: number }) => {
                     <cylinderGeometry args={[0.14, 0.18, 0.8, 10]} />
                     <meshStandardMaterial color="#8d6b4f" roughness={0.9} />
                 </mesh>
-                <mesh position={[0, 2.2, 0]} castShadow>
-                    <sphereGeometry args={[1.1, 18, 16]} />
-                    <meshStandardMaterial color="#6dbb5a" roughness={0.85} />
-                </mesh>
-                <mesh position={[0.8, 2.1, -0.2]} castShadow>
-                    <sphereGeometry args={[0.7, 16, 14]} />
-                    <meshStandardMaterial color="#6dbb5a" roughness={0.85} />
-                </mesh>
-                <mesh position={[-0.8, 2.05, 0.1]} castShadow>
-                    <sphereGeometry args={[0.75, 16, 14]} />
-                    <meshStandardMaterial color="#6dbb5a" roughness={0.85} />
-                </mesh>
-                <mesh position={[0.1, 2.6, 0.3]} castShadow>
-                    <sphereGeometry args={[0.6, 14, 12]} />
-                    <meshStandardMaterial color="#6dbb5a" roughness={0.85} />
-                </mesh>
+                <group>
+                    <mesh position={[0, 2.2, 0]} castShadow>
+                        <sphereGeometry args={[1.1, 18, 16]} />
+                        <meshStandardMaterial color="#6dbb5a" roughness={0.85} />
+                    </mesh>
+                    <mesh position={[0.8, 2.1, -0.2]} castShadow>
+                        <sphereGeometry args={[0.7, 16, 14]} />
+                        <meshStandardMaterial color="#6dbb5a" roughness={0.85} />
+                    </mesh>
+                    <mesh position={[-0.8, 2.05, 0.1]} castShadow>
+                        <sphereGeometry args={[0.75, 16, 14]} />
+                        <meshStandardMaterial color="#6dbb5a" roughness={0.85} />
+                    </mesh>
+                    <mesh position={[0.1, 2.6, 0.3]} castShadow>
+                        <sphereGeometry args={[0.6, 14, 12]} />
+                        <meshStandardMaterial color="#6dbb5a" roughness={0.85} />
+                    </mesh>
+                </group>
             </group>
         );
     }
@@ -639,6 +722,12 @@ const Tree = ({ type }: { type: number }) => {
                 <cylinderGeometry args={[0.2, 0.3, 1]} />
                 <meshStandardMaterial color="#5d4037" />
             </mesh>
+            {type === 3 && (
+                <mesh position={[0, 0.5, 0]}>
+                    <cylinderGeometry args={[0.15, 0.2, 1.2]} />
+                    <meshStandardMaterial color="#ecf0f1" />
+                </mesh>
+            )}
             <group position={[0, 1, 0]}>
                 {type === 0 && ( // Pine
                     <group>
@@ -658,10 +747,7 @@ const Tree = ({ type }: { type: number }) => {
                     <mesh position={[0, 1, 0]}><sphereGeometry args={[1.3, 16, 16]} /><meshStandardMaterial color="#74c69d" /></mesh>
                 )}
                 {type === 3 && ( // Birch/Angular
-                    <group>
-                        <mesh position={[0, -0.5, 0]}><cylinderGeometry args={[0.15, 0.2, 1.2]} /><meshStandardMaterial color="#ecf0f1" /></mesh>
-                        <mesh position={[0, 0.8, 0]}><icosahedronGeometry args={[1.2, 0]} /><meshStandardMaterial color="#52b788" flatShading /></mesh>
-                    </group>
+                    <mesh position={[0, 0.8, 0]}><icosahedronGeometry args={[1.2, 0]} /><meshStandardMaterial color="#52b788" flatShading /></mesh>
                 )}
             </group>
         </group>
@@ -940,6 +1026,62 @@ const Marshmallow = () => (
         <mesh position={[0.05, 0.35, 0]} rotation={[0,0,-0.2]}><cylinderGeometry args={[0.08, 0.08, 0.12]} /><meshStandardMaterial color="#fff" /></mesh> 
         <mesh position={[0.02, 0.25, 0]} rotation={[0,0,-0.2]}><cylinderGeometry args={[0.08, 0.08, 0.12]} /><meshStandardMaterial color="#fff" /></mesh> 
     </group> 
+);
+const PineappleSkewer = () => (
+    <group rotation={[0, 0, -0.25]}>
+        <mesh position={[0, 0.2, 0]}>
+            <cylinderGeometry args={[0.02, 0.02, 0.6]} />
+            <meshStandardMaterial color="#d35400" />
+        </mesh>
+        {[
+            [0.34, 0.03, 0.02, 0.25],
+            [0.26, -0.02, -0.01, -0.15],
+            [0.18, 0.01, 0.03, 0.4]
+        ].map(([y, x, z, r], i) => (
+            <mesh key={`pine-${i}`} position={[x, y, z]} rotation={[0, r as number, 0]}>
+                <boxGeometry args={[0.12, 0.08, 0.08]} />
+                <meshStandardMaterial color="#f4d35e" roughness={0.6} />
+            </mesh>
+        ))}
+    </group>
+);
+const AsparagusSkewer = () => (
+    <group rotation={[0, 0, -0.25]}>
+        <mesh position={[0, 0.2, 0]}>
+            <cylinderGeometry args={[0.02, 0.02, 0.6]} />
+            <meshStandardMaterial color="#d35400" />
+        </mesh>
+        {[
+            [0.34, 0.0],
+            [0.26, 0.2],
+            [0.18, -0.2]
+        ].map(([y, r], i) => (
+            <mesh key={`aspa-${i}`} position={[0, y, 0]} rotation={[0, 0, Math.PI / 2 + (r as number)]}>
+                <capsuleGeometry args={[0.03, 0.16, 6, 10]} />
+                <meshStandardMaterial color={i === 0 ? '#5dbb63' : '#4fae57'} roughness={0.6} />
+            </mesh>
+        ))}
+        <mesh position={[0.12, 0.34, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <sphereGeometry args={[0.03, 10, 8]} />
+            <meshStandardMaterial color="#6fdc6b" />
+        </mesh>
+    </group>
+);
+const CoconutJuice = () => (
+    <group>
+        <mesh position={[0, 0.12, 0]}>
+            <sphereGeometry args={[0.16, 18, 14]} />
+            <meshStandardMaterial color="#c9a67a" roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 0.17, 0]} scale={[1, 0.6, 1]}>
+            <sphereGeometry args={[0.14, 16, 12]} />
+            <meshStandardMaterial color="#f4f1ea" roughness={0.4} />
+        </mesh>
+        <mesh position={[0.02, 0.28, 0]} rotation={[0, 0, 0.2]}>
+            <cylinderGeometry args={[0.01, 0.01, 0.2, 8]} />
+            <meshStandardMaterial color="#ff9f1a" />
+        </mesh>
+    </group>
 );
 const Tteokbokki = () => (
     <group>
@@ -1564,14 +1706,16 @@ const SnowPile = () => (
 );
 const MiniTree = () => (
     <group>
-        <mesh position={[0, 0.6, 0]}><coneGeometry args={[0.4, 1.2, 8]} /><meshStandardMaterial color="#2d6a4f" /></mesh>
-        <mesh position={[0, 0.9, 0]}><coneGeometry args={[0.3, 0.8, 8]} /><meshStandardMaterial color="#2d6a4f" /></mesh>
         <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[0.1, 0.1, 0.2]} /><meshStandardMaterial color="#5d4037" /></mesh>
-        {/* Lights */}
-        {[...Array(8)].map((_, i) => (
-            <mesh key={i} position={[Math.sin(i)*0.3, 0.3 + i*0.1, Math.cos(i)*0.3]}><sphereGeometry args={[0.04]} /><meshBasicMaterial color={['red', 'gold', 'blue'][i%3]} /></mesh>
-        ))}
-        <mesh position={[0, 1.3, 0]}><sphereGeometry args={[0.08]} /><meshBasicMaterial color="gold" /></mesh>
+        <group>
+            <mesh position={[0, 0.6, 0]}><coneGeometry args={[0.4, 1.2, 8]} /><meshStandardMaterial color="#2d6a4f" /></mesh>
+            <mesh position={[0, 0.9, 0]}><coneGeometry args={[0.3, 0.8, 8]} /><meshStandardMaterial color="#2d6a4f" /></mesh>
+            {/* Lights */}
+            {[...Array(8)].map((_, i) => (
+                <mesh key={i} position={[Math.sin(i)*0.3, 0.3 + i*0.1, Math.cos(i)*0.3]}><sphereGeometry args={[0.04]} /><meshBasicMaterial color={['red', 'gold', 'blue'][i%3]} /></mesh>
+            ))}
+            <mesh position={[0, 1.3, 0]}><sphereGeometry args={[0.08]} /><meshBasicMaterial color="gold" /></mesh>
+        </group>
     </group>
 );
 const CoffeeCup = () => (
@@ -2230,8 +2374,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
     } else if (isJumping.current && leftLeg.current && rightLeg.current && leftArm.current && rightArm.current) {
         leftLeg.current.rotation.x = 0.5;
         rightLeg.current.rotation.x = -0.5;
-        leftArm.current.rotation.x = 2.5;
-        rightArm.current.rotation.x = 2.5;
+        leftArm.current.rotation.x = -1.6;
+        rightArm.current.rotation.x = 1.6;
     } else if (leftLeg.current && rightLeg.current) {
         leftLeg.current.rotation.x = THREE.MathUtils.lerp(leftLeg.current.rotation.x, 0, 0.1);
         rightLeg.current.rotation.x = THREE.MathUtils.lerp(rightLeg.current.rotation.x, 0, 0.1);
@@ -2292,50 +2436,11 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
     return tex;
   }, []);
 
-  const flowerDressTexture = useMemo(() => {
-    const size = 96;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#fff8ee';
-    ctx.fillRect(0, 0, size, size);
-
-    const drawFlower = (x: number, y: number) => {
-      ctx.fillStyle = '#f5d142';
-      for (let i = 0; i < 6; i++) {
-        const angle = (i * Math.PI * 2) / 6;
-        const px = x + Math.cos(angle) * 9;
-        const py = y + Math.sin(angle) * 9;
-        ctx.beginPath();
-        ctx.arc(px, py, 4.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.fillStyle = '#f1b90b';
-      ctx.beginPath();
-      ctx.arc(x, y, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-    };
-
-    for (let y = 14; y < size; y += 26) {
-      for (let x = 12; x < size; x += 28) {
-        drawFlower(x + (y % 2 === 0 ? 0 : 6), y);
-      }
-    }
-
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(2.2, 2.2);
-    tex.needsUpdate = true;
-    return tex;
-  }, []);
-  
   const getLegColor = () => {
     switch(avatar.outfit) {
         case 'JEANS_BLOUSE': return '#3498db'; 
         case 'YELLOW_SHORTS': return '#333'; 
-        case 'YELLOW_MIDI_DRESS': return skinColor;
-        case 'WHITE_FLOWER_DRESS': return skinColor;
+        case 'GREEN_ONEPIECE': return skinColor;
         case 'BURGUNDY_SWEAT_JEAN_SKIRT': return '#7a1f2b';
         case 'BLACK_CHIC': return '#2c3e50'; 
         case 'BLACK_SUIT': return '#2d3436';
@@ -2370,7 +2475,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                         <meshToonMaterial color="#ff69b4" />
                     </mesh>
                     {/* Bikini Bottom */}
-                    <mesh position={[0, -0.25, 0]}><boxGeometry args={[shoulderWidth + 0.01, 0.1, torsoDepth + 0.01]} /><meshToonMaterial color="#ff69b4" /></mesh>
+                    <mesh position={[0, -0.22, 0]}><boxGeometry args={[shoulderWidth + 0.01, 0.12, torsoDepth + 0.01]} /><meshToonMaterial color="#ff69b4" /></mesh>
                 </group>
             );
         case 'SKY_BIKINI_SKIRT':
@@ -2457,7 +2562,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                      <mesh position={[0, -0.25, 0]}><boxGeometry args={[shoulderWidth + 0.02, 0.1, torsoDepth + 0.02]} /><meshToonMaterial color="#333" /></mesh>
                 </group>
             );
-        case 'YELLOW_MIDI_DRESS': {
+        case 'GREEN_ONEPIECE': {
             const skirtHeight = 0.42;
             const skirtTopY = -0.04;
             return (
@@ -2485,43 +2590,6 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     <mesh position={[0, skirtTopY - skirtHeight / 2 + 0.02, 0]}>
                         <boxGeometry args={[shoulderWidth + 0.02, skirtHeight, torsoDepth + 0.05]} />
                         <meshToonMaterial color="#5aa63c" />
-                    </mesh>
-                </group>
-            );
-        }
-        case 'WHITE_FLOWER_DRESS': {
-            const skirtHeight = 0.38;
-            const skirtTopY = -0.04;
-            return (
-                <group position={[0, bodyCenterY, 0]}>
-                    {/* Base body shape */}
-                    <mesh>
-                        <boxGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} />
-                        <meshToonMaterial color={skinColor} />
-                    </mesh>
-                    {/* Dress bodice */}
-                    <mesh position={[0, 0.02, 0.01]}>
-                        <boxGeometry args={[shoulderWidth + 0.04, torsoHeight * 0.82, torsoDepth + 0.06]} />
-                        <meshToonMaterial map={flowerDressTexture} color="#fff8ee" />
-                    </mesh>
-                    {/* Thin straps */}
-                    <mesh position={[shoulderWidth / 2 - 0.04, torsoHeight / 2 + 0.06, 0.05]}>
-                        <boxGeometry args={[0.05, 0.12, 0.12]} />
-                        <meshToonMaterial color="#fff3df" />
-                    </mesh>
-                    <mesh position={[-(shoulderWidth / 2 - 0.04), torsoHeight / 2 + 0.06, 0.05]}>
-                        <boxGeometry args={[0.05, 0.12, 0.12]} />
-                        <meshToonMaterial color="#fff3df" />
-                    </mesh>
-                    {/* Soft V neckline */}
-                    <mesh position={[0, torsoHeight * 0.16, torsoDepth / 2 + 0.01]} rotation={[Math.PI, 0, 0]}>
-                        <coneGeometry args={[0.065, 0.14, 4]} />
-                        <meshToonMaterial color={skinColor} />
-                    </mesh>
-                    {/* Knee-length skirt */}
-                    <mesh position={[0, skirtTopY - skirtHeight / 2, 0]}>
-                        <boxGeometry args={[shoulderWidth * 0.9, skirtHeight, torsoDepth + 0.08]} />
-                        <meshToonMaterial map={flowerDressTexture} color="#fff8ee" />
                     </mesh>
                 </group>
             );
@@ -2685,8 +2753,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
       switch(avatar.outfit) {
         case 'JEANS_BLOUSE': case 'WHITE_SHIRT_JEANS': return 'white';
         case 'YELLOW_SHORTS': case 'YELLOW_RAINCOAT': return '#f1c40f';
-        case 'YELLOW_MIDI_DRESS': return skinColor;
-        case 'WHITE_FLOWER_DRESS': return skinColor;
+        case 'GREEN_ONEPIECE': return skinColor;
         case 'BURGUNDY_SWEAT_JEAN_SKIRT': return '#7a1f2b';
         case 'BLACK_CHIC': case 'BLACK_SUIT': case 'BLACK_RASHGUARD': return '#2d3436';
         case 'NAVY_HOODIE': return '#1a237e';
@@ -2897,93 +2964,103 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                    </group>
                )}
             </group>
-            <group>
-                <mesh position={[0, 0.05, -0.05]}>
-                    <sphereGeometry args={[0.235]} />
-                    <meshToonMaterial color={hairColor} />
-                </mesh>
+            {!showRainHood && (
                 <group>
-                    <mesh position={[-0.03, 0.08, 0.18]} rotation={[0.1, 0, 0.08]}>
-                        <cylinderGeometry args={[0.012, 0.016, 0.16, 8]} />
+                    <mesh position={[0, 0.05, -0.05]}>
+                        <sphereGeometry args={[0.235]} />
                         <meshToonMaterial color={hairColor} />
                     </mesh>
-                    <mesh position={[0.03, 0.08, 0.18]} rotation={[0.1, 0, -0.08]}>
-                        <cylinderGeometry args={[0.012, 0.016, 0.16, 8]} />
-                        <meshToonMaterial color={hairColor} />
-                    </mesh>
-                </group>
-                {isPonytail && (
                     <group>
-                        <mesh position={[0, 0.1, -0.28]} rotation={[0.4, 0, 0]}>
-                            <capsuleGeometry args={[0.08, 0.36, 8, 16]} />
+                        <mesh position={[-0.03, 0.08, 0.18]} rotation={[0.1, 0, 0.08]}>
+                            <cylinderGeometry args={[0.012, 0.016, 0.16, 8]} />
                             <meshToonMaterial color={hairColor} />
                         </mesh>
-                        {isPonytailPink && (
-                            <mesh position={[0, 0.14, -0.18]} rotation={[Math.PI / 2, 0, 0]}>
-                                <torusGeometry args={[0.06, 0.02, 10, 20]} />
-                                <meshStandardMaterial color="#ff7eb9" emissive="#ff9fd4" emissiveIntensity={0.4} />
+                        <mesh position={[0.03, 0.08, 0.18]} rotation={[0.1, 0, -0.08]}>
+                            <cylinderGeometry args={[0.012, 0.016, 0.16, 8]} />
+                            <meshToonMaterial color={hairColor} />
+                        </mesh>
+                    </group>
+                    {isPonytail && (
+                        <group>
+                            <mesh position={[0, 0.1, -0.28]} rotation={[0.4, 0, 0]}>
+                                <capsuleGeometry args={[0.08, 0.36, 8, 16]} />
+                                <meshToonMaterial color={hairColor} />
                             </mesh>
-                        )}
-                    </group>
-                )}
-                {isTopBun && (
-                    <group>
-                        <mesh position={[0, 0.29, -0.08]}>
-                            <sphereGeometry args={[0.16, 18, 18]} />
-                            <meshToonMaterial color={hairColor} />
-                        </mesh>
-                        <mesh position={[0, 0.23, -0.08]} rotation={[Math.PI / 2, 0, 0]}>
-                            <torusGeometry args={[0.075, 0.008, 12, 24]} />
-                            <meshStandardMaterial color="#2ecc71" roughness={0.6} metalness={0} />
-                        </mesh>
-                    </group>
-                )}
-                {isHippie && (
-                    <group>
-                        {/* Back volume */}
-                        <mesh position={[0, -0.18, -0.1]}>
-                            <capsuleGeometry args={[0.24, 0.6, 8, 16]} />
-                            <meshToonMaterial color={hairColor} />
-                        </mesh>
-                        {/* Curly strands */}
-                        {[-0.18, 0.18].map((x, idx) => (
-                            <group key={`curl-${idx}`} position={[x, 0.05, 0.12]} rotation={[0, idx === 0 ? -0.25 : 0.25, 0]}>
-                                {[0, 1, 2, 3, 4].map(i => (
-                                    <mesh key={`curl-${idx}-${i}`} position={[Math.sin(i * 0.6) * 0.02, -0.08 * i, 0]}>
-                                        <torusGeometry args={[0.035, 0.012, 8, 16]} />
+                            {isPonytailPink && (
+                                <mesh position={[0, 0.14, -0.18]} rotation={[Math.PI / 2, 0, 0]}>
+                                    <torusGeometry args={[0.06, 0.02, 10, 20]} />
+                                    <meshStandardMaterial color="#ff7eb9" emissive="#ff9fd4" emissiveIntensity={0.4} />
+                                </mesh>
+                            )}
+                        </group>
+                    )}
+                    {isTopBun && (
+                        <group>
+                            <mesh position={[0, 0.29, -0.08]}>
+                                <sphereGeometry args={[0.16, 18, 18]} />
+                                <meshToonMaterial color={hairColor} />
+                            </mesh>
+                            <mesh position={[0, 0.23, -0.08]} rotation={[Math.PI / 2, 0, 0]}>
+                                <torusGeometry args={[0.075, 0.008, 12, 24]} />
+                                <meshStandardMaterial color="#2ecc71" roughness={0.6} metalness={0} />
+                            </mesh>
+                        </group>
+                    )}
+                    {isHippie && (
+                        <group>
+                            {/* Back volume */}
+                            <mesh position={[0, -0.18, -0.1]}>
+                                <capsuleGeometry args={[0.24, 0.6, 8, 16]} />
+                                <meshToonMaterial color={hairColor} />
+                            </mesh>
+                            {/* Curly strands */}
+                            {[-0.18, 0.18].map((x, idx) => (
+                                <group key={`curl-${idx}`} position={[x, 0.05, 0.12]} rotation={[0, idx === 0 ? -0.25 : 0.25, 0]}>
+                                    {[0, 1, 2, 3, 4].map(i => (
+                                        <mesh key={`curl-${idx}-${i}`} position={[Math.sin(i * 0.6) * 0.02, -0.08 * i, 0]}>
+                                            <torusGeometry args={[0.035, 0.012, 8, 16]} />
+                                            <meshToonMaterial color={hairColor} />
+                                        </mesh>
+                                    ))}
+                                </group>
+                            ))}
+                            <group position={[0, 0.03, 0.13]}>
+                                {[0, 1, 2].map(i => (
+                                    <mesh key={`curl-front-${i}`} position={[0, -0.07 * i, 0]}>
+                                        <torusGeometry args={[0.03, 0.01, 8, 16]} />
                                         <meshToonMaterial color={hairColor} />
                                     </mesh>
                                 ))}
                             </group>
-                        ))}
-                        <group position={[0, 0.03, 0.13]}>
-                            {[0, 1, 2].map(i => (
-                                <mesh key={`curl-front-${i}`} position={[0, -0.07 * i, 0]}>
-                                    <torusGeometry args={[0.03, 0.01, 8, 16]} />
-                                    <meshToonMaterial color={hairColor} />
-                                </mesh>
-                            ))}
                         </group>
-                    </group>
-                )}
-                {isLongHair && (
-                    <mesh position={[0, -0.2, -0.1]}>
-                        <boxGeometry args={[0.46, 0.5, 0.15]} />
-                        <meshToonMaterial color={hairColor} />
-                    </mesh>
-                )}
-                {isBob && (
-                    <mesh position={[0, -0.05, -0.1]}>
-                        <boxGeometry args={[0.49, 0.3, 0.2]} />
-                        <meshToonMaterial color={hairColor} />
-                    </mesh>
-                )}
-            </group>
+                    )}
+                    {isLongHair && (
+                        <mesh position={[0, -0.2, -0.1]}>
+                            <boxGeometry args={[0.46, 0.5, 0.15]} />
+                            <meshToonMaterial color={hairColor} />
+                        </mesh>
+                    )}
+                    {isBob && (
+                        <mesh position={[0, -0.05, -0.1]}>
+                            <boxGeometry args={[0.49, 0.3, 0.2]} />
+                            <meshToonMaterial color={hairColor} />
+                        </mesh>
+                    )}
+                </group>
+            )}
             <group position={[0, 0.05, 0]}>
-              {avatar.accessories.includes('RIBBON') && <mesh position={[0, 0.23, 0.1]} rotation={[0,0, -0.2]}><boxGeometry args={[0.3, 0.15, 0.05]} /><meshToonMaterial color="#ff7675" /></mesh>}
+              {!showRainHood && avatar.accessories.includes('RIBBON') && <mesh position={[0, 0.23, 0.1]} rotation={[0,0, -0.2]}><boxGeometry args={[0.3, 0.15, 0.05]} /><meshToonMaterial color="#ff7675" /></mesh>}
               {showRainHood && (
                  <group position={[0, 0.1, 0.05]}>
-                   <mesh><sphereGeometry args={[0.26, 32, 32, 0, Math.PI*2, 0, 1.55]} /><meshToonMaterial color="#f1c40f" /></mesh>
+                   {/* Hood shell (front + back) */}
+                   <mesh>
+                     <sphereGeometry args={[0.27, 32, 32, 0, Math.PI * 2, 0, 1.7]} />
+                     <meshToonMaterial color="#f1c40f" />
+                   </mesh>
+                   <mesh position={[0, -0.03, -0.12]} rotation={[0.15, 0, 0]}>
+                     <sphereGeometry args={[0.24, 24, 18, 0, Math.PI * 2, 0.3, 1.8]} />
+                     <meshToonMaterial color="#f1c40f" />
+                   </mesh>
                    <mesh position={[0, 0, 0.2]} rotation={[0.2, 0, 0]}><boxGeometry args={[0.32, 0.03, 0.22]} /><meshToonMaterial color="#f1c40f" /></mesh>
                  </group>
               )}
@@ -3035,6 +3112,18 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     <mesh position={[-0.225, -0.11, 0.08]} rotation={[0.05, Math.PI / 2, 0]}>
                         <torusGeometry args={[0.03, 0.006, 10, 20]} />
                         <meshStandardMaterial color="#fff1a6" metalness={0.65} roughness={0.3} />
+                    </mesh>
+                 </group>
+              )}
+              {avatar.accessories.includes('SHELL_NECKLACE') && (
+                 <group position={[0, -0.26, 0.08]} rotation={[0.18, 0, 0]}>
+                    <mesh rotation={[Math.PI / 2, 0, 0]} scale={[1.12, 0.75, 1]}>
+                        <torusGeometry args={[0.14, 0.006, 8, 24]} />
+                        <meshStandardMaterial color="#8d6e63" roughness={0.7} />
+                    </mesh>
+                    <mesh position={[0, -0.04, 0.14]} scale={[1, 0.7, 0.4]}>
+                        <sphereGeometry args={[0.05, 16, 12]} />
+                        <meshStandardMaterial color="#ffffff" roughness={0.4} />
                     </mesh>
                  </group>
               )}
@@ -3299,6 +3388,9 @@ const DraggableObject = ({ id, position, rotation, isSelected, onSelect, onMove,
     const [isDragging, setIsDragging] = useState(false);
     const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), []);
     const intersect = new THREE.Vector3();
+    const dragCaptureRef = useRef<{ pointerId: number; target: any } | null>(null);
+    const downRef = useRef<{ x: number; y: number } | null>(null);
+    const movedRef = useRef(false);
 
     useCursor(hovered, isEditMode ? 'move' : 'pointer', 'auto');
 
@@ -3310,9 +3402,12 @@ const DraggableObject = ({ id, position, rotation, isSelected, onSelect, onMove,
         }
         e.stopPropagation();
         if (onSelect) onSelect(id);
+        downRef.current = { x: e.clientX ?? 0, y: e.clientY ?? 0 };
+        movedRef.current = false;
         setIsDragging(true);
         // @ts-ignore
         e.target.setPointerCapture(e.pointerId);
+        dragCaptureRef.current = { pointerId: e.pointerId, target: e.target };
     };
 
     const handlePointerUp = (e: any) => {
@@ -3321,11 +3416,44 @@ const DraggableObject = ({ id, position, rotation, isSelected, onSelect, onMove,
         setIsDragging(false);
         // @ts-ignore
         e.target.releasePointerCapture(e.pointerId);
+        dragCaptureRef.current = null;
+        if (onInteract && !movedRef.current) {
+            onInteract(id);
+        }
     };
+
+    useEffect(() => {
+        if (!isEditMode) {
+            setIsDragging(false);
+            dragCaptureRef.current = null;
+            return;
+        }
+        const handleGlobalPointerUp = () => {
+            if (!dragCaptureRef.current) return;
+            const { pointerId, target } = dragCaptureRef.current;
+            try {
+                // @ts-ignore
+                target?.releasePointerCapture(pointerId);
+            } catch {}
+            dragCaptureRef.current = null;
+            setIsDragging(false);
+        };
+        window.addEventListener('pointerup', handleGlobalPointerUp);
+        window.addEventListener('pointercancel', handleGlobalPointerUp);
+        return () => {
+            window.removeEventListener('pointerup', handleGlobalPointerUp);
+            window.removeEventListener('pointercancel', handleGlobalPointerUp);
+        };
+    }, [isEditMode]);
 
     const handlePointerMove = (e: any) => {
         if (isEditMode && isDragging) {
             e.stopPropagation();
+            if (downRef.current) {
+                const dx = (e.clientX ?? 0) - downRef.current.x;
+                const dy = (e.clientY ?? 0) - downRef.current.y;
+                if (Math.hypot(dx, dy) > 6) movedRef.current = true;
+            }
             e.ray.intersectPlane(plane, intersect);
             const x = Math.round(intersect.x * 2) / 2;
             const z = Math.round(intersect.z * 2) / 2;
@@ -3361,8 +3489,9 @@ const DraggableObject = ({ id, position, rotation, isSelected, onSelect, onMove,
                     <meshBasicMaterial color="#f1c40f" opacity={0.8} transparent side={THREE.DoubleSide} />
                 </mesh>
             )}
-             <mesh visible={false}>
-                 <boxGeometry args={[1, 1.5, 1]} />
+             <mesh>
+                 <boxGeometry args={[1.4, 1.6, 1.4]} />
+                 <meshBasicMaterial transparent opacity={0} depthWrite={false} />
              </mesh>
         </group>
     );
@@ -3741,33 +3870,7 @@ const GameCanvas = ({
         };
     }, [isEditMode, showBubble]);
 
-    useEffect(() => {
-        if (isEditMode) return;
-        if (gameState.pets.length === 0) return;
-        const radius = 2.2;
-        const interval = window.setInterval(() => {
-            if (isEditMode) return;
-            setGameState(prev => {
-                const nextPets = prev.pets.map(pet => {
-                    const home = petHomePositionsRef.current[pet.id] || pet.position;
-                    const angle = Math.random() * Math.PI * 2;
-                    const dist = Math.random() * radius;
-                    const x = home[0] + Math.cos(angle) * dist;
-                    const z = home[2] + Math.sin(angle) * dist;
-                    const target = new THREE.Vector3(x, 0, z);
-                    if (target.length() > ISLAND_RADIUS - 1) target.setLength(ISLAND_RADIUS - 1);
-                    const rotationY = Math.atan2(target.x - pet.position[0], target.z - pet.position[2]);
-                    return {
-                        ...pet,
-                        position: [target.x, 0, target.z],
-                        rotation: [0, rotationY, 0]
-                    };
-                });
-                return { ...prev, pets: nextPets };
-            });
-        }, 60000);
-        return () => window.clearInterval(interval);
-    }, [gameState.pets.length, isEditMode, setGameState]);
+    // Pet auto movement handled by PetAutoMover (smooth + frequent)
 
     const handleGroundTap = (e: any) => {
         if (isEditMode) return;
@@ -4219,6 +4322,13 @@ const GameCanvas = ({
                     {gameState.weather === WeatherType.RAINY && <Rain />}
                     {gameState.weather === WeatherType.SNOWY && <Snow />}
 
+                    <PetAutoMover
+                        pets={gameState.pets}
+                        isEditMode={isEditMode}
+                        homeRef={petHomePositionsRef}
+                        setGameState={setGameState}
+                    />
+
                     <mesh
                         position={[0, ISLAND_TOP_Y + ISLAND_EDGE_Y_OFFSET - ISLAND_HEIGHT / 2, 0]}
                         castShadow
@@ -4379,6 +4489,9 @@ const GameCanvas = ({
                             {item.itemId === 'choco_cookie' && <ChocoCookie />}
                             {item.itemId === 'marshmallow' && <Marshmallow />}
                             {item.itemId === 'tteokbokki' && <Tteokbokki />}
+                            {item.itemId === 'pineapple_skewer' && <PineappleSkewer />}
+                            {item.itemId === 'asparagus_skewer' && <AsparagusSkewer />}
+                            {item.itemId === 'coconut_juice' && <CoconutJuice />}
                             {item.itemId === 'camping_box' && <BoxItem />}
                             {item.itemId === 'laptop' && <Laptop />}
                             {item.itemId === 'suitcase' && <Suitcase />}

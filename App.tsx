@@ -4,19 +4,26 @@ import ControlPanel from './components/ControlPanel';
 import { GameState, WeatherType, TimeOfDay, GameItem, FloorType, WaterTheme } from './types';
 import { Save, Check, Sun, Volume2, VolumeX } from 'lucide-react';
 
-type BgmType = 'WAVE' | 'PEACEFUL' | 'RAIN' | 'JAZZ' | 'NEWAGE';
+type BgmType = 'WAVE' | 'PEACEFUL' | 'RAIN' | 'JAZZ' | 'NEWAGE' | 'CUSTOM_1' | 'CUSTOM_2';
+
+const CUSTOM_BGM_FILES: Record<'CUSTOM_1' | 'CUSTOM_2', string> = {
+  CUSTOM_1: 'audio/bgm1.mp3',
+  CUSTOM_2: 'audio/bgm2.mp3'
+};
+const resolveAssetUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 
 function App() {
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isWeatherPanelOpen, setIsWeatherPanelOpen] = useState(false);
-  const [isBgmOn, setIsBgmOn] = useState(false);
-  const [bgmType, setBgmType] = useState<BgmType>('WAVE');
+  const [isBgmOn, setIsBgmOn] = useState(true);
+  const [bgmType, setBgmType] = useState<BgmType>('CUSTOM_2');
   const [isBgmMenuOpen, setIsBgmMenuOpen] = useState(false);
   const bgmRef = useRef<{
     type: BgmType;
     ctx: AudioContext;
     gain: GainNode;
+    play?: () => void;
     stop: () => void;
   } | null>(null);
   
@@ -119,6 +126,12 @@ function App() {
           if (parsed.avatar && parsed.avatar.outfit === 'PINK_DRESS') {
             parsed.avatar.outfit = 'JEANS_BLOUSE';
           }
+          if (parsed.avatar && parsed.avatar.outfit === 'YELLOW_MIDI_DRESS') {
+            parsed.avatar.outfit = 'GREEN_ONEPIECE';
+          }
+          if (parsed.avatar && parsed.avatar.outfit === 'WHITE_FLOWER_DRESS') {
+            parsed.avatar.outfit = 'GREEN_ONEPIECE';
+          }
           if (parsed.avatar && !['SHORT', 'LONG', 'PONYTAIL', 'PONYTAIL_PINK', 'BUN_GREEN', 'HIPPIE'].includes(parsed.avatar.hairstyle)) {
             parsed.avatar.hairstyle = 'SHORT';
           }
@@ -127,6 +140,12 @@ function App() {
               const withSkin = p.skinTone ? p : { ...p, skinTone: 'TONE1' };
               if (withSkin.outfit === 'PINK_DRESS') {
                 return { ...withSkin, outfit: 'JEANS_BLOUSE' };
+              }
+              if (withSkin.outfit === 'YELLOW_MIDI_DRESS') {
+                return { ...withSkin, outfit: 'GREEN_ONEPIECE' };
+              }
+              if (withSkin.outfit === 'WHITE_FLOWER_DRESS') {
+                return { ...withSkin, outfit: 'GREEN_ONEPIECE' };
               }
               if (!['SHORT', 'LONG', 'PONYTAIL', 'PONYTAIL_PINK', 'BUN_GREEN', 'HIPPIE'].includes(withSkin.hairstyle)) {
                 return { ...withSkin, hairstyle: 'SHORT' };
@@ -490,6 +509,42 @@ function App() {
     };
   };
 
+  const createFileBgm = (type: 'CUSTOM_1' | 'CUSTOM_2') => {
+    if (typeof window === 'undefined') return null;
+    const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return null;
+
+    const ctx = new AudioCtx();
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+
+    const audio = new Audio(resolveAssetUrl(CUSTOM_BGM_FILES[type]));
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.crossOrigin = 'anonymous';
+
+    const source = ctx.createMediaElementSource(audio);
+    source.connect(gain);
+    gain.connect(ctx.destination);
+
+    const play = () => {
+      audio.play().catch(() => {});
+    };
+    play();
+
+    return {
+      type,
+      ctx,
+      gain,
+      play,
+      stop: () => {
+        try { audio.pause(); } catch {}
+        try { source.disconnect(); } catch {}
+        ctx.close();
+      }
+    };
+  };
+
   const ensureBgm = (type: BgmType) => {
     if (bgmRef.current?.type === type) return bgmRef.current;
     if (bgmRef.current) {
@@ -504,7 +559,10 @@ function App() {
           ? createRainBgm()
           : (type === 'JAZZ'
             ? createJazzBgm()
-            : createNewAgeBgm()
+            : (type === 'NEWAGE'
+              ? createNewAgeBgm()
+              : createFileBgm(type)
+            )
           )
         )
       );
@@ -540,7 +598,10 @@ function App() {
         ? 0.12
         : (type === 'RAIN'
           ? 0.07
-          : (type === 'JAZZ' ? 0.1 : 0.11)
+          : (type === 'JAZZ'
+            ? 0.1
+            : (type === 'NEWAGE' ? 0.11 : 0.14)
+          )
         )
       );
     node.gain.gain.setTargetAtTime(target, now, 0.25);
@@ -558,6 +619,22 @@ function App() {
   
   useEffect(() => {
     setBgmEnabled(isBgmOn, bgmType);
+  }, [isBgmOn, bgmType]);
+
+  useEffect(() => {
+    if (!isBgmOn) return;
+    const kickstart = () => {
+      const node = ensureBgm(bgmType);
+      if (!node) return;
+      node.ctx.resume().catch(() => {});
+      node.play?.();
+    };
+    window.addEventListener('pointerdown', kickstart, { once: true });
+    window.addEventListener('keydown', kickstart, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', kickstart);
+      window.removeEventListener('keydown', kickstart);
+    };
   }, [isBgmOn, bgmType]);
 
   const handleRemoveItem = (id: string) => {
@@ -738,6 +815,24 @@ function App() {
                {isBgmMenuOpen && (
                  <div className="absolute right-0 top-full mt-2 w-40 rounded-2xl border-2 border-white bg-white/95 shadow-xl p-2">
                    <button
+                     onClick={() => handleBgmSelect('CUSTOM_1')}
+                     className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs font-bold transition-all ${
+                       bgmType === 'CUSTOM_1' && isBgmOn ? 'bg-fuchsia-100 text-fuchsia-600' : 'text-slate-500 hover:bg-slate-50'
+                     }`}
+                   >
+                     <span>🎧 BGM 1</span>
+                     <span className="text-[10px]">bgm-1</span>
+                   </button>
+                   <button
+                     onClick={() => handleBgmSelect('CUSTOM_2')}
+                     className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs font-bold transition-all ${
+                       bgmType === 'CUSTOM_2' && isBgmOn ? 'bg-fuchsia-100 text-fuchsia-600' : 'text-slate-500 hover:bg-slate-50'
+                     }`}
+                   >
+                     <span>🎧 BGM 2</span>
+                     <span className="text-[10px]">bgm-2</span>
+                   </button>
+                   <button
                      onClick={() => handleBgmSelect('WAVE')}
                      className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs font-bold transition-all ${
                        bgmType === 'WAVE' && isBgmOn ? 'bg-sky-100 text-sky-600' : 'text-slate-500 hover:bg-slate-50'
@@ -763,24 +858,6 @@ function App() {
                   >
                     <span>🌧️ 비</span>
                     <span className="text-[10px]">Rain</span>
-                  </button>
-                  <button
-                    onClick={() => handleBgmSelect('JAZZ')}
-                    className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs font-bold transition-all ${
-                      bgmType === 'JAZZ' && isBgmOn ? 'bg-amber-100 text-amber-600' : 'text-slate-500 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span>🎷 재즈</span>
-                    <span className="text-[10px]">Jazz</span>
-                  </button>
-                  <button
-                    onClick={() => handleBgmSelect('NEWAGE')}
-                    className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs font-bold transition-all ${
-                      bgmType === 'NEWAGE' && isBgmOn ? 'bg-teal-100 text-teal-600' : 'text-slate-500 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span>🍃 산책</span>
-                    <span className="text-[10px]">New Age</span>
                   </button>
                   <button
                     onClick={() => handleBgmSelect('OFF')}
