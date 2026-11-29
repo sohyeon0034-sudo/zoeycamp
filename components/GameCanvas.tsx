@@ -5274,8 +5274,8 @@ const GameCanvas = ({
     return (
         <div className="w-full h-full relative">
             <KeyboardControls map={map}>
-                {/* Phones: cap the pixel ratio (3x screens would render 9x the pixels) and keep frame rate smooth */}
-                <Canvas shadows dpr={isMobile ? [1, 1.5] : [1, 2]} gl={{ powerPreference: 'high-performance', antialias: !isMobile }} camera={{ position: [0, 8, 12], fov: 45 }} onPointerMissed={handleBackgroundClick}>
+                {/* Sharp on phones (2x, antialiased) without rendering every pixel of 3x screens, which runs hot */}
+                <Canvas shadows dpr={[1, 2]} gl={{ powerPreference: 'high-performance', antialias: true }} camera={{ position: [0, 8, 12], fov: 45 }} onPointerMissed={handleBackgroundClick}>
                     <color attach="background" args={[bgColor]} />
                     {isPink && (
                         <mesh>
