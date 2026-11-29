@@ -4,7 +4,7 @@
  * - Same-origin assets (hashed JS/CSS, icons, audio) and CDN scripts/fonts: cache first, filled as they load.
  * Bump VERSION to drop old caches after a deploy that changes cached file names in place.
  */
-const VERSION = 'zoeycamp-v1';
+const VERSION = 'zoeycamp-v2';
 const SHELL = ['./', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -24,7 +24,8 @@ self.addEventListener('fetch', event => {
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      // Bypass the browser's HTTP cache (GitHub Pages caches pages for 10 minutes) so a new deploy shows up on the next open.
+      fetch(req, { cache: 'no-store' })
         .then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put('./', copy)); return res; })
         .catch(() => caches.match('./'))
     );
