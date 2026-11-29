@@ -659,7 +659,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                  {gameState.tents.map((tent, index) => {
                    const isActive = tent.id === activeTentId;
                    const sizeLabel = tent.size === 'SMALL' ? 'S' : tent.size === 'MEDIUM' ? 'M' : 'L';
-                   const tentIcon = tent.type === 'TRIANGLE' ? '⛺️' : (tent.type === 'SQUARE' ? '🏠' : '🏕️');
+                   const tentIcon = tent.type === 'TRIANGLE' ? '⛺️' : tent.type === 'SQUARE' ? '🏠' : tent.type === 'OUTDOOR' ? '🧗' : '🏕️';
                    return (
                      <button
                        key={tent.id}
@@ -707,6 +707,12 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                       className={`flex-1 py-2 rounded-xl flex items-center justify-center gap-2 transition-all ${activeTent.type === 'WINDOW' ? 'bg-orange-100 text-orange-600 border border-orange-200' : 'bg-white text-slate-400'}`}
                    >
                      <span className="text-lg">🏕️</span> Window
+                   </button>
+                   <button 
+                      onClick={() => updateTent({ type: 'OUTDOOR' })}
+                      className={`flex-1 py-2 rounded-xl flex items-center justify-center gap-2 transition-all ${activeTent.type === 'OUTDOOR' ? 'bg-orange-100 text-orange-600 border border-orange-200' : 'bg-white text-slate-400'}`}
+                   >
+                     <span className="text-lg">🧗</span> 아웃도어
                    </button>
                 </div>
              </div>
@@ -827,7 +833,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
         {/* Searchable build catalog */}
         {activeTab === 'DECOR' && (() => {
           const lights = [...COASTAL_LIGHT_IDS, 'fairy_jar','tea_lights','glow_mushrooms','solar_stake','paper_lantern_mini','shell_lamp', 'stone_lantern','festoon_lights','bamboo_torch','lantern','wood_lamp','candle','flashlight','campfire'];
-          const healing = ['photo_zone_flower','zen_garden','stepping_stones','shishi_odoshi','herb_planter','volunteer_hut','onsen_hinoki','onsen_rock_pool','onsen_milky','onsen_yuzu','onsen_foot','ukulele_stool','photo_zone','bungeoppang_cart','star_blanket','fishing_spot','singing_bowl','campfire','mailbox','blue_lagoon','palm_hammock','swim_ring_stand','cocktail_bar','fruit_tree','snorkel_spot','reading_nook','nomad_desk','yoga_mat','bicycle','nordic_sauna','japanese_onsen','rain_shelter','bali_daybed','bali_parasol','flower_bowl','sunbed','bamboo_screen'];
+          const healing = ['ocean_swing','sand_bath','selfcare_bath','outdoor_cinema','craft_table','sea_slide','photo_zone_flower','zen_garden','stepping_stones','shishi_odoshi','herb_planter','volunteer_hut','onsen_hinoki','onsen_rock_pool','onsen_milky','onsen_yuzu','onsen_greentea','onsen_sakura','onsen_lavender','onsen_rose','onsen_foot','ukulele_stool','photo_zone','bungeoppang_cart','star_blanket','fishing_spot','singing_bowl','campfire','mailbox','blue_lagoon','palm_hammock','swim_ring_stand','cocktail_bar','fruit_tree','snorkel_spot','reading_nook','nomad_desk','yoga_mat','bicycle','nordic_sauna','japanese_onsen','rain_shelter','bali_daybed','bali_parasol','flower_bowl','sunbed','bamboo_screen'];
           const items = AVAILABLE_ITEMS.filter(item => item.category !== ItemCategory.PLANT).filter(item => {
             if (catalogFilter === 'COAST' && !COASTAL_ITEM_IDS.includes(item.id)) return false;
             if (catalogFilter === 'LIGHT' && !lights.includes(item.id)) return false;

@@ -34,7 +34,7 @@ export default function IslandJourney({ open, onClose, visiting, onTravel, onHom
     </div>}
     {open && <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-900/25 p-4" onClick={onClose}>
       <section role="dialog" aria-modal="true" aria-label="선착장" className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
-        <div className="flex justify-between items-center"><h2 className="font-black text-lg text-teal-800">⛵ 느긋한 선착장</h2><button aria-label="닫기" onClick={onClose}>✕</button></div>
+        <div className="flex justify-between items-center"><h2 className="font-black text-lg text-teal-800">⛵ 느긋한 선착장</h2><button type="button" className="dialog-close" aria-label="닫기" onClick={onClose}>✕</button></div>
         <p className="text-sm text-slate-500 my-4">{visiting ? `${visiting}에서 쉬는 중이에요.` : '파도 너머, 친구의 섬으로 놀러 가요.'}</p>
         <p className="text-xs text-slate-400 mb-4">게임 속 친구의 섬 방문 · 온라인 연결 없이 즐길 수 있어요.</p>
         {onInvite && <button onClick={onInvite} className="w-full mb-3 rounded-2xl bg-pink-50 border border-pink-100 px-4 py-3 text-left"><span className="block text-sm font-bold text-pink-700">💌 진짜 친구 초대하기</span><span className="block text-[11px] text-pink-600/80">링크로 내 섬에 초대하거나, 친구 섬에 놀러 가요</span></button>}

@@ -1,16 +1,16 @@
-export const ACTIVITY_ITEMS = ['bicycle', 'yoga_mat', 'nordic_sauna', 'japanese_onsen', 'vegetable_patch', 'outdoor_kitchen', 'snorkel_spot', 'reading_nook', 'nomad_desk', 'fruit_tree', 'cocktail_bar', 'swim_ring_stand', 'blue_lagoon', 'palm_hammock', 'campfire', 'coastal_bench', 'star_blanket', 'fishing_spot', 'surfboard_rack', 'flower_bowl', 'mailbox', 'singing_bowl', 'bungeoppang_cart', 'photo_zone', 'photo_zone_flower', 'ukulele_stool', 'onsen_hinoki', 'onsen_rock_pool', 'onsen_milky', 'onsen_yuzu', 'onsen_foot',
-  'volunteer_hut',
+export const ACTIVITY_ITEMS = ['bicycle', 'yoga_mat', 'nordic_sauna', 'japanese_onsen', 'vegetable_patch', 'outdoor_kitchen', 'snorkel_spot', 'reading_nook', 'nomad_desk', 'fruit_tree', 'cocktail_bar', 'swim_ring_stand', 'blue_lagoon', 'palm_hammock', 'campfire', 'coastal_bench', 'star_blanket', 'fishing_spot', 'surfboard_rack', 'flower_bowl', 'mailbox', 'singing_bowl', 'bungeoppang_cart', 'photo_zone', 'photo_zone_flower', 'ukulele_stool', 'onsen_hinoki', 'onsen_rock_pool', 'onsen_milky', 'onsen_yuzu', 'onsen_foot', 'onsen_greentea', 'onsen_sakura', 'onsen_lavender', 'onsen_rose',
+  'volunteer_hut', 'sea_slide', 'craft_table', 'outdoor_cinema', 'selfcare_bath', 'sand_bath', 'ocean_swing', 'tree_palm', 'tree_twin_palm',
   // Props with a quick interaction (see QUICK_ACTIONS in timedActivities).
   'beach_shower', 'lifeguard_tower', 'striped_parasol', 'bali_parasol', 'bali_daybed', 'outrigger_canoe', 'camping_chair', 'xmas_sleigh', 'pond', 'sandcastle', 'teddy_bear', 'snowman', 'snow_pile', 'radio', 'game_console', 'laptop', 'suitcase', 'coffee_cup', 'coconut_juice', 'coffee_pot', 'marshmallow', 'tangerine', 'tteokbokki', 'pineapple_skewer', 'asparagus_skewer', 'choco_cookie', 'gingerbread_house', 'pot', 'ramen_pot', 'camping_burner', 'xmas_tree', 'xmas_gifts', 'xmas_reindeer', 'snow_globe', 'lantern', 'candle', 'surfboard', 'duck_float'];
 export const STARTER_PANTRY: Record<string, number> = { tomato: 2, asparagus: 2, pasta: 3, egg: 4, rice: 4, beans: 3, tea_green: 2, tea_chamomile: 2, tea_earl: 2, meat: 2, mushroom: 2, noodles: 2, ricecake: 2, olive: 2, octopus: 2 };
 export const INGREDIENT_NAMES: Record<string, string> = {
   tomato: '토마토', asparagus: '아스파라거스', strawberry: '딸기', mint: '민트', cucumber: '오이', carrot: '당근',
   lemon: '레몬', lime: '라임', orange: '오렌지', cherry: '체리',
-  pasta: '파스타 면', egg: '달걀', rice: '쌀', beans: '커피 원두', fish: '생선', tea_green: '녹차 잎', tea_chamomile: '캐모마일', tea_earl: '얼그레이 잎', meat: '소고기', mushroom: '버섯', noodles: '라면 사리', ricecake: '떡', olive: '올리브·페타', octopus: '문어',
+  pasta: '파스타 면', egg: '달걀', rice: '쌀', beans: '커피 원두', fish: '생선', tea_green: '녹차 잎', tea_chamomile: '캐모마일', tea_earl: '얼그레이 잎', meat: '소고기', mushroom: '버섯', noodles: '라면 사리', ricecake: '떡', olive: '올리브·페타', octopus: '문어', coconut: '코코넛',
 };
 export const INGREDIENT_ICONS: Record<string, string> = {
   tomato: '🍅', asparagus: '🌿', strawberry: '🍓', mint: '🌱', cucumber: '🥒', carrot: '🥕',
-  lemon: '🍋', lime: '🟢', orange: '🍊', cherry: '🍒', pasta: '🍝', egg: '🥚', rice: '🍚', beans: '☕', fish: '🐟', tea_green: '🍵', tea_chamomile: '🌼', tea_earl: '🫖', meat: '🥩', mushroom: '🍄', noodles: '🍜', ricecake: '🍡', olive: '🫒', octopus: '🐙',
+  lemon: '🍋', lime: '🟢', orange: '🍊', cherry: '🍒', pasta: '🍝', egg: '🥚', rice: '🍚', beans: '☕', fish: '🐟', tea_green: '🍵', tea_chamomile: '🌼', tea_earl: '🫖', meat: '🥩', mushroom: '🍄', noodles: '🍜', ricecake: '🍡', olive: '🫒', octopus: '🐙', coconut: '🥥',
 };
 export const GROW_TIME = 45000;
 export const FRUIT_GROW_TIME = 60000;
@@ -197,6 +197,24 @@ export function createHealingCorner() {
   ];
 }
 
+/** A row of scented barrel baths (green tea, cherry blossom, lavender, rose) in the quiet back garden. */
+export function createScentedBaths(placed: Array<{ position: [number, number, number] }>) {
+  const spots: Array<[string, string, string, string, number, number]> = [
+    ['bath_greentea', 'onsen_greentea', '녹차 노천탕', '🍵', 5.0, -12.0],
+    ['bath_sakura', 'onsen_sakura', '벚꽃 노천탕', '🌸', 7.8, -10.8],
+    ['bath_lavender', 'onsen_lavender', '라벤더 노천탕', '💜', 5.6, -14.8],
+    ['bath_rose', 'onsen_rose', '장미 꽃잎탕', '🌹', 8.4, -13.6],
+  ];
+  const taken: Array<[number, number]> = placed.map(p => [p.position[0], p.position[2]]);
+  const out = [];
+  for (const [id, itemId, name, icon, x, z] of spots) {
+    if (taken.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1.6)) continue;
+    taken.push([x, z]);
+    out.push({ id, itemId, name, icon, category: 'FURNITURE', position: [x, 0, z] as [number, number, number], rotation: [0, Math.atan2(-x, -z), 0] as [number, number, number], itemState: { isLit: true } });
+  }
+  return out;
+}
+
 /** Christmas props packed away when the season ends (still available in the catalog). */
 export const CHRISTMAS_PROP_IDS = ['xmas_tree', 'xmas_gifts', 'xmas_wreath', 'candy_cane_lights', 'xmas_reindeer', 'xmas_sleigh', 'gingerbread_house', 'snow_globe', 'snowman', 'snow_pile', 'mini_tree', 'photo_zone'];
 
@@ -252,6 +270,12 @@ export const ESSENTIAL_SPOTS: Array<[string, string, string, string, number, num
   ['essential_ukulele', 'ukulele_stool', '우쿨렐레 의자', '🎸', -6.4, 13.4, 0.4],
   ['essential_volunteer', 'volunteer_hut', '봉사활동 센터', '💚', 1.5, -17.6, 0],
   ['essential_photo', 'photo_zone_flower', '꽃 아치 포토존', '📸', 0, 8.3, 0],
+  // Slide faces the sea (+z points outward from the island).
+  ['essential_craft', 'craft_table', '수공예 테이블', '🧵', 7.2, 17.4, 0.4],
+  ['essential_cinema', 'outdoor_cinema', '별빛 야외 영화관', '🎬', 14.5, -10, Math.atan2(14.5, -10)],
+  ['essential_selfcare', 'selfcare_bath', '셀프케어 배쓰하우스', '🛁', -13.6, -2.2, Math.PI / 2],
+  ['essential_sandbath', 'sand_bath', '모래찜질 자리', '🏖️', -17.6, 7.6, Math.atan2(-17.6, 7.6) + Math.PI / 2],
+  ['essential_slide', 'sea_slide', '바다 미끄럼틀', '🛝', -15.4, 12.2, Math.atan2(-15.4, 12.2)],
 ];
 
 export function missingEssentials(placed: Array<{ itemId: string }>) {

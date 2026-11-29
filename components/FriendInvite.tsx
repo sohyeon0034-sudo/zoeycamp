@@ -28,7 +28,7 @@ export default function FriendInvite({ open, game, setGame, onClose, onOpenCode,
   };
   return <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-900/25 p-4" onClick={onClose}>
     <section role="dialog" aria-modal="true" aria-label="친구 초대" className="w-full max-w-sm max-h-[85vh] overflow-y-auto rounded-3xl bg-[#fffaf0] p-6 shadow-2xl space-y-4" onClick={e => e.stopPropagation()}>
-      <div className="flex justify-between items-center"><h2 className="font-black text-lg text-teal-900">💌 친구 초대</h2><button aria-label="닫기" onClick={onClose}>✕</button></div>
+      <div className="flex justify-between items-center"><h2 className="font-black text-lg text-teal-900">💌 친구 초대</h2><button type="button" className="dialog-close" aria-label="닫기" onClick={onClose}>✕</button></div>
       <p className="text-xs text-slate-500 leading-5">가입 없이 링크로 주고받아요. 링크에는 섬 배치와 캐릭터 모습만 담기고, 사진·편지·조개조각은 담기지 않아요. 받은 시점의 모습을 보여주는 방식이라 실시간은 아니에요.</p>
       <div>
         <label htmlFor="invite-name" className="block text-xs font-bold text-slate-600 mb-1">내 이름</label>

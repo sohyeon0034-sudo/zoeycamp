@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { BookOpen, Check, Diamond, Hammer, HelpCircle, Home, Map, Save, Sun, Volume2, VolumeX } from 'lucide-react';
 import { GameState, TimeOfDay, WeatherType } from '../types';
-import { currentRest, getShells, getStats, knowledgeLevel } from '../services/timedActivities';
+import { currentRest, DANCES, getShells, getStats, isBusy, knowledgeLevel } from '../services/timedActivities';
 
-export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn, saved, visiting, onLife, onBuild, onStory, onTravel, onHelp, onWeather, onMusic, onSave, onHome, children, musicMenu }: {
+export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn, saved, visiting, onLife, onBuild, onStory, onTravel, onHelp, onWeather, onMusic, onSave, onHome, children, musicMenu, onDance, onUmbrella }: {
   game: GameState; editing: boolean; weatherOpen: boolean; musicOpen: boolean; musicOn: boolean; saved: boolean; visiting: string | null;
   onLife: () => void; onBuild: () => void; onStory: () => void; onTravel: () => void; onHelp: () => void; onWeather: () => void; onMusic: () => void; onSave: () => void; onHome: () => void;
   children?: React.ReactNode; musicMenu?: React.ReactNode;
+  onDance?: (id: string) => void; onUmbrella?: () => void;
 }) {
+  const [danceOpen, setDanceOpen] = useState(false);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 5000); return () => window.clearInterval(t); }, []);
   // Escape finishes decorating, same as the button.
@@ -45,6 +47,13 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
     </div>
     {editing && <button className="finish-edit" onClick={onLife}><Check size={18} strokeWidth={2.6} /><span>꾸미기 완료<small>생활 모드로 돌아가기 · Esc</small></span></button>}
     {children && <aside className="island-editor">{children}</aside>}
+    {!editing && (onDance || onUmbrella) && <div className="emote-dock">
+      {danceOpen && <div className="emote-menu" role="menu" aria-label="춤 고르기">
+        {DANCES.map(d => <button key={d.id} role="menuitem" disabled={isBusy(game)} onClick={() => { setDanceOpen(false); onDance?.(d.id); }}><span aria-hidden="true">{d.icon}</span>{d.name}</button>)}
+      </div>}
+      {onDance && <button className={`emote-button ${danceOpen ? 'selected' : ''}`} onClick={() => setDanceOpen(o => !o)} aria-expanded={danceOpen} aria-label="춤추기"><span aria-hidden="true">💃</span>춤</button>}
+      {onUmbrella && <button className={`emote-button ${game.umbrella ? 'selected' : ''}`} onClick={onUmbrella} aria-pressed={!!game.umbrella} aria-label="우산 쓰기"><span aria-hidden="true">☂️</span>{game.umbrella ? '우산 접기' : '우산'}</button>}
+    </div>}
     <footer className="island-bottom">
       <div className="island-player"><div className="player-gem"><Diamond size={27} fill="#a9d9ac" /></div><div><strong>{game.avatar.pose === 'RIDE' ? '자전거 타는 중' : game.avatar.pose === 'YOGA' ? '요가하는 중' : game.avatar.pose === 'COOK' ? '요리하는 중' : game.avatar.pose === 'SNORKEL' ? '스노클링 중' : game.avatar.pose === 'READ' ? '책 읽는 중' : game.avatar.pose === 'WORK' ? '노마드 워크 중' : game.avatar.pose === 'MIX' ? '칵테일 만드는 중' : game.avatar.pose === 'FLOAT' ? '튜브 타는 중' : game.avatar.pose === 'IDLE' ? '느긋한 휴가 중' : '편안히 쉬는 중'}</strong><small>{game.storyMemories?.length ?? 0}개의 추억 · {visiting ? '친구 섬' : '우리 섬'}</small></div></div>
       <nav className="island-dock" aria-label="게임 메뉴">{nav.map(({ label, icon: Icon, action, active }) => <button key={label} className={`dock-button ${active ? 'active' : ''}`} onClick={action} aria-pressed={!!active}><Icon size={21} strokeWidth={1.8} /><span>{label}</span></button>)}</nav>

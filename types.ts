@@ -34,7 +34,7 @@ export enum ItemCategory {
   VEHICLE = 'VEHICLE'
 }
 
-export type PoseType = 'IDLE' | 'SIT' | 'LIE' | 'COOK' | 'RIDE' | 'YOGA' | 'SNORKEL' | 'READ' | 'WORK' | 'MIX' | 'FLOAT' | 'EAT' | 'LOYLY' | 'NAP' | 'ROAST' | 'FISH' | 'SURF' | 'WEAVE' | 'WRITE' | 'MEDITATE' | 'SOCIAL' | 'GRILL' | 'PHOTO' | 'UKE' | 'FOOTBATH' | 'ACT';
+export type PoseType = 'IDLE' | 'SIT' | 'LIE' | 'COOK' | 'RIDE' | 'YOGA' | 'SNORKEL' | 'READ' | 'WORK' | 'MIX' | 'FLOAT' | 'EAT' | 'LOYLY' | 'NAP' | 'ROAST' | 'FISH' | 'SURF' | 'WEAVE' | 'WRITE' | 'MEDITATE' | 'SOCIAL' | 'GRILL' | 'PHOTO' | 'UKE' | 'FOOTBATH' | 'ACT' | 'SLIDE' | 'CRAFT' | 'MOVIE' | 'DANCE' | 'ROLL' | 'BURY' | 'TUB';
 
 export interface ItemBlueprint {
   id: string;
@@ -54,7 +54,9 @@ export type TentSize = 'SMALL' | 'MEDIUM' | 'LARGE';
 
 export interface TentState {
   id: string;
-  type: 'TRIANGLE' | 'SQUARE' | 'WINDOW'; 
+  type: 'TRIANGLE' | 'SQUARE' | 'WINDOW' | 'OUTDOOR';
+  /** A small TV set up inside the tent. */
+  tv?: boolean;
   size: TentSize;
   pattern: 'ORANGE' | 'RED' | 'DOTS' | 'RAINBOW' | 'HEARTS' | 'YELLOW_STARS' | 'KHAKI_OUTDOOR' | 'MINT_STRIPES' | 'SAND_GINGHAM' | 'BOTANICAL' | 'NAVY_STARS' | 'TERRACOTTA';
   rug: 'ETHNIC' | 'BLUE_FUR' | 'SILVER' | 'VINTAGE'; 
@@ -151,6 +153,12 @@ export interface GameState {
   profileName?: string;
   /** Hand-held snacks ready to eat (marshmallow, bungeoppang…). */
   snacks?: Record<string, number>;
+  /** Fish kept in the bucket after fishing (by FISH id). */
+  fishBox?: Record<string, number>;
+  /** Handmade goods waiting to be sold (craft table). */
+  crafts?: Record<string, number>;
+  /** Holding an umbrella while walking around. */
+  umbrella?: boolean;
   /** Photos taken at the photo zone (small JPEG data URLs, newest first). */
   photos?: Array<{ src: string; at: number; pose: string }>;
   /** Finished cocktails waiting to be enjoyed, by cocktail id. */

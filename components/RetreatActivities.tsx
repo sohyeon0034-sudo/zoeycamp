@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { GameState } from '../types';
 import { RECIPES, STARTER_PANTRY, INGREDIENT_NAMES, INGREDIENT_ICONS, GROW_TIME, FRUIT_GROW_TIME, PATCH_CROPS, FRUIT_TREES } from '../services/retreatActivities';
-import { activityForStation, completeActivity, currentRest, getStats, isBusy, knowledgeLevel, READS_PER_BOOK, SHELL_PANTRY_PRICE, NOMAD_JOBS, BUNGEO_FLAVORS, MAX_PHOTOS, surfLevel, getShells, nearestTable, startActivity } from '../services/timedActivities';
+import { activityForStation, completeActivity, currentRest, getStats, isBusy, knowledgeLevel, READS_PER_BOOK, SHELL_PANTRY_PRICE, NOMAD_JOBS, BUNGEO_FLAVORS, MAX_PHOTOS, FISH_LIST, EDIBLE_FISH, surfLevel, getShells, nearestTable, startActivity, CRAFT_GOODS, craftBonus } from '../services/timedActivities';
 
 /** Shells per missing ingredient bought at the kitchen. */
 const MARKET_PRICE = 2;
@@ -73,7 +73,7 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
     {notice && <div role="status" aria-live="polite" className="toast-bottom bg-teal-900 text-white p-4 rounded-2xl text-sm shadow-xl">{notice}</div>}
     {item && <div className="absolute inset-0 z-30 bg-slate-900/25 flex items-center justify-center p-4" onClick={onClose}>
       <section role="dialog" aria-modal="true" aria-label={item.name} className="bg-[#fffaf0] rounded-3xl p-6 w-full max-w-sm max-h-[80vh] overflow-y-auto shadow-xl" onClick={e => e.stopPropagation()}>
-        <div className="flex justify-between items-center mb-4"><h2 className="text-lg font-black text-teal-900">{item.icon} {item.name}</h2><button aria-label="닫기" onClick={onClose}>✕</button></div>
+        <div className="flex justify-between items-center mb-4"><h2 className="text-lg font-black text-teal-900">{item.icon} {item.name}</h2><button type="button" className="dialog-close" aria-label="닫기" onClick={onClose}>✕</button></div>
         {item.itemId === 'bicycle' && <div className="space-y-4"><p className="text-sm text-slate-600 leading-6">{item.itemId === 'bicycle' ? '해변을 따라 느긋하게 달려보세요. 땅을 누르거나 WASD·방향키로 이동하고, 아래 버튼으로 내릴 수 있어요.' : '매트 위에서 천천히 호흡하며 팔을 뻗고 몸을 풀어요. 요가 마치기 버튼이나 땅을 눌러 일어날 수 있어요.'}</p><button disabled={busy} className={button} onClick={() => {
           const riding = item.itemId === 'bicycle';
           setGame(prev => ({ ...prev, activeBikeId: riding ? item.id : null, cameraMode:'ISLAND', restingTentId:null, avatar: { ...prev.avatar, pose: riding ? 'RIDE' : 'YOGA', position:[...item.position],rotation:[...item.rotation] } })); onClose();
@@ -123,7 +123,43 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
           {station.id === 'roast' && <p className="text-sm leading-6 text-slate-600">모닥불 앞에 앉아 마시멜로를 구워요. 욕심내면 가끔 타버려요!</p>}
           {station.id === 'sunset' && <p className="text-sm leading-6 text-slate-600">벤치에 앉아 하늘이 물드는 걸 바라봐요. 날씨 버튼에서 노을 시간으로 바꾸면 할 수 있어요.</p>}
           {station.id === 'stars' && <p className="text-sm leading-6 text-slate-600">담요에 누워 별자리를 찾아요. 밤이나 새벽에만 별이 보여요.</p>}
-          {station.id === 'fish' && <p className="text-sm leading-6 text-slate-600">데크 끝에 앉아 찌를 바라봐요. 잡은 생선은 주방에서 레몬 생선구이로 만들 수 있어요.</p>}
+          {station.id === 'fish' && <div className="space-y-2">
+            <p className="text-sm leading-6 text-slate-600">데크 끝에 앉아 찌를 바라봐요. 두 번에 한 번쯤 입질이 와요. 잡은 물고기는 보관함에 들어가고, 주방으로 보내면 레몬 생선구이를 만들 수 있어요.</p>
+            {Object.values(game.fishBox ?? {}).some(n => n > 0) && <div className="rounded-xl bg-sky-50 border border-sky-100 p-3">
+              <p className="text-xs font-bold text-sky-900 mb-2">🪣 물고기 보관함</p>
+              <ul className="space-y-1.5">{FISH_LIST.filter(f => (game.fishBox?.[f.id] ?? 0) > 0).map(f => <li key={f.id} className="flex items-center gap-2 text-xs">
+                <span className="flex-1">{f.icon} {f.name} × {game.fishBox?.[f.id]}</span>
+                {EDIBLE_FISH.includes(f.id) && <button className="rounded-full bg-white border border-amber-200 px-2.5 py-1 font-bold text-amber-800" onClick={() => setGame(prev => (prev.fishBox?.[f.id] ?? 0) < 1 ? prev : ({ ...prev, fishBox: { ...prev.fishBox, [f.id]: (prev.fishBox?.[f.id] ?? 0) - 1 }, pantry: { ...(prev.pantry ?? STARTER_PANTRY), fish: ((prev.pantry ?? STARTER_PANTRY).fish ?? 0) + 1 } }))}>🍳 주방으로</button>}
+                <button className="rounded-full bg-white border border-sky-200 px-2.5 py-1 font-bold text-sky-800" onClick={() => { setGame(prev => (prev.fishBox?.[f.id] ?? 0) < 1 ? prev : ({ ...prev, fishBox: { ...prev.fishBox, [f.id]: (prev.fishBox?.[f.id] ?? 0) - 1 }, stats: { ...getStats(prev), rest: Math.min(100, currentRest(prev) + 2), restAt: Date.now() } })); setNotice(f.id === 'fish_boot' ? '👢 장화는 분리수거했어요' : `${f.icon} ${f.name}을(를) 바다로 놓아줬어요 · 휴식 +2`); }}>{f.id === 'fish_boot' ? '🗑️ 버리기' : '🌊 놓아주기'}</button>
+              </li>)}</ul>
+            </div>}
+          </div>}
+          {station.id === 'craft' && (() => {
+            const bonus = craftBonus(game);
+            const stock = CRAFT_GOODS.filter(g => (game.crafts?.[g.id] ?? 0) > 0);
+            const total = stock.reduce((sum, g) => sum + (g.price + bonus) * (game.crafts?.[g.id] ?? 0), 0);
+            const sell = (ids: string[]) => {
+              let earned = 0, count = 0;
+              setGame(prev => {
+                const crafts = { ...prev.crafts };
+                earned = 0; count = 0;
+                ids.forEach(id => { const n = crafts[id] ?? 0; const g = CRAFT_GOODS.find(x => x.id === id); if (!g || n < 1) return; const k = ids.length === 1 ? 1 : n; crafts[id] = n - k; earned += (g.price + craftBonus(prev)) * k; count += k; });
+                return { ...prev, crafts, shells: getShells(prev) + earned };
+              });
+              window.setTimeout(() => setNotice(`🧺 작은 플리마켓에서 ${count}개가 팔렸어요! 🐚 +${earned}`), 0);
+            };
+            return <div className="space-y-2">
+              <p className="text-sm leading-6 text-slate-600">손바느질·뜨개·재봉틀로 소품을 만들어 플리마켓에 팔아요. 5개 만들 때마다 솜씨가 늘어 값이 1조각씩 올라요. · 솜씨 Lv.{bonus + 1} · 지금까지 {game.skills?.craft ?? 0}개</p>
+              {stock.length > 0 && <div className="rounded-xl bg-rose-50 border border-rose-100 p-3">
+                <p className="text-xs font-bold text-rose-900 mb-2">🧺 완성품 바구니</p>
+                <ul className="space-y-1.5">{stock.map(g => <li key={g.id} className="flex items-center gap-2 text-xs">
+                  <span className="flex-1">{g.icon} {g.name} × {game.crafts?.[g.id]}</span>
+                  <button className="rounded-full bg-white border border-rose-200 px-2.5 py-1 font-bold text-rose-800" onClick={() => sell([g.id])}>🐚 {g.price + bonus}에 팔기</button>
+                </li>)}</ul>
+                {stock.length > 0 && <button className="mt-2 w-full rounded-full bg-rose-500 text-white px-3 py-2 text-xs font-bold" onClick={() => sell(stock.map(g => g.id))}>모두 팔기 · 🐚 +{total}</button>}
+              </div>}
+            </div>;
+          })()}
           {station.id === 'surf' && <p className="text-sm leading-6 text-slate-600">보드를 들고 바다로! 탈수록 서핑 레벨이 올라 큰 파도도 잘 타요. · 서핑 Lv.{surfLevel(game)}</p>}
           {station.id === 'weave' && <p className="text-sm leading-6 text-slate-600">꽃을 한 송이씩 엮어 레이를 만들어요. 완성하면 바로 목에 걸어요.</p>}
           {station.id === 'bungeo' && <div className="space-y-2">
@@ -153,7 +189,7 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
             <textarea id="letter-text" maxLength={80} rows={2} value={game.letterDraft ?? ''} onChange={e => { const text = e.target.value; setGame(prev => ({ ...prev, letterDraft: text })); }} placeholder="예) 노을이 정말 예뻤다." className="w-full rounded-xl border border-sky-100 bg-white p-3 text-sm" />
             {!!game.letters?.length && <details className="text-xs text-slate-500"><summary className="cursor-pointer">띄워 보낸 편지 {game.letters.length}통</summary><ul className="mt-2 space-y-1">{game.letters.slice(0, 8).map(l => <li key={l.at}>💌 {l.text}</li>)}</ul></details>}
           </div>}
-          {station.id === 'soak' && <p className="text-sm leading-6 text-slate-600">{item.itemId === 'nordic_sauna' ? '따뜻한 나무 벤치와 돌난로, 은은한 수증기 속에서 쉬어요.' : item.itemId === 'blue_lagoon' ? '검은 용암석에 둘러싸인 우윳빛 하늘색 온천. 실리카 머드 팩도 해봐요.' : item.itemId === 'onsen_hinoki' ? '은은한 편백 향이 나는 네모난 나무 욕조. 대나무 관에서 졸졸 물이 흘러요.' : item.itemId === 'onsen_rock_pool' ? '커다란 바위 사이 노천탕. 돌 폭포 소리와 석등 불빛이 함께해요.' : item.itemId === 'onsen_milky' ? '피부가 매끈해지는 우윳빛 유황 온천이에요.' : item.itemId === 'onsen_yuzu' ? '동동 뜬 유자 향에 기분까지 상큼해지는 나무통 목욕.' : item.itemId === 'onsen_foot' ? '벤치에 앉아 발만 담그는 족욕. 가볍게 쉬기 좋아요.' : '둥근 자연석과 따뜻한 노천탕. 물소리를 들으며 느긋하게 쉬어요.'} 한 번 쉴 때마다 휴식 게이지가 차올라요. · 지금 휴식 {Math.round(rest)}/100</p>}
+          {station.id === 'soak' && <p className="text-sm leading-6 text-slate-600">{item.itemId === 'nordic_sauna' ? '따뜻한 나무 벤치와 돌난로, 은은한 수증기 속에서 쉬어요.' : item.itemId === 'blue_lagoon' ? '검은 용암석에 둘러싸인 우윳빛 하늘색 온천. 실리카 머드 팩도 해봐요.' : item.itemId === 'onsen_hinoki' ? '은은한 편백 향이 나는 네모난 나무 욕조. 대나무 관에서 졸졸 물이 흘러요.' : item.itemId === 'onsen_rock_pool' ? '커다란 바위 사이 노천탕. 돌 폭포 소리와 석등 불빛이 함께해요.' : item.itemId === 'onsen_milky' ? '피부가 매끈해지는 우윳빛 유황 온천이에요.' : item.itemId === 'onsen_yuzu' ? '동동 뜬 유자 향에 기분까지 상큼해지는 나무통 목욕.' : item.itemId === 'onsen_greentea' ? '은은한 말차빛 물에 찻잎이 동동. 쌉싸름한 녹차 향이 피어올라요.' : item.itemId === 'onsen_sakura' ? '연분홍 물 위로 벚꽃잎이 살랑살랑 떠다녀요.' : item.itemId === 'onsen_lavender' ? '보랏빛 물과 라벤더 줄기. 향기에 마음이 차분해져요.' : item.itemId === 'onsen_rose' ? '장미 꽃잎이 가득한 우윳빛 탕, 옆에는 작은 캔들까지.' : item.itemId === 'onsen_foot' ? '벤치에 앉아 발만 담그는 족욕. 가볍게 쉬기 좋아요.' : '둥근 자연석과 따뜻한 노천탕. 물소리를 들으며 느긋하게 쉬어요.'} 한 번 쉴 때마다 휴식 게이지가 차올라요. · 지금 휴식 {Math.round(rest)}/100</p>}
           {station.id === 'work' && (() => {
             const job = NOMAD_JOBS.find(j => j.id === game.nomadJob);
             if (!job) return <div className="space-y-2">

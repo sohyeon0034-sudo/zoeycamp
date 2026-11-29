@@ -1,4 +1,6 @@
 import { decorateBaliRetreat, BALI_RETREAT_THEME } from './services/baliRetreat';
+import { GILI_EXTRAS, GILI_LAYOUT, GILI_TENT_POSITION } from './services/giliLayout';
+import { AVAILABLE_ITEMS } from './constants';
 import React, { useState, useEffect, useRef } from 'react';
 import GameCanvas from './components/GameCanvas';
 import ControlPanel from './components/ControlPanel';
@@ -6,12 +8,12 @@ import IslandJourney from './components/IslandJourney';
 import FriendInvite from './components/FriendInvite';
 import { decodeCard, decodeSave, extractCode, friendFromCard, islandFromCard } from './services/shareLinks';
 import RetreatActivities from './components/RetreatActivities';
-import { findActivity, findCourse, isBusy } from './services/timedActivities';
-import { createActivitySpots, createChristmasDecor, createHealingSpots, createHealingCorner, createOrchardItems, createPalmGroves, createTropicalPlaza, CHRISTMAS_PROP_IDS, missingEssentials, STARTER_PANTRY, tidyHomeIsland } from './services/retreatActivities';
+import { findActivity, findCourse, HERE_STATION, isBusy, startActivity } from './services/timedActivities';
+import { createActivitySpots, createChristmasDecor, createHealingSpots, createHealingCorner, createOrchardItems, createPalmGroves, createTropicalPlaza, CHRISTMAS_PROP_IDS, missingEssentials, createScentedBaths, STARTER_PANTRY, tidyHomeIsland } from './services/retreatActivities';
 import IslandStories from './components/IslandStories';
 import GameHUD from './components/GameHUD';
 import './ui.css';
-import { decorateFriendIsland, isFriendIslandTheme } from './services/friendIslands';
+import { decorateFriendIsland, isFriendIslandTheme, LEGACY_ISLAND_NAMES } from './services/friendIslands';
 import { GameState, WeatherType, TimeOfDay, FloorType, WaterTheme, ItemCategory } from './types';
 import { Save, Check, Sun, Volume2, VolumeX } from 'lucide-react';
 
@@ -118,6 +120,7 @@ const normalizeLoadedGameState = (parsed: any): GameState => {
         rug: tent?.rug ?? 'ETHNIC',
         isLit: tent?.isLit ?? false,
         isDoorOpen: tent?.isDoorOpen ?? true,
+        ...(tent?.tv ? { tv: true } : {}),
         position: normalizeVector3(tent?.position, [4, 0, -4]),
       }))
     : fallback.tents;
@@ -239,15 +242,49 @@ const seedOrchard = (state: GameState): GameState => {
   }
   // Make sure every island has the main activity spots (phones start fresh without hand-placed ones).
   add('essentialsV1', missingEssentials(next.placedItems));
+  add('essentialsV2', missingEssentials(next.placedItems));
+  add('essentialsV3', missingEssentials(next.placedItems));
+  add('essentialsV4', missingEssentials(next.placedItems));
+  add('essentialsV5', missingEssentials(next.placedItems));
+  add('essentialsV6', missingEssentials(next.placedItems));
+  add('scentedBathsV1', createScentedBaths(next.placedItems));
+  // Re-arrange the home island in a Gili-island style (backup kept).
+  if (!next.storyEvents?.giliLayoutV1 && next.placedItems.some(i => i.id === 'bali_home_21' || i.id === 'spot_nomad_desk')) {
+    try { if (!localStorage.getItem('zoey-before-gili-v1')) localStorage.setItem('zoey-before-gili-v1', JSON.stringify(next)); } catch { /* backup is best effort */ }
+    next = { ...applyGiliLayout(next, false), storyEvents: { ...next.storyEvents, giliLayoutV1: true } };
+  }
   // One-time gift requested by the player: top shells up to 300 for trying out recipes.
   if (!next.storyEvents?.shellGift300) next = { ...next, shells: Math.max(next.shells ?? 0, 300), storyEvents: { ...next.storyEvents, shellGift300: true } };
   return next;
 };
 
+/**
+ * Gili-island layout (services/giliLayout.ts). `strict` (new players): the island becomes exactly the layout —
+ * missing objects are created and anything else is removed. Otherwise objects are only moved (and the ocean swing added).
+ */
+const applyGiliLayout = (state: GameState, strict: boolean): GameState => {
+  const byId = new Map(state.placedItems.map(i => [i.id, i]));
+  const placed: GameState['placedItems'] = [];
+  GILI_LAYOUT.forEach(([id, itemId, x, z, rot]) => {
+    const existing = byId.get(id);
+    if (existing) { placed.push({ ...existing, position: [x, existing.position[1] ?? 0, z], rotation: [0, rot, 0] }); return; }
+    if (!strict && !GILI_EXTRAS.includes(id)) return;
+    const bp = AVAILABLE_ITEMS.find(b => b.id === itemId);
+    if (!bp) return;
+    placed.push({ ...bp, id, itemId, position: [x, 0, z], rotation: [0, rot, 0], itemState: { isLit: true } });
+  });
+  const inLayout = new Set(GILI_LAYOUT.map(r => r[0]));
+  const others = strict ? [] : state.placedItems.filter(i => !inLayout.has(i.id));
+  return { ...state, placedItems: [...placed, ...others], floor: FloorType.SAND, waterTheme: WaterTheme.EMERALD, tents: state.tents.map((t, i) => i === 0 ? { ...t, position: GILI_TENT_POSITION } : t) };
+};
+
+/** A brand-new player's island: the Gili layout in bright daylight. */
+const freshIsland = (): GameState => ({ ...applyGiliLayout(seedOrchard(createDefaultGameState()), true), time: TimeOfDay.DAY });
+
 const loadGameStateForUser = (username: string): GameState => {
   if (!canUseStorage()) return createDefaultGameState();
   const saved = localStorage.getItem(getUserSaveKey(username));
-  if (!saved) return seedOrchard(createDefaultGameState());
+  if (!saved) return freshIsland();
 
   try {
     return seedOrchard(normalizeLoadedGameState(JSON.parse(saved)));
@@ -269,7 +306,7 @@ const loadInitialGameState = (): GameState => {
   }
 
   const legacy = localStorage.getItem(LEGACY_SAVE_STORAGE_KEY);
-  if (!legacy) return createDefaultGameState();
+  if (!legacy) return freshIsland();
 
   try {
     const migratedState = normalizeLoadedGameState(JSON.parse(legacy));
@@ -425,7 +462,8 @@ function App() {
       homeRef.current = gameState;
       saveGameStateForUser(DEFAULT_PROFILE_ID, gameState);
     } else localStorage.setItem(`zoey-visit:${visiting}`, JSON.stringify(gameState));
-    const saved = localStorage.getItem(`zoey-visit:${name}`);
+    const legacy = LEGACY_ISLAND_NAMES[name];
+    const saved = localStorage.getItem(`zoey-visit:${name}`) ?? (legacy ? localStorage.getItem(`zoey-visit:${legacy}`) : null);
     let island = decorateFriendIsland(createDefaultGameState(), name);
     if (saved) {
       try {
@@ -1089,6 +1127,8 @@ function App() {
         onWeather={() => { setActivityItemId(null); handleWeatherButton(); }}
         onMusic={() => { setIsWeatherPanelOpen(false); handleBgmToggle(); }}
         onSave={saveGame} onHome={returnHome}
+        onDance={id => setGameState(prev => startActivity(prev, 'dance', id, HERE_STATION))}
+        onUmbrella={() => setGameState(prev => ({ ...prev, umbrella: !prev.umbrella }))}
         musicMenu={<div className="absolute right-0 top-full mt-3 w-48 rounded-2xl border border-white bg-[#fffdf6] shadow-xl p-2" role="group" aria-label="배경음악 선택">
           <p className="text-xs font-bold text-teal-900 px-3 py-2">섬의 소리</p>
           {([['CUSTOM_1','음악 1'],['CUSTOM_2','음악 2'],['WAVE','파도 소리'],['PEACEFUL','잔잔한 음악'],['RAIN','빗소리'],['OFF','음악 끄기']] as const).map(([id,label]) => <button key={id} onClick={() => handleBgmSelect(id)} className={`w-full px-3 py-3 rounded-xl flex justify-between text-xs ${id === 'OFF' ? (!isBgmOn ? 'bg-emerald-100' : '') : isBgmOn && bgmType === id ? 'bg-emerald-100 text-teal-900 font-bold' : 'text-slate-600 hover:bg-slate-50'}`} aria-pressed={id === 'OFF' ? !isBgmOn : isBgmOn && bgmType === id}><span>{label}</span>{(id === 'OFF' ? !isBgmOn : isBgmOn && bgmType === id) && <Check size={14} />}</button>)}

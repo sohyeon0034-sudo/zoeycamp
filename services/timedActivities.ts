@@ -1,4 +1,4 @@
-import { CUP_RECIPES, RECIPES, STARTER_PANTRY } from './retreatActivities';
+import { CUP_RECIPES, INGREDIENT_ICONS, RECIPES, STARTER_PANTRY } from './retreatActivities';
 import { ActivityJob, GameItem, GameState, PlayerStats, PoseType, TimeOfDay } from '../types';
 
 /**
@@ -174,6 +174,8 @@ export const COCKTAILS: ActivityCourse[] = [
   { id: 'cherry_blossom', name: '체리 블라썸', icon: '🌸', seconds: 12, motion: '체리 시럽을 천천히 붓는 중', description: '벚꽃 핑크에서 깊은 체리로', needs: { cherry: 2, lemon: 1 }, gradient: ['#ffe3ef', '#ff9cc2', '#b3134a'] },
   { id: 'blue_lagoon', name: '블루 라군', icon: '🏝️', seconds: 14, motion: '얼음 위로 층을 쌓는 중', description: '하늘색에서 에메랄드 바다로', needs: { lime: 1, orange: 1 }, gradient: ['#d9fbff', '#6fe0f0', '#1f9fb8'] },
   { id: 'cucumber_cooler', name: '오이 쿨러', icon: '🥒', seconds: 10, motion: '오이 리본을 감는 중', description: '투명한 민트빛 그라데이션', needs: { cucumber: 1, lime: 1, mint: 1 }, gradient: ['#ffffff', '#d8f8e4', '#8fdcb0'] },
+  { id: 'coconut_juice', name: '시원한 코코넛 주스', icon: '🥥', seconds: 10, motion: '코코넛 물을 따르고 과육을 긁는 중', description: '투명한 코코넛 워터에서 밀키한 크림빛으로', needs: { coconut: 1 }, gradient: ['#ffffff', '#f6f1e4', '#e9dcc0'] },
+  { id: 'coco_lime', name: '코코 라임 쿨러', icon: '🌴', seconds: 12, motion: '코코넛과 라임을 셰이커에 흔드는 중', description: '크림빛에서 상큼한 라임 그린으로', needs: { coconut: 1, lime: 1, mint: 1 }, gradient: ['#fbf7ea', '#e3f5c9', '#9bd67a'] },
   { id: 'carrot_sunrise', name: '캐롯 선라이즈', icon: '🥕', seconds: 12, motion: '당근 주스를 층층이 붓는 중', description: '복숭아빛에서 진한 코랄로', needs: { carrot: 2, orange: 1 }, gradient: ['#ffe9d1', '#ffb27a', '#f2643c'] },
 ];
 
@@ -249,6 +251,11 @@ const FISH: CollectionEntry[] = [
   { id: 'fish_boot', name: '낡은 장화', icon: '👢', note: '…바다 청소를 했다고 치죠' },
 ];
 
+export const FISH_CATCH_RATE = 0.45;
+export const FISH_LIST = FISH;
+/** Fish that can go to the kitchen (the rest are released or thrown away). */
+export const EDIBLE_FISH = ['fish_sardine', 'fish_snapper', 'fish_mackerel', 'fish_squid'];
+
 /** Pick a reward id from a weighted list with a pre-rolled number. */
 const pick = (ids: string[] = [], roll: number) => ids[Math.min(ids.length - 1, Math.floor(roll * ids.length))];
 const addFind = (prev: GameState, id: string) => ({ ...prev.seaFinds, [id]: (prev.seaFinds?.[id] ?? 0) + 1 });
@@ -269,6 +276,9 @@ export const BUNGEO_FLAVORS = [
 ];
 const SNACKS: ActivityCourse[] = [
   { id: 'marshmallow', snack: 'marshmallow', name: '구운 마시멜로', icon: '🍡', seconds: 5, motion: '호호 불어서 냠냠', description: '휴식 +5' },
+  { id: 'tteok', snack: 'tteok', name: '꿀 가래떡 꼬치', icon: '🍢', seconds: 6, motion: '조청 콕 찍어서 쫀득쫀득', description: '휴식 +8' },
+  { id: 'sweet_potato', snack: 'sweet_potato', name: '군고구마', icon: '🍠', seconds: 7, motion: '호호 껍질 벗기며 한 입', description: '휴식 +8' },
+  { id: 'salmon', snack: 'salmon', name: '연어 꼬치구이', icon: '🍣', seconds: 7, motion: '레몬 뿌려서 냠', description: '휴식 +8' },
   ...BUNGEO_FLAVORS.map(f => ({ id: f.id, snack: f.id, name: f.name, icon: f.icon, seconds: 6, motion: '따끈할 때 꼬리부터 냠', description: '휴식 +8' })),
 ];
 
@@ -380,17 +390,25 @@ export const TIMED_ACTIVITIES: TimedActivityDef[] = [
     id: 'roast',
     stationItemIds: ['campfire'],
     pose: 'ROAST',
-    verb: '마시멜로 굽기',
+    verb: '모닥불 꼬치구이',
     storyEvent: 'roasted',
     courses: [
-      { id: 'golden', name: '노릇노릇 굽기', icon: '🍡', seconds: 8, motion: '꼬치를 천천히 돌리는 중', description: '실패 없는 황금빛. 휴식 +12' },
-      { id: 'brave', name: '겉바속촉 도전', icon: '🔥', seconds: 14, motion: '불에 가까이… 조심조심', description: '성공하면 최고의 맛! 가끔 타요. 휴식 +25' },
+      { id: 'golden', name: '마시멜로 노릇노릇 굽기', icon: '🍡', seconds: 8, motion: '꼬치를 천천히 돌리는 중', description: '마시멜로 4개 꼬치. 실패 없는 황금빛. 휴식 +12' },
+      { id: 'brave', name: '마시멜로 겉바속촉 도전', icon: '🔥', seconds: 14, motion: '불에 가까이… 조심조심', description: '성공하면 최고의 맛! 가끔 타요. 휴식 +25' },
+      { id: 'tteok', name: '가래떡 꼬치 굽기', icon: '🍢', seconds: 10, motion: '말랑한 가래떡을 돌려가며 굽는 중', description: '겉은 바삭 속은 쫀득, 조청 찍어 먹기. 휴식 +14' },
+      { id: 'sweet_potato', name: '고구마 구이', icon: '🍠', seconds: 14, motion: '호일에 싼 고구마를 굴리는 중', description: '꿀처럼 달콤한 군고구마. 휴식 +16' },
+      { id: 'salmon', name: '연어 꼬치구이', icon: '🍣', seconds: 12, motion: '연어 기름이 지글지글', description: '레몬 한 조각 곁들인 연어 꼬치. 휴식 +16' },
     ],
     // Seated on the ground: avatar y = seat height - hip height (0.34).
     placeAvatar: station => facing(station, 1.05, -0.29),
     returnAvatar: station => inFront(station, 1.6),
     complete: (prev, course, _s, roll, now) => {
       if (course.id === 'brave' && roll < 0.3) return { patch: { stats: addRest(prev, 8, now) }, message: '🔥 앗, 까맣게 탔어요… 그래도 웃음이 났어요 · 휴식 +8' };
+      if (course.id === 'tteok' || course.id === 'sweet_potato' || course.id === 'salmon') {
+        const gain = course.id === 'tteok' ? 14 : 16;
+        const line = ({ tteok: '🍢 노릇노릇 가래떡 완성! 조청 찍어 먹어요', sweet_potato: '🍠 껍질이 터질 만큼 잘 익었어요! 호호 불어 먹어요', salmon: '🍣 연어가 지글지글 맛있게 구워졌어요!' } as Record<string, string>)[course.id];
+        return { patch: { stats: addRest(prev, gain, now), snacks: addSnack(prev, course.id, 1) }, message: `${line} · 휴식 +${gain}`, next: { activityId: 'snack', courseId: course.id } };
+      }
       // Roasted well: straight into eating it.
       return {
         patch: { stats: addRest(prev, course.id === 'brave' ? 25 : 12, now), snacks: addSnack(prev, 'marshmallow', 1) },
@@ -444,7 +462,7 @@ export const TIMED_ACTIVITIES: TimedActivityDef[] = [
     collectionName: '물고기 도감',
     collection: FISH,
     courses: [
-      { id: 'cast', name: '찌 바라보며 기다리기', icon: '🎣', seconds: 14, motion: '찌가 움직이길 기다리는 중', description: '잡은 생선은 주방 재료로 · 휴식 +12', finds: ['fish_sardine', 'fish_sardine', 'fish_snapper', 'fish_mackerel', 'fish_mackerel', 'fish_puffer', 'fish_squid', 'fish_boot'] },
+      { id: 'cast', name: '찌 바라보며 기다리기', icon: '🎣', seconds: 14, motion: '찌가 움직이길 기다리는 중', description: '두 번에 한 번쯤 잡혀요 · 잡은 물고기는 보관함에 · 휴식 +12', finds: ['fish_sardine', 'fish_sardine', 'fish_snapper', 'fish_mackerel', 'fish_mackerel', 'fish_puffer', 'fish_squid', 'fish_boot'] },
     ],
     placeAvatar: station => {
       // Sit at the seaward end of the little deck, facing the sea (+z of the deck).
@@ -453,11 +471,16 @@ export const TIMED_ACTIVITIES: TimedActivityDef[] = [
     },
     returnAvatar: station => inFront(station, -1.2),
     complete: (prev, course, _s, roll, now) => {
-      const id = pick(course.finds, roll);
+      // About 45% of casts catch something; the rest are a gentle miss.
+      if (roll >= FISH_CATCH_RATE) {
+        return { patch: { stats: addRest(prev, 8, now) }, message: ['🎣 찌가 살짝 흔들렸지만… 놓쳤어요', '🌊 오늘은 물고기들이 수줍은가 봐요', '🎣 미끼만 쏙 먹고 도망갔어요'][Math.floor((roll - FISH_CATCH_RATE) / (1 - FISH_CATCH_RATE) * 3) % 3] + ' · 휴식 +8' };
+      }
+      const id = pick(course.finds, roll / FISH_CATCH_RATE);
       const f = FISH.find(x => x.id === id);
-      const edible = id !== 'fish_boot' && id !== 'fish_puffer';
-      const pantry = edible ? { pantry: { ...(prev.pantry ?? STARTER_PANTRY), fish: ((prev.pantry ?? STARTER_PANTRY).fish ?? 0) + 1 } } : {};
-      return { patch: { ...pantry, seaFinds: addFind(prev, id), stats: addRest(prev, 12, now) }, message: `${f?.icon ?? '🐟'} ${f?.name ?? '물고기'}! ${f?.note ?? ''}${edible ? ' · 생선 +1' : ''} · 휴식 +12` };
+      return {
+        patch: { fishBox: { ...prev.fishBox, [id]: (prev.fishBox?.[id] ?? 0) + 1 }, seaFinds: addFind(prev, id), stats: addRest(prev, 12, now) },
+        message: `${f?.icon ?? '🐟'} ${f?.name ?? '물고기'}을(를) 낚았어요! 보관함에 넣었어요 · 휴식 +12`,
+      };
     },
   },
   {
@@ -553,10 +576,14 @@ export const TIMED_ACTIVITIES: TimedActivityDef[] = [
     storyEvent: 'rested',
     courses: [
       { id: 'flow', name: '세 가지 자세 흐름', icon: '🧘', seconds: 10, motion: '나무 → 전사 → 앞으로 숙이기', description: '나무 자세, 전사 자세, 앞으로 숙이기를 번갈아 해요. 휴식 +15' },
+      { id: 'roll_back', name: '폼롤러 등 풀기', icon: '🧻', seconds: 10, motion: '으으— 시원해… 등을 데굴데굴', description: '뭉친 등과 어깨를 폼롤러로 풀어요. 휴식 +14', pose: 'ROLL' },
+      { id: 'roll_calf', name: '폼롤러 종아리 풀기', icon: '🦵', seconds: 10, motion: '종아리를 앞뒤로 굴리는 중', description: '하루 종일 걸은 다리를 풀어요. 휴식 +12', pose: 'ROLL' },
     ],
     placeAvatar: station => ({ position: [station.position[0], 0, station.position[2]], rotation: [0, station.rotation[1], 0] }),
     returnAvatar: station => inFront(station, 1.2),
-    complete: (prev, _course, _station, _roll, now) => ({ patch: { stats: addRest(prev, 15, now) }, message: '🧘 몸이 한결 가벼워졌어요 · 휴식 +15' }),
+    complete: (prev, course, _station, _roll, now) => course.id === 'flow'
+      ? { patch: { stats: addRest(prev, 15, now) }, message: '🧘 몸이 한결 가벼워졌어요 · 휴식 +15' }
+      : { patch: { stats: addRest(prev, course.id === 'roll_back' ? 14 : 12, now) }, message: course.id === 'roll_back' ? '🧻 우두둑— 등이 시원하게 풀렸어요 · 휴식 +14' : '🦵 다리가 가뿐해졌어요 · 휴식 +12' },
   },
   {
     id: 'work',
@@ -604,14 +631,14 @@ export const TIMED_ACTIVITIES: TimedActivityDef[] = [
     placeAvatar: station => {
       const a = station.rotation[1];
       if (station.itemId === 'outdoor_kitchen') {
-        // No table: sit on the ground in front of the kitchen, facing it.
-        return { position: [station.position[0] + Math.sin(a) * 1.3, 0, station.position[2] + Math.cos(a) * 1.3], rotation: [0, a + Math.PI, 0] };
+        // Kitchen island: sit on the middle bar stool at the back overhang, facing the counter.
+        return local(station, -0.15, -0.98, 0);
       }
       // Picnic table benches sit 0.8 from the centre (seat top 0.34, matching the seated pose).
       const depth = station.itemId === 'picnic_table_small' ? 0.8 : 0.7;
       return { position: [station.position[0] - Math.sin(a) * depth, 0, station.position[2] - Math.cos(a) * depth], rotation: [0, a, 0] };
     },
-    returnAvatar: station => inFront(station, station.itemId === 'outdoor_kitchen' ? 1.6 : -1.5),
+    returnAvatar: station => inFront(station, station.itemId === 'outdoor_kitchen' ? -1.8 : -1.5),
     complete: (prev, course, _station, _roll, now) => ({
       patch: { stats: addRest(prev, 10, now), storyEvents: { ...prev.storyEvents, ...(course.id === 'drip' ? { coffee: true } : CUP_RECIPES.includes(course.id) ? {} : { dinner: true }) } },
       message: `${course.icon} ${course.name}, 천천히 맛있게 먹었어요 · 휴식 +10`,
@@ -636,7 +663,7 @@ export const TIMED_ACTIVITIES: TimedActivityDef[] = [
   },
   {
     id: 'soak',
-    stationItemIds: ['japanese_onsen', 'nordic_sauna', 'blue_lagoon', 'onsen_hinoki', 'onsen_rock_pool', 'onsen_milky', 'onsen_yuzu', 'onsen_foot'],
+    stationItemIds: ['japanese_onsen', 'nordic_sauna', 'blue_lagoon', 'onsen_hinoki', 'onsen_rock_pool', 'onsen_milky', 'onsen_yuzu', 'onsen_foot', 'onsen_greentea', 'onsen_sakura', 'onsen_lavender', 'onsen_rose'],
     pose: 'SIT',
     verb: '휴식',
     storyEvent: 'rested',
@@ -647,19 +674,19 @@ export const TIMED_ACTIVITIES: TimedActivityDef[] = [
     ],
     placeAvatar: station => {
       if (station.itemId === 'onsen_foot') {
-        // On the bench (seat top 0.45 → y 0.11), facing the water with feet in.
+        // On the low bench (seat top 0.36 → y 0.02), feet hanging down into the trough in front.
         const a = station.rotation[1];
-        return { position: [station.position[0] - Math.sin(a) * 0.55, 0.11, station.position[2] - Math.cos(a) * 0.55], rotation: [0, a, 0] };
+        return { position: [station.position[0] - Math.sin(a) * 0.45, 0.02, station.position[2] - Math.cos(a) * 0.45], rotation: [0, a, 0] };
       }
       // Seat height so the water comes up to the chest in each bath.
-      const y = ({ nordic_sauna: 0.22, onsen_hinoki: 0.02, onsen_yuzu: 0.05, onsen_rock_pool: -0.14 } as Record<string, number>)[station.itemId] ?? -0.1;
+      const y = ({ nordic_sauna: 0.22, onsen_hinoki: 0.02, onsen_yuzu: 0.05, onsen_greentea: 0.05, onsen_sakura: 0.05, onsen_lavender: 0.05, onsen_rose: 0.05, onsen_rock_pool: -0.14 } as Record<string, number>)[station.itemId] ?? -0.1;
       return { position: [station.position[0], y, station.position[2]], rotation: [0, station.rotation[1], 0] };
     },
-    returnAvatar: station => inFront(station, ({ nordic_sauna: 2.1, blue_lagoon: 2.8, onsen_rock_pool: 2.6, onsen_hinoki: 1.8, onsen_yuzu: 1.6, onsen_foot: 1.2 } as Record<string, number>)[station.itemId] ?? 2),
+    returnAvatar: station => inFront(station, ({ nordic_sauna: 2.1, blue_lagoon: 2.8, onsen_rock_pool: 2.6, onsen_hinoki: 1.8, onsen_yuzu: 1.6, onsen_greentea: 1.6, onsen_sakura: 1.6, onsen_lavender: 1.6, onsen_rose: 1.6, onsen_foot: 0.9 } as Record<string, number>)[station.itemId] ?? 2),
     complete: (prev, course, station, _roll, now) => {
       if (course.id === 'loyly') return { patch: { stats: addRest(prev, 55, now) }, message: '💨 치이익— 뜨끈한 증기에 온몸이 풀렸어요 · 휴식 +55' };
       const gain = course.id === 'long' ? 45 : 20;
-      const place = ({ nordic_sauna: '🧖 개운한 사우나', blue_lagoon: '🩵 우윳빛 블루라군', onsen_hinoki: '🪵 은은한 히노키 향 노천탕', onsen_rock_pool: '🪨 물소리 가득한 암반 온천', onsen_milky: '🥛 매끈매끈 유황 온천', onsen_yuzu: '🍋 상큼한 유자탕', onsen_foot: '🦶 발끝까지 따뜻한 족욕' } as Record<string, string>)[station?.itemId ?? ''] ?? '♨️ 따끈한 온천';
+      const place = ({ nordic_sauna: '🧖 개운한 사우나', blue_lagoon: '🩵 우윳빛 블루라군', onsen_hinoki: '🪵 은은한 히노키 향 노천탕', onsen_rock_pool: '🪨 물소리 가득한 암반 온천', onsen_milky: '🥛 매끈매끈 유황 온천', onsen_yuzu: '🍋 상큼한 유자탕', onsen_greentea: '🍵 쌉싸름하고 향긋한 녹차탕', onsen_sakura: '🌸 꽃잎 동동 벚꽃탕', onsen_lavender: '💜 마음이 차분해지는 라벤더탕', onsen_rose: '🌹 로맨틱한 장미 꽃잎탕', onsen_foot: '🦶 발끝까지 따뜻한 족욕' } as Record<string, string>)[station?.itemId ?? ''] ?? '♨️ 따끈한 온천';
       return { patch: { stats: addRest(prev, gain, now) }, message: `${place} · 휴식 +${gain}` };
     },
   },
@@ -695,8 +722,11 @@ TIMED_ACTIVITIES.push({
  * Quick interactions for props that had no reaction. One course per prop (course id = item id).
  * `kind` drives the 'ACT' pose animation; SIT / LIE / COOK reuse existing poses.
  */
-export interface QuickAction { label: string; icon: string; seconds: number; pose: PoseType; kind?: string; dist: number; y?: number; rest: number; shells?: number; message: string }
+export interface QuickAction { label: string; icon: string; seconds: number; pose: PoseType; kind?: string; dist: number; y?: number; rest: number; shells?: number; gives?: Record<string, number>; message: string }
 export const QUICK_ACTIONS: Record<string, QuickAction> = {
+  ocean_swing: { label: '바다 그네 타기', icon: '🌊', seconds: 10, pose: 'SIT', dist: 0, y: 0.18, rest: 14, message: '🌊 발끝에 파도가 찰랑, 그네가 살랑 — 길리 섬 기분 그대로' },
+  tree_palm: { label: '코코넛 따기', icon: '🥥', seconds: 6, pose: 'ACT', kind: 'shake', dist: 0.6, rest: 4, gives: { coconut: 2 }, message: '🥥 야자수를 흔들었더니 코코넛 두 개가 툭! 칵테일 바에서 주스로 만들 수 있어요' },
+  tree_twin_palm: { label: '코코넛 따기', icon: '🥥', seconds: 6, pose: 'ACT', kind: 'shake', dist: 0.7, rest: 4, gives: { coconut: 2 }, message: '🥥 코코넛 두 개를 땄어요! 칵테일 바에서 주스로 만들 수 있어요' },
   beach_shower: { label: '시원하게 샤워하기', icon: '🚿', seconds: 7, pose: 'ACT', kind: 'shower', dist: 0.42, rest: 10, message: '🚿 소금기를 씻어내고 개운해졌어요' },
   lifeguard_tower: { label: '바다 멀리 바라보기', icon: '🛟', seconds: 7, pose: 'ACT', kind: 'look', dist: 1.3, rest: 6, message: '🛟 저 멀리 돌고래가 보였어요!' },
   striped_parasol: { label: '파라솔 그늘에서 쉬기', icon: '⛱️', seconds: 10, pose: 'SIT', dist: 0.5, rest: 12, message: '⛱️ 시원한 그늘에서 한숨 돌렸어요' },
@@ -740,7 +770,7 @@ TIMED_ACTIVITIES.push({
   stationItemIds: Object.keys(QUICK_ACTIONS),
   pose: 'ACT',
   verb: '잠깐 쉬기',
-  courses: Object.entries(QUICK_ACTIONS).map(([itemId, q]) => ({ id: itemId, name: q.label, icon: q.icon, seconds: q.seconds, motion: q.label, description: `휴식 +${q.rest}${q.shells ? ` · 🐚 +${q.shells}` : ''}`, onlyAt: [itemId], pose: q.pose })),
+  courses: Object.entries(QUICK_ACTIONS).map(([itemId, q]) => ({ id: itemId, name: q.label, icon: q.icon, seconds: q.seconds, motion: q.label, description: `휴식 +${q.rest}${q.shells ? ` · 🐚 +${q.shells}` : ''}${q.gives ? Object.entries(q.gives).map(([k, n]) => ` · ${INGREDIENT_ICONS[k] ?? ''} +${n}`).join('') : ''}`, onlyAt: [itemId], pose: q.pose })),
   placeAvatar: station => {
     if (station.itemId === 'bali_daybed') {
       // Lie along the bed: feet at local +z 0.75, head on the cushions at -z. Mattress top is 0.56 and the
@@ -754,7 +784,9 @@ TIMED_ACTIVITIES.push({
   returnAvatar: station => inFront(station, Math.max(1.1, (QUICK_ACTIONS[station.itemId]?.dist ?? 0.8) + 0.6)),
   complete: (prev, course, _s, _r, now) => {
     const q = QUICK_ACTIONS[course.id];
-    return { patch: { stats: addRest(prev, q?.rest ?? 5, now), ...(q?.shells ? { shells: getShells(prev) + q.shells } : {}) }, message: `${q?.message ?? '잠깐 쉬었어요'} · 휴식 +${q?.rest ?? 5}` };
+    const pantry = q?.gives ? { ...(prev.pantry ?? STARTER_PANTRY) } : undefined;
+    if (pantry && q?.gives) Object.entries(q.gives).forEach(([k, n]) => { pantry[k] = (pantry[k] ?? 0) + n; });
+    return { patch: { stats: addRest(prev, q?.rest ?? 5, now), ...(q?.shells ? { shells: getShells(prev) + q.shells } : {}), ...(pantry ? { pantry } : {}) }, message: `${q?.message ?? '잠깐 쉬었어요'} · 휴식 +${q?.rest ?? 5}` };
   },
 });
 
@@ -787,6 +819,181 @@ TIMED_ACTIVITIES.push({
     patch: { shells: getShells(prev) + (course.pay ?? 5), stats: addRest(prev, 5, now), skills: { ...prev.skills, volunteer: (prev.skills?.volunteer ?? 0) + 1 } },
     message: `${course.result} · 🐚 +${course.pay} · 휴식 +5`,
   }),
+});
+
+/** Sea slide: climb the ladder, whoosh down the slide, splash into the lagoon — on a loop. */
+export const SLIDE_LOOP_MS = 3200;
+TIMED_ACTIVITIES.push({
+  id: 'slide',
+  stationItemIds: ['sea_slide'],
+  pose: 'SLIDE',
+  verb: '미끄럼틀',
+  storyEvent: 'slid',
+  courses: [
+    { id: 'splash', name: '첨벙! 미끄럼 세 번 타기', icon: '🛝', seconds: 10, motion: '꺄— 첨벙!', description: '사다리 오르고 슝— 바다로 퐁당 · 휴식 +15' },
+  ],
+  // The avatar works in the slide's own frame (see Player 'SLIDE'), anchored at the tower.
+  placeAvatar: station => ({ position: [station.position[0], 0, station.position[2]], rotation: [0, station.rotation[1], 0] }),
+  returnAvatar: station => inFront(station, -1.4),
+  complete: (prev, _c, _s, _r, now) => ({ patch: { stats: addRest(prev, 15, now) }, message: '🛝 시원하게 세 번 첨벙! 기분 최고 · 휴식 +15' }),
+});
+
+/** Handicrafts: make goods at the craft table, keep them in a basket, sell them for shell pieces. */
+export const CRAFT_GOODS = [
+  { id: 'scrunchie', name: '곱창 머리끈', icon: '🎀', tag: 'hand', seconds: 8, restCost: 3, price: 3, motion: '한 땀 한 땀 손바느질 중' },
+  { id: 'pouch', name: '린넨 파우치', icon: '👛', tag: 'hand', seconds: 12, restCost: 5, price: 5, motion: '지퍼를 달고 공그르기 중' },
+  { id: 'coaster', name: '뜨개 코스터', icon: '🧶', tag: 'knit', seconds: 10, restCost: 4, price: 4, motion: '코바늘로 동글동글 뜨는 중' },
+  { id: 'ecobag', name: '꽃무늬 에코백', icon: '👜', tag: 'machine', seconds: 15, restCost: 6, price: 7, motion: '재봉틀 드르르륵—' },
+  { id: 'beanie', name: '폼폼 뜨개 비니', icon: '🧢', tag: 'knit', seconds: 20, restCost: 8, price: 11, motion: '대바늘로 겉뜨기 안뜨기 중' },
+  { id: 'apron', name: '리넨 앞치마', icon: '🦺', tag: 'machine', seconds: 20, restCost: 9, price: 10, motion: '주머니를 박음질하는 중' },
+  { id: 'scarf', name: '포근한 목도리', icon: '🧣', tag: 'knit', seconds: 30, restCost: 12, price: 16, motion: '길게 길게 목도리를 뜨는 중' },
+  { id: 'bracelet', name: '파스텔 비즈 팔찌', icon: '📿', tag: 'beads', seconds: 10, restCost: 4, price: 5, motion: '비즈를 하나씩 골라 꿰는 중' },
+  { id: 'keyring', name: '조개 비즈 키링', icon: '🔑', tag: 'beads', seconds: 14, restCost: 5, price: 7, motion: '조개 참을 달고 매듭 짓는 중' },
+  { id: 'stitch', name: '하트 십자수 액자', icon: '🖼️', tag: 'stitch', seconds: 18, restCost: 7, price: 10, motion: '수틀에 X자로 한 땀씩 수놓는 중' },
+];
+/** Every 5 things made raise the price by one shell (up to +5). */
+export const craftBonus = (game: GameState) => Math.min(5, Math.floor((game.skills?.craft ?? 0) / 5));
+export const CRAFT_TAG_NAMES: Record<string, string> = { hand: '손바느질', knit: '뜨개', machine: '재봉틀', beads: '비즈공예', stitch: '십자수' };
+TIMED_ACTIVITIES.push({
+  id: 'craft',
+  stationItemIds: ['craft_table'],
+  pose: 'CRAFT',
+  verb: '수공예',
+  storyEvent: 'crafted',
+  courses: CRAFT_GOODS.map(g => ({ id: g.id, tag: g.tag, name: g.name, icon: g.icon, seconds: g.seconds, restCost: g.restCost, motion: g.motion, description: `${CRAFT_TAG_NAMES[g.tag]} · 판매가 🐚 ${g.price} · 휴식 -${g.restCost}` })),
+  placeAvatar: station => {
+    const a = station.rotation[1];
+    return { position: [station.position[0] - Math.sin(a) * 0.55, 0.1, station.position[2] - Math.cos(a) * 0.55], rotation: [0, a, 0] };
+  },
+  returnAvatar: station => inFront(station, -1.4),
+  complete: (prev, course, _s, _r, now) => {
+    const g = CRAFT_GOODS.find(x => x.id === course.id);
+    return {
+      patch: { crafts: { ...prev.crafts, [course.id]: (prev.crafts?.[course.id] ?? 0) + 1 }, skills: { ...prev.skills, craft: (prev.skills?.craft ?? 0) + 1 }, stats: spendRest(prev, course.restCost ?? 0, now) },
+      message: `${g?.icon} ${g?.name} 완성! 바구니에 넣었어요 · 휴식 -${course.restCost ?? 0}`,
+      // Hold the finished piece up for a moment to admire it.
+      next: { activityId: 'craftshow', courseId: course.id },
+    };
+  },
+});
+TIMED_ACTIVITIES.push({
+  id: 'craftshow',
+  stationItemIds: [],
+  pose: 'ACT',
+  verb: '완성품 자랑',
+  courses: CRAFT_GOODS.map(g => ({ id: g.id, name: `${g.name} 자랑하기`, icon: g.icon, seconds: 3, motion: '짜잔! 완성!', description: '' })),
+  placeAvatar: station => {
+    const a = station.rotation[1];
+    return { position: [station.position[0] - Math.sin(a) * 0.95, 0, station.position[2] - Math.cos(a) * 0.95], rotation: [0, a + Math.PI, 0] };
+  },
+  returnAvatar: station => inFront(station, -1.4),
+  complete: (_p, course) => ({ patch: {}, message: `✨ 짜잔! ${CRAFT_GOODS.find(g => g.id === course.id)?.name ?? '작품'} 정말 예쁘게 나왔어요` }),
+});
+
+/** Outdoor cinema: sink into the sofa with popcorn and watch a film on the big screen. */
+TIMED_ACTIVITIES.push({
+  id: 'movie',
+  stationItemIds: ['outdoor_cinema'],
+  pose: 'MOVIE',
+  verb: '영화 보기',
+  storyEvent: 'watched',
+  courses: [
+    { id: 'magic', name: '별빛 마법학교와 비밀 지팡이', icon: '🪄', seconds: 15, motion: '두근두근… 마법 주문 따라 하는 중', description: '촛불이 떠다니는 마법학교 판타지 · 휴식 +22' },
+    { id: 'ninja', name: '바람의 닌자 소년', icon: '🍥', seconds: 15, motion: '분신술! 손에 땀을 쥐는 중', description: '지붕 위를 달리는 열혈 닌자 애니 · 휴식 +22' },
+    { id: 'ifwe', name: '어쩌면, 그때 우리', icon: '☂️', seconds: 15, motion: '비 오는 밤… 눈물 한 방울', description: '한 우산 아래 두 사람의 멜로 · 휴식 +22' },
+    { id: 'sunrise', name: '해 뜨기 전, 비엔나행 기차', icon: '🚆', seconds: 15, motion: '대사 하나하나에 설레는 중', description: '밤새 이야기하는 기차 로맨스 · 휴식 +22' },
+    { id: 'walking_house', name: '언덕을 걷는 덜컹 오두막', icon: '🏚️', seconds: 15, motion: '덜컹덜컹 오두막이 걸어가요', description: '구름 위를 걷는 따뜻한 판타지 애니 · 휴식 +22' },
+    { id: 'ocean', name: '바다 다큐: 고래의 노래', icon: '🐋', seconds: 15, motion: '고래가 지나가요… 우와', description: '잔잔한 자연 다큐 · 휴식 +22 · 지식 +1' },
+  ],
+  placeAvatar: station => ({ position: [station.position[0], 0.02, station.position[2]], rotation: [0, station.rotation[1], 0] }),
+  returnAvatar: station => inFront(station, -1.4),
+  complete: (prev, course, _s, _r, now) => {
+    const gain = 22;
+    const knowledge = course.id === 'ocean' ? { knowledge: (getStats(prev).knowledge ?? 0) + 1 } : {};
+    const line = ({ magic: '🪄 나도 지팡이 하나 갖고 싶어졌어요', ninja: '🍥 엔딩곡까지 따라 불렀어요!', ifwe: '☂️ 마지막 장면에서 눈물이 핑…', sunrise: '🚆 해 뜨는 장면이 오래 남아요', walking_house: '🏚️ 덜컹 오두막에 살고 싶어졌어요', ocean: '🐋 고래 노랫소리가 아직도 귓가에 맴돌아요' } as Record<string, string>)[course.id] ?? '🎬 재밌게 봤어요';
+    return { patch: { stats: { ...addRest(prev, gain, now), ...knowledge } }, message: `${line} · 휴식 +${gain}${course.id === 'ocean' ? ' · 지식 +1' : ''}` };
+  },
+});
+
+/** Self-care bathhouse: wash your hair, scrub, shower with a favourite gel, or sink into a bubble bath. */
+const local = (station: GameItem, x: number, z: number, y = 0) => {
+  const a = station.rotation[1];
+  return { position: [station.position[0] + x * Math.cos(a) + z * Math.sin(a), y, station.position[2] - x * Math.sin(a) + z * Math.cos(a)] as [number, number, number], rotation: [0, a, 0] as [number, number, number] };
+};
+export const SELFCARE_KINDS: Record<string, string> = { mirror: 'mirror', hair: 'hairwash', scrub: 'scrub', gel_rose: 'shower', gel_honey: 'shower', gel_mint: 'shower' };
+TIMED_ACTIVITIES.push({
+  id: 'selfcare',
+  stationItemIds: ['selfcare_bath'],
+  pose: 'ACT',
+  verb: '나를 가꾸는 시간',
+  storyEvent: 'pampered',
+  courses: [
+    { id: 'hair', name: '샴푸바로 머리 감기', icon: '🧴', seconds: 10, motion: '거품 몽글몽글 두피 마사지 중', description: '보송보송 개운한 머리 · 휴식 +12' },
+    { id: 'scrub', name: '슈가 바디 스크럽', icon: '🍬', seconds: 10, motion: '설탕 스크럽으로 동글동글 문지르는 중', description: '매끈매끈 반질반질 · 휴식 +12' },
+    { id: 'gel_rose', name: '로즈 젤리 샤워젤', icon: '🌹', seconds: 8, motion: '장미향 거품 샤워 중', description: '좋아하는 장미향으로 샤워 · 휴식 +12' },
+    { id: 'gel_honey', name: '허니 샤워젤', icon: '🍯', seconds: 8, motion: '달콤한 꿀 향 샤워 중', description: '포근한 꿀 향으로 샤워 · 휴식 +12' },
+    { id: 'gel_mint', name: '민트 샤워젤', icon: '🌿', seconds: 8, motion: '화— 시원한 민트 샤워 중', description: '상쾌한 민트로 샤워 · 휴식 +12' },
+    { id: 'bomb_galaxy', name: '갤럭시 배쓰밤 거품목욕', icon: '🌌', seconds: 18, motion: '배쓰밤이 보랏빛으로 퐁퐁 퍼지는 중', description: '반짝이는 보랏빛 거품목욕 · 휴식 +32', pose: 'TUB' },
+    { id: 'mirror', name: '거울 보며 스킨케어', icon: '🪞', seconds: 10, motion: '토닥토닥 크림 바르고 거울 속 나에게 미소', description: '세안하고 토너·크림까지 · 휴식 +12' },
+    { id: 'bomb_rose', name: '장미 버블바 거품목욕', icon: '🛁', seconds: 18, motion: '몽글몽글 핑크 거품에 파묻히는 중', description: '핑크 거품 가득한 목욕 · 휴식 +32', pose: 'TUB' },
+  ],
+  placeAvatar: station => local(station, 1.0, 0.05),
+  placeCourse: (station, course) => {
+    // Bath: sit at the tub's left end, leaning back, legs stretched along the tub toward +x.
+    if (course.id.startsWith('bomb_')) { const p = local(station, -1.2, 0.05, -0.24); return { ...p, rotation: [0, station.rotation[1] + Math.PI / 2, 0] }; }
+    // Vanity: stand in front of the mirror, facing the wall.
+    if (course.id === 'mirror') { const p = local(station, 0.3, -0.2); return { ...p, rotation: [0, station.rotation[1] + Math.PI, 0] }; }
+    return local(station, 1.0, 0.05);
+  },
+  returnAvatar: station => inFront(station, 1.4),
+  complete: (prev, course, _s, _r, now) => {
+    const gain = course.id.startsWith('bomb_') ? 32 : 12;
+    const line = ({ mirror: '🪞 촉촉해진 피부, 거울 속 내가 반짝반짝', hair: '🧴 머리가 보송보송, 향기가 솔솔', scrub: '🍬 피부가 매끈매끈 반짝반짝', gel_rose: '🌹 장미향이 온몸에 은은하게', gel_honey: '🍯 달콤한 꿀 향에 기분까지 포근', gel_mint: '🌿 화— 머리끝까지 상쾌해요', bomb_galaxy: '🌌 반짝이는 보랏빛 물속에서 푹 쉬었어요', bomb_rose: '🛁 핑크 거품 속에서 녹아내리는 기분' } as Record<string, string>)[course.id] ?? '✨ 나를 가꾸는 시간';
+    return { patch: { stats: addRest(prev, gain, now) }, message: `${line} · 휴식 +${gain}` };
+  },
+});
+
+/** Activities that happen right where the player stands (no prop needed), e.g. dancing. */
+export const HERE_STATION = '__here__';
+const hereStation = (prev: GameState): GameItem => ({ id: HERE_STATION, itemId: 'here', name: '', icon: '', category: 'DECORATION' as GameItem['category'], position: [prev.avatar.position[0], 0, prev.avatar.position[2]], rotation: [0, prev.avatar.rotation[1], 0] });
+export const DANCES = [
+  { id: 'aloha', name: '알로하 스텝', icon: '🌺', seconds: 10, motion: '살랑살랑 스텝-터치', description: '느긋한 섬마을 춤 · 휴식 +10' },
+  { id: 'hula', name: '훌라훌라', icon: '🌊', seconds: 12, motion: '파도처럼 손을 흘려보내는 중', description: '파도와 바람을 그리는 손짓 · 휴식 +12' },
+  { id: 'kpop', name: '케이팝 챌린지', icon: '🎤', seconds: 10, motion: '포인트 안무 각 잡는 중!', description: '8카운트 포인트 안무 · 휴식 +10' },
+];
+TIMED_ACTIVITIES.push({
+  id: 'dance',
+  stationItemIds: [],
+  pose: 'DANCE',
+  verb: '춤추기',
+  storyEvent: 'danced',
+  courses: DANCES,
+  placeAvatar: station => ({ position: [station.position[0], 0, station.position[2]], rotation: [0, station.rotation[1], 0] }),
+  returnAvatar: station => [station.position[0], 0, station.position[2]],
+  complete: (prev, course, _s, _r, now) => {
+    const gain = course.id === 'hula' ? 12 : 10;
+    const line = ({ aloha: '🌺 알로하~ 마음까지 느긋해졌어요', hula: '🌊 파도처럼 부드럽게 춤췄어요', kpop: '🎤 완벽한 엔딩 포즈! 박수 짝짝' } as Record<string, string>)[course.id] ?? '💃 신나게 춤췄어요';
+    return { patch: { stats: addRest(prev, gain, now) }, message: `${line} · 휴식 +${gain}` };
+  },
+});
+
+/** Sand bath: dig a shallow pit, lie down and get buried up to the shoulders in warm sand. */
+TIMED_ACTIVITIES.push({
+  id: 'sandbath',
+  stationItemIds: ['sand_bath'],
+  pose: 'BURY',
+  verb: '모래찜질',
+  storyEvent: 'sandbathed',
+  courses: [
+    { id: 'dig', name: '모래 구덩이 파고 찜질하기', icon: '🏖️', seconds: 5, motion: '삽으로 영차영차 구덩이 파는 중', description: '구덩이를 파고 따끈한 모래 속에 쏙 · 휴식 +28', pose: 'ACT' },
+    { id: 'bury', name: '따끈한 모래 이불', icon: '⏳', seconds: 15, motion: '따끈따끈… 몸이 사르르 녹는 중', description: '' },
+  ],
+  placeAvatar: station => facing(station, 0.9),
+  placeCourse: (station, course) => course.id === 'bury' ? local(station, 0, 0.6, 0.06) : facing(station, 0.9),
+  returnAvatar: station => inFront(station, 1.3),
+  complete: (prev, course, _s, _r, now) => course.id === 'dig'
+    ? { patch: {}, message: '🏖️ 구덩이 완성! 쏙 들어가 볼까요', next: { activityId: 'sandbath', courseId: 'bury' } }
+    : { patch: { stats: addRest(prev, 28, now) }, message: '⏳ 따끈한 모래에 묻혀 온몸이 노곤노곤 · 휴식 +28' },
 });
 
 export const PHOTO_POSES = [
@@ -822,7 +1029,7 @@ TIMED_ACTIVITIES.push({
   courses: SNACKS,
   placeAvatar: station => station.itemId === 'campfire' ? facing(station, 1.05, -0.29) : facing(station, 0.85),
   returnAvatar: station => inFront(station, station.itemId === 'campfire' ? 1.6 : 1.2),
-  complete: (prev, course, _s, _r, now) => ({ patch: { stats: addRest(prev, course.id === 'marshmallow' ? 5 : 8, now) }, message: course.id === 'marshmallow' ? '🍡 달콤 쫀득! 손가락까지 달아요 · 휴식 +5' : `${course.icon} 겉은 바삭 속은 촉촉 ${course.name} · 휴식 +8` }),
+  complete: (prev, course, _s, _r, now) => ({ patch: { stats: addRest(prev, course.id === 'marshmallow' ? 5 : 8, now) }, message: course.id === 'marshmallow' ? '🍡 달콤 쫀득! 손가락까지 달아요 · 휴식 +5' : course.id === 'tteok' ? '🍢 쫀득쫀득 고소해요 · 휴식 +8' : course.id === 'sweet_potato' ? '🍠 호박고구마처럼 달아요 · 휴식 +8' : course.id === 'salmon' ? '🍣 촉촉하고 고소한 연어! · 휴식 +8' : `${course.icon} 겉은 바삭 속은 촉촉 ${course.name} · 휴식 +8` }),
 });
 
 export const findActivity = (id?: string | null) => TIMED_ACTIVITIES.find(a => a.id === id);
@@ -834,7 +1041,7 @@ export const isBusy = (game: GameState) => !!(game.cookingJob || game.activityJo
 export function startActivity(prev: GameState, activityId: string, courseId: string, stationId: string): GameState {
   const activity = findActivity(activityId);
   const course = activity?.courses.find(c => c.id === courseId);
-  const station = prev.placedItems.find(i => i.id === stationId);
+  const station = stationId === HERE_STATION ? hereStation(prev) : prev.placedItems.find(i => i.id === stationId);
   if (!activity || !course || !station || isBusy(prev)) return prev;
   if (course.restCost && currentRest(prev) < course.restCost) return prev;
   if (course.onlyTimes && !course.onlyTimes.includes(prev.time)) return prev;
@@ -872,7 +1079,7 @@ function endAvatar(prev: GameState): GameState['avatar'] {
   const job = prev.activityJob;
   const station = job && prev.placedItems.find(i => i.id === job.stationId);
   const activity = findActivity(job?.activityId);
-  const position = station && activity ? activity.returnAvatar(station) : [0, 0, 0] as [number, number, number];
+  const position = station && activity ? activity.returnAvatar(station) : job?.stationId === HERE_STATION ? prev.avatar.position : [0, 0, 0] as [number, number, number];
   return { ...prev.avatar, pose: 'IDLE', position };
 }
 

@@ -71,3 +71,22 @@ button:focus-visible, input:focus-visible { outline:3px solid #6ca98c; outline-o
 .action-menu button { padding:10px 14px; border-radius:11px; background:#f1f4ef; color:#2f4a40; font-size:13px; font-weight:700; text-align:left; white-space:nowrap; }
 .action-menu button:hover, .action-menu button:active { background:#ffeaa7; }
 .action-menu button:first-child:not(:only-child) { }
+/* Close buttons: a real 44px tap target with a visible round background (they were a bare 16px "✕") */
+.dialog-close { flex:none; display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; margin:-8px -8px -8px 8px; border-radius:999px; background:#efe9dc; color:#4a5a52; font-size:17px; font-weight:800; line-height:1; touch-action:manipulation; }
+.dialog-close:hover, .dialog-close:active { background:#e2dac8; }
+.dialog-close::after { content:''; position:absolute; inset:-6px; }
+.dialog-close { position:relative; }
+/* Cancel "×" on the progress bubbles */
+.progress-bubble-anchor .cooking-bubble-row button { width:26px; height:26px; margin:-4px -4px -4px 2px; border-radius:999px; background:#eef2ea; font-size:15px; line-height:24px; }
+.otter-bubble { padding:6px 11px; border-radius:14px; background:#fffdf6; color:#5a3f2a; font-size:12px; font-weight:700; white-space:nowrap; box-shadow:0 4px 12px #193e3333; animation:popIn .2s ease-out; pointer-events:none; }
+
+/* Dance & umbrella quick buttons, above the bottom dock on the right */
+.emote-dock { position:absolute; right:18px; bottom:calc(112px + env(safe-area-inset-bottom, 0px)); z-index:34; display:flex; flex-direction:column; align-items:flex-end; gap:8px; pointer-events:auto; }
+.emote-button { display:flex; align-items:center; gap:6px; min-height:44px; padding:0 16px; border-radius:999px; background:#fffdf6f0; border:1px solid #fff; box-shadow:0 4px 14px #173e3320; color:#2f5d4c; font-weight:800; font-size:14px; }
+.emote-button span { font-size:18px; }
+.emote-button.selected { background:#2f6f57; color:#fff; }
+.emote-menu { display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:18px; background:#fffdf6f5; box-shadow:0 8px 24px #173e3330; }
+.emote-menu button { display:flex; align-items:center; gap:8px; min-height:44px; padding:0 14px; border-radius:12px; font-weight:700; font-size:14px; color:#2f5d4c; text-align:left; }
+.emote-menu button:hover, .emote-menu button:focus-visible { background:#e9f4ec; }
+.emote-menu button:disabled { opacity:.4; }
+@media(max-width:800px) { .emote-dock { right:10px; bottom:calc(96px + env(safe-area-inset-bottom, 0px)); } .emote-button { min-height:42px; padding:0 13px; font-size:13px; } }

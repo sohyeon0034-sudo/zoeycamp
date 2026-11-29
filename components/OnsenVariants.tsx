@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { Steam } from './RetreatModels';
 
 /** Japanese open-air bath variants, all usable for soaking. Bathers sit at the centre (footbath: on the bench). */
-export const ONSEN_VARIANT_IDS = ['onsen_hinoki', 'onsen_rock_pool', 'onsen_milky', 'onsen_yuzu', 'onsen_foot'];
+export const ONSEN_VARIANT_IDS = ['onsen_hinoki', 'onsen_rock_pool', 'onsen_milky', 'onsen_yuzu', 'onsen_foot', 'onsen_greentea', 'onsen_sakura', 'onsen_lavender', 'onsen_rose'];
 
 const Rocks = ({ radius, count, y = 0.12, colors = ['#7d8579', '#8f9688', '#6d7469'] }: { radius: number; count: number; y?: number; colors?: string[] }) => {
   const rocks = useMemo(() => Array.from({ length: count }, (_, i) => {
@@ -83,35 +83,79 @@ function Milky() {
   </group>;
 }
 
-/** Round cedar barrel bath with yuzu bobbing on the water. */
-function Yuzu() {
-  const fruit = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => { if (fruit.current) fruit.current.rotation.y = clock.elapsedTime * 0.15; });
+type Floater = 'fruit' | 'leaf' | 'petal' | 'sprig';
+/** Round cedar barrel bath with something lovely floating on the water (yuzu, tea leaves, petals…). */
+function Barrel({ water, float, colors, count = 9, size = 0.07, steps = '#b98a57', extra }: { water: string; float: Floater; colors: string[]; count?: number; size?: number; steps?: string; extra?: React.ReactNode }) {
+  const drift = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (drift.current) drift.current.rotation.y = clock.elapsedTime * 0.12; });
+  const bits = useMemo(() => Array.from({ length: count }, (_, i) => {
+    const a = i * 2.4, r = 0.18 + ((i * 7) % 5) * 0.15;
+    return { x: Math.cos(a) * r, z: Math.sin(a) * r, rot: i * 1.3, color: colors[i % colors.length] };
+  }), [count, colors]);
   return <group>
     <mesh position={[0, 0.3, 0]}><cylinderGeometry args={[1.0, 0.95, 0.6, 28, 1, true]} /><meshStandardMaterial color="#c99a64" side={THREE.DoubleSide} /></mesh>
     <mesh position={[0, 0.02, 0]}><cylinderGeometry args={[0.95, 0.95, 0.04, 28]} /><meshStandardMaterial color="#b98a57" /></mesh>
     {[0.1, 0.5].map(y => <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.99, 0.02, 6, 32]} /><meshStandardMaterial color="#3f3a33" metalness={0.5} /></mesh>)}
-    <mesh position={[0, 0.5, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.95, 28]} /><meshStandardMaterial color="#f2e29a" roughness={0.15} transparent opacity={0.85} /></mesh>
-    <group ref={fruit}>{Array.from({ length: 9 }, (_, i) => { const a = i * 2.4, r = 0.3 + (i % 3) * 0.2; return <mesh key={i} position={[Math.cos(a) * r, 0.53, Math.sin(a) * r]}><sphereGeometry args={[0.07, 12, 10]} /><meshStandardMaterial color="#f7c728" roughness={0.6} /></mesh>; })}</group>
+    <mesh position={[0, 0.5, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.95, 28]} /><meshStandardMaterial color={water} roughness={0.15} transparent opacity={0.86} /></mesh>
+    <group ref={drift}>{bits.map((f, i) => <group key={i} position={[f.x, 0.52, f.z]} rotation={[0, f.rot, 0]}>
+      {float === 'fruit' && <mesh position={[0, 0.01, 0]}><sphereGeometry args={[size, 12, 10]} /><meshStandardMaterial color={f.color} roughness={0.6} /></mesh>}
+      {float === 'leaf' && <mesh scale={[size, 0.008, size * 0.45]}><sphereGeometry args={[1, 10, 6]} /><meshStandardMaterial color={f.color} roughness={0.7} /></mesh>}
+      {float === 'petal' && <mesh scale={[size * 0.6, 0.006, size * 0.5]}><sphereGeometry args={[1, 10, 6]} /><meshStandardMaterial color={f.color} roughness={0.6} /></mesh>}
+      {float === 'sprig' && <group rotation={[0, 0, Math.PI / 2]}>
+        <mesh><cylinderGeometry args={[0.006, 0.006, 0.22, 5]} /><meshStandardMaterial color="#6c8a4a" /></mesh>
+        {[0, 1, 2, 3, 4].map(k => <mesh key={k} position={[0, 0.04 + k * 0.016, 0]}><sphereGeometry args={[0.014, 6, 5]} /><meshStandardMaterial color={f.color} /></mesh>)}
+      </group>}
+    </group>)}</group>
     {/* Wooden steps */}
-    <mesh position={[0, 0.12, 1.15]}><boxGeometry args={[0.6, 0.24, 0.3]} /><meshStandardMaterial color="#b98a57" /></mesh>
+    <mesh position={[0, 0.12, 1.15]}><boxGeometry args={[0.6, 0.24, 0.3]} /><meshStandardMaterial color={steps} /></mesh>
+    {extra}
     <Steam y={0.55} />
   </group>;
 }
 
-/** Footbath (ashiyu): a long shallow channel with a wooden bench along one side (+z side faces the bench). */
+const YUZU = ['#f7c728'];
+const TEA = ['#5f8f3a', '#77a84a', '#4b7a2e'];
+const SAKURA = ['#ffc9da', '#ffb3cb', '#fff0f5'];
+const LAVENDER = ['#9b7fd6', '#b49ae6'];
+const ROSE = ['#e0374f', '#ff6f86', '#c21d3a'];
+
+const Yuzu = () => <Barrel water="#f2e29a" float="fruit" colors={YUZU} />;
+/** Green-tea bath: matcha-tinted water, tea leaves, and a little tea pouch tied to the rim. */
+const GreenTea = () => <Barrel water="#b7d38a" float="leaf" colors={TEA} count={16} size={0.06} extra={<group position={[0.82, 0.55, 0.3]}>
+  <mesh><boxGeometry args={[0.16, 0.12, 0.05]} /><meshStandardMaterial color="#f3ead6" /></mesh>
+  <mesh position={[0.05, 0.1, 0]}><cylinderGeometry args={[0.005, 0.005, 0.12, 4]} /><meshStandardMaterial color="#8a6544" /></mesh>
+  <mesh position={[0.24, 0.02, 0]}><cylinderGeometry args={[0.07, 0.06, 0.1, 14]} /><meshStandardMaterial color="#4f6f3a" /></mesh>
+</group>} />;
+/** Cherry-blossom bath: soft pink water and petals drifting around. */
+const Sakura = () => <Barrel water="#ffd9e4" float="petal" colors={SAKURA} count={22} size={0.06} steps="#c99a7a" />;
+const Lavender = () => <Barrel water="#d9cdf2" float="sprig" colors={LAVENDER} count={10} />;
+const Rose = () => <Barrel water="#ffe6e8" float="petal" colors={ROSE} count={24} size={0.065} extra={<group position={[-0.85, 0.56, -0.35]}>
+  <mesh><cylinderGeometry args={[0.05, 0.05, 0.08, 10]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.6} /></mesh>
+  <mesh position={[0, 0.06, 0]}><sphereGeometry args={[0.025, 8, 6]} /><meshStandardMaterial color="#ffd38a" emissive="#ffb347" emissiveIntensity={1.2} /></mesh>
+</group>} />;
+
+/**
+ * Footbath (ashiyu), sized for the characters: a low stone trough right in front of a low bench, so a
+ * seated bather's feet hang straight down into the warm water (bench on the -z side, facing +z).
+ */
 function FootBath() {
   return <group>
-    <mesh position={[0, 0.08, 0]}><boxGeometry args={[2.2, 0.16, 0.8]} /><meshStandardMaterial color="#7d8579" flatShading /></mesh>
-    <mesh position={[0, 0.17, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[2.0, 0.6]} /><meshStandardMaterial color="#8fd0c8" roughness={0.1} /></mesh>
-    {Array.from({ length: 10 }, (_, i) => <mesh key={i} position={[-0.9 + i * 0.2, 0.16, (i % 2 ? 0.05 : -0.08)]}><sphereGeometry args={[0.05, 8, 6]} /><meshStandardMaterial color="#c9c4b8" /></mesh>)}
-    {/* Bench behind the water (bathers sit facing +z with feet in) */}
-    <mesh position={[0, 0.42, -0.62]}><boxGeometry args={[2.2, 0.06, 0.4]} /><meshStandardMaterial color="#b98a57" /></mesh>
-    {[-0.9, 0, 0.9].map(x => <mesh key={x} position={[x, 0.2, -0.62]}><boxGeometry args={[0.08, 0.4, 0.3]} /><meshStandardMaterial color="#8a6544" /></mesh>)}
+    {/* Stone trough: walls with warm water inside, floor pebbles */}
+    <mesh position={[0, 0.015, -0.07]}><boxGeometry args={[1.5, 0.03, 0.5]} /><meshStandardMaterial color="#6f776b" /></mesh>
+    {[[-0.07 - 0.25, 1.56, 0.06], [-0.07 + 0.25, 1.56, 0.06]].map(([z, w, d], i) => <mesh key={i} position={[0, 0.12, z]}><boxGeometry args={[w, 0.24, d]} /><meshStandardMaterial color="#8a9184" flatShading /></mesh>)}
+    {[-0.75, 0.75].map(x => <mesh key={x} position={[x, 0.12, -0.07]}><boxGeometry args={[0.06, 0.24, 0.56]} /><meshStandardMaterial color="#8a9184" flatShading /></mesh>)}
+    <mesh position={[0, 0.2, -0.07]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[1.44, 0.44]} /><meshStandardMaterial color="#8fd0c8" roughness={0.08} transparent opacity={0.75} /></mesh>
+    {Array.from({ length: 9 }, (_, i) => <mesh key={i} position={[-0.64 + i * 0.16, 0.04, -0.07 + (i % 2 ? 0.1 : -0.1)]}><sphereGeometry args={[0.035, 8, 6]} /><meshStandardMaterial color="#c9c4b8" /></mesh>)}
+    {/* Bamboo spout pouring in at one end */}
+    <mesh position={[0.82, 0.32, -0.07]} rotation={[0, 0, Math.PI / 2 - 0.3]}><cylinderGeometry args={[0.03, 0.03, 0.3, 8]} /><meshStandardMaterial color="#8db45a" /></mesh>
+    <mesh position={[0.68, 0.25, -0.07]}><cylinderGeometry args={[0.008, 0.008, 0.1, 5]} /><meshStandardMaterial color="#cfeeed" transparent opacity={0.6} /></mesh>
+    {/* Low bench right behind the water */}
+    <mesh position={[0, 0.34, -0.47]}><boxGeometry args={[1.5, 0.04, 0.28]} /><meshStandardMaterial color="#b98a57" /></mesh>
+    {[-0.6, 0, 0.6].map(x => <mesh key={x} position={[x, 0.16, -0.47]}><boxGeometry args={[0.06, 0.32, 0.22]} /><meshStandardMaterial color="#8a6544" /></mesh>)}
     {/* Little roof */}
-    {[-1.1, 1.1].map(x => <mesh key={`p${x}`} position={[x, 1.0, -0.62]}><cylinderGeometry args={[0.04, 0.04, 2.0, 8]} /><meshStandardMaterial color="#6b4c33" /></mesh>)}
-    <mesh position={[0, 2.0, -0.3]} rotation={[0.35, 0, 0]}><boxGeometry args={[2.6, 0.08, 1.3]} /><meshStandardMaterial color="#4a5a4a" /></mesh>
-    <group position={[0.8, 0, 0]}><Steam y={0.2} /></group>
+    {[-0.78, 0.78].map(x => <mesh key={`p${x}`} position={[x, 0.75, -0.6]}><cylinderGeometry args={[0.03, 0.03, 1.5, 8]} /><meshStandardMaterial color="#6b4c33" /></mesh>)}
+    <mesh position={[0, 1.5, -0.35]} rotation={[0.3, 0, 0]}><boxGeometry args={[1.9, 0.06, 0.9]} /><meshStandardMaterial color="#4a5a4a" /></mesh>
+    <group position={[0.4, 0, -0.07]}><Steam y={0.22} /></group>
   </group>;
 }
 
@@ -122,6 +166,10 @@ export function OnsenVariant({ kind }: { kind: string }) {
     case 'onsen_milky': return <Milky />;
     case 'onsen_yuzu': return <Yuzu />;
     case 'onsen_foot': return <FootBath />;
+    case 'onsen_greentea': return <GreenTea />;
+    case 'onsen_sakura': return <Sakura />;
+    case 'onsen_lavender': return <Lavender />;
+    case 'onsen_rose': return <Rose />;
     default: return null;
   }
 }

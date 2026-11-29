@@ -118,9 +118,12 @@ function Gullfoss() {
 export function IcelandScenery({ night }: { night: boolean }) {
   return <group>
     <MountainRange rock="#dfe7ee" hills={['#c9d4dc', '#d7e0e6']} snowLine={0.72} />
-    <ShoreBand color="#26272b" pebble="#3a3c40" inner={ISLAND_RADIUS - 2.8} />
+    {/* Wide black-sand winter beach with stranded diamond ice and sea stacks offshore */}
+    <ShoreBand color="#26272b" pebble="#3a3c40" inner={ISLAND_RADIUS - 5} />
     <ShoreRocks color="#2e3033" dark="#232427" />
     <BasaltColumns angle={-0.9} />
+    <IceChunks />
+    <SeaStacks />
     <GeyserSteam position={[-12, 0, -9]} />
     <Gullfoss />
     {night && <Aurora />}
@@ -224,4 +227,119 @@ export function ScenicItem({ kind }: { kind: string }) {
     {[-1, 1].map(s => <mesh key={s} position={[s * 1.47, 1.0, 0]} rotation={[0, 0, s * 1.2]}><cylinderGeometry args={[0.012, 0.012, 0.2, 4]} /><meshStandardMaterial color="#b89a6a" /></mesh>)}
   </group>;
   return null;
+}
+
+// ------------------------------------------------------------------ Iceland winter beach extras
+
+/** Diamond-beach ice: glassy blue-white chunks stranded on the black sand and bobbing offshore. */
+export function IceChunks() {
+  const chunks = useMemo(() => Array.from({ length: 22 }, (_, i) => {
+    const a = -0.3 + i * 0.29;
+    const onShore = i % 3 !== 0;
+    const r = onShore ? ISLAND_RADIUS - 2.2 + ((i * 7) % 5) * 0.35 : ISLAND_RADIUS + 1.5 + ((i * 5) % 4) * 1.2;
+    return { p: [Math.cos(a) * r, onShore ? 0.15 : -0.35, Math.sin(a) * r] as [number, number, number], s: 0.35 + ((i * 13) % 7) * 0.09, rot: i * 1.3 };
+  }), []);
+  return <group>{chunks.map((c, i) => <mesh key={i} position={c.p} rotation={[0.3, c.rot, 0.2]} scale={[c.s * 1.2, c.s, c.s]} castShadow>
+    <icosahedronGeometry args={[0.6, 0]} /><meshStandardMaterial color={i % 2 ? '#dff4ff' : '#b8e4f7'} transparent opacity={0.85} roughness={0.08} metalness={0.1} flatShading />
+  </mesh>)}</group>;
+}
+
+/** Reynisdrangar-style basalt sea stacks rising out of the surf. */
+export function SeaStacks({ angle = 2.2 }: { angle?: number }) {
+  const stacks = [[0, 34, 9, 3.2], [0.12, 38, 13, 3.8], [0.25, 35, 7, 2.6]];
+  return <group>{stacks.map(([da, r, h, w], i) => <group key={i} position={[Math.cos(angle + da) * r, 0, Math.sin(angle + da) * r]}>
+    <mesh position={[0, h / 2 - 1, 0]}><cylinderGeometry args={[w * 0.35, w * 0.6, h, 6]} /><meshStandardMaterial color="#2b2d31" flatShading /></mesh>
+    <mesh position={[0, h - 1.1, 0]}><coneGeometry args={[w * 0.38, 1.4, 6]} /><meshStandardMaterial color="#f4f8fb" flatShading /></mesh>
+  </group>)}</group>;
+}
+
+// ------------------------------------------------------------------ Phuket
+
+/** Phang Nga Bay limestone karsts: sheer grey towers with jungle on top, scattered across the sea. */
+function Karsts() {
+  const towers = useMemo(() => [[0.2, 38, 12, 4], [0.6, 46, 18, 6], [1.0, 36, 9, 3], [2.3, 42, 15, 5], [2.8, 50, 22, 7], [3.4, 39, 10, 3.5], [4.6, 44, 16, 5], [5.4, 37, 11, 3.8]]
+    .map(([a, r, h, w]) => ({ p: [Math.cos(a) * r, 0, Math.sin(a) * r] as [number, number, number], h, w })), []);
+  return <group>{towers.map((t, i) => <group key={i} position={t.p}>
+    <mesh position={[0, t.h / 2 - 1, 0]} scale={[1, 1, 0.85]}><cylinderGeometry args={[t.w * 0.75, t.w, t.h, 8]} /><meshStandardMaterial color={i % 2 ? '#9a9a90' : '#a8a79b'} flatShading roughness={1} /></mesh>
+    <mesh position={[0, t.h - 1.2, 0]} scale={[1, 0.55, 0.85]}><sphereGeometry args={[t.w * 0.85, 9, 7]} /><meshStandardMaterial color="#3f7d3a" flatShading /></mesh>
+    <mesh position={[t.w * 0.5, t.h * 0.55, 0]} scale={[0.5, 1.6, 0.6]}><sphereGeometry args={[t.w * 0.3, 7, 5]} /><meshStandardMaterial color="#4f8a42" flatShading /></mesh>
+    {/* Sea-worn notch at the waterline */}
+    <mesh position={[0, -0.2, 0]} scale={[1, 1, 0.85]}><cylinderGeometry args={[t.w * 0.82, t.w * 0.7, 0.8, 8]} /><meshStandardMaterial color="#6f6e66" flatShading /></mesh>
+  </group>)}</group>;
+}
+
+/** Thai longtail boat with ribbons on the prow, rocking at anchor. */
+function Longtail({ position, rotation }: { position: [number, number, number]; rotation: number }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (g.current) { g.current.rotation.z = Math.sin(clock.elapsedTime * 1.1 + rotation) * 0.05; g.current.position.y = -0.45 + Math.sin(clock.elapsedTime * 1.3 + rotation) * 0.05; } });
+  return <group position={position} rotation={[0, rotation, 0]}><group ref={g}>
+    <mesh scale={[0.55, 0.35, 3]}><sphereGeometry args={[1, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshStandardMaterial color="#7a4e2d" side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.5, 2.9, 1]}><circleGeometry args={[1, 16]} /><meshStandardMaterial color="#c99a64" /></mesh>
+    <mesh position={[0, 0.5, 2.9]} rotation={[0.5, 0, 0]}><cylinderGeometry args={[0.05, 0.1, 1.2, 6]} /><meshStandardMaterial color="#7a4e2d" /></mesh>
+    {['#ff5e7e', '#ffd84a', '#5ec8d8'].map((c, i) => <mesh key={c} position={[0.08 * (i - 1), 0.9, 3.15]} rotation={[0.2, 0, 0.1 * (i - 1)]}><boxGeometry args={[0.04, 0.5, 0.01]} /><meshStandardMaterial color={c} /></mesh>)}
+    <mesh position={[0, 0.25, 0.4]}><boxGeometry args={[1.0, 0.04, 2.0]} /><meshStandardMaterial color="#3b8fd1" /></mesh>
+    <mesh position={[0, 0.2, -2.7]} rotation={[-0.5, 0, 0]}><cylinderGeometry args={[0.03, 0.03, 1.8, 6]} /><meshStandardMaterial color="#888" metalness={0.6} /></mesh>
+  </group></group>;
+}
+
+export function PhuketScenery() {
+  return <group>
+    <Karsts />
+    <Longtail position={[-6, 0, 27]} rotation={0.3} />
+    <Longtail position={[5, 0, 28.5]} rotation={-0.4} />
+    <Longtail position={[24, 0, 12]} rotation={-1.2} />
+    <ShoreBand color="#f8eed6" pebble="#efe0bd" inner={ISLAND_RADIUS - 4} />
+  </group>;
+}
+
+// ------------------------------------------------------------------ Egypt · Red Sea
+
+/** Coral gardens just past the shore: bright branching and brain corals visible through the clear water. */
+function CoralReef() {
+  const corals = useMemo(() => Array.from({ length: 34 }, (_, i) => {
+    const a = i * 0.19 + 0.4;
+    const r = ISLAND_RADIUS + 1.2 + ((i * 7) % 6) * 0.7;
+    return { p: [Math.cos(a) * r, -1.3, Math.sin(a) * r] as [number, number, number], kind: i % 3, s: 0.6 + ((i * 11) % 5) * 0.15, color: ['#ff7a8a', '#ffb347', '#b58cff', '#ff9fd0', '#6fe0d0', '#ffd84a'][i % 6] };
+  }), []);
+  return <group>{corals.map((c, i) => <group key={i} position={c.p} scale={c.s}>
+    {c.kind === 0 && <mesh scale={[1, 0.6, 1]}><sphereGeometry args={[0.45, 10, 8]} /><meshStandardMaterial color={c.color} roughness={0.9} flatShading /></mesh>}
+    {c.kind === 1 && [0, 1, 2, 3].map(k => <mesh key={k} position={[Math.cos(k * 1.6) * 0.15, 0.35, Math.sin(k * 1.6) * 0.15]} rotation={[Math.cos(k * 1.6) * 0.4, 0, Math.sin(k * 1.6) * 0.4]}><cylinderGeometry args={[0.04, 0.07, 0.75, 5]} /><meshStandardMaterial color={c.color} /></mesh>)}
+    {c.kind === 2 && <mesh position={[0, 0.25, 0]} rotation={[0, i, 0]} scale={[1, 1, 0.15]}><circleGeometry args={[0.5, 12]} /><meshStandardMaterial color={c.color} side={THREE.DoubleSide} /></mesh>}
+  </group>)}</group>;
+}
+
+/** Traditional dhow with a big triangular lateen sail. */
+function Dhow({ position, rotation }: { position: [number, number, number]; rotation: number }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (g.current) g.current.rotation.z = Math.sin(clock.elapsedTime * 0.9) * 0.04; });
+  return <group position={position} rotation={[0, rotation, 0]}><group ref={g}>
+    <mesh position={[0, -0.2, 0]} scale={[1, 0.6, 3.2]}><sphereGeometry args={[1, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshStandardMaterial color="#8a5a35" side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, 2.2, 0.2]}><cylinderGeometry args={[0.07, 0.09, 4.6, 6]} /><meshStandardMaterial color="#6b4528" /></mesh>
+    <mesh position={[0, 2.6, 0.4]} rotation={[0.45, 0, 0]}><cylinderGeometry args={[0.04, 0.04, 6, 5]} /><meshStandardMaterial color="#6b4528" /></mesh>
+    <mesh position={[0.05, 2.4, 0.5]} rotation={[0, Math.PI / 2, 0]}>
+      <shapeGeometry args={[(() => { const s = new THREE.Shape(); s.moveTo(-2.2, -1.6); s.lineTo(2.6, 1.2); s.lineTo(-1.2, 1.7); s.lineTo(-2.2, -1.6); return s; })()]} />
+      <meshStandardMaterial color="#f6efe2" side={THREE.DoubleSide} />
+    </mesh>
+  </group></group>;
+}
+
+/** Bedouin-style shade tent: woven striped roof on poles. */
+function BedouinTent({ position, rotation }: { position: [number, number, number]; rotation: number }) {
+  return <group position={position} rotation={[0, rotation, 0]}>
+    {[[-1.4, -0.9], [1.4, -0.9], [-1.4, 0.9], [1.4, 0.9], [0, -0.9], [0, 0.9]].map(([x, z], i) => <mesh key={i} position={[x, 0.95, z]}><cylinderGeometry args={[0.04, 0.04, 1.9, 6]} /><meshStandardMaterial color="#6b4528" /></mesh>)}
+    {Array.from({ length: 6 }, (_, i) => <mesh key={i} position={[0, 1.95, -0.9 + i * 0.36]}><boxGeometry args={[3.0, 0.04, 0.36]} /><meshStandardMaterial color={['#3a2a2a', '#b23a3a', '#e9d3a8', '#3a2a2a', '#d98a3a', '#e9d3a8'][i]} /></mesh>)}
+    <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[2.6, 1.6]} /><meshStandardMaterial color="#b23a3a" /></mesh>
+    {[-0.8, 0, 0.8].map(x => <mesh key={x} position={[x, 0.12, -0.55]} scale={[1, 0.5, 0.6]}><sphereGeometry args={[0.28, 10, 8]} /><meshStandardMaterial color={x ? '#d98a3a' : '#2f6f8a'} /></mesh>)}
+  </group>;
+}
+
+export function RedSeaScenery() {
+  return <group>
+    {/* Rust-red Sinai mountains with no snow */}
+    <MountainRange rock="#b4643f" hills={['#cf9a63', '#d9a873']} snowLine={0.001} />
+    <ShoreBand color="#f2dcae" pebble="#e8c98f" inner={ISLAND_RADIUS - 3.6} />
+    <CoralReef />
+    <Dhow position={[18, -0.3, 22]} rotation={-0.8} />
+    <BedouinTent position={[-9, 0, -8]} rotation={0.6} />
+  </group>;
 }

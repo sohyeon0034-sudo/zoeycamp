@@ -1,8 +1,13 @@
 import { Text } from '@react-three/drei';
 import DecorLight from './DecorLight';
 import { Bicycle, YogaMat } from './MovementActivities';
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import SeaSlide from './SeaSlide';
+import CraftTable from './CraftTable';
+import OutdoorCinema from './OutdoorCinema';
+import SelfCareBath from './SelfCareBath';
+import { CRAFT_GOODS } from '../services/timedActivities';
 import { useFrame } from '@react-three/fiber';
 import { GameItem } from '../types';
 import { CUP_RECIPES, FRUIT_GROW_TIME, FRUIT_TREES, GROW_TIME, PATCH_CROPS, TEA_COLORS } from '../services/retreatActivities';
@@ -153,10 +158,29 @@ function OutdoorKitchen({ recipe, meal }: { recipe?: string; meal?: string }) {
   const ware = recipe ? COOKWARE[recipe] : undefined;
   const onBoard = ware === 'board';
   return <group>
-    <mesh position={[0, 0.23, 0]}><boxGeometry args={[2.2, 0.46, 0.72]} /><meshStandardMaterial color="#986e4b" /></mesh>
-    {[-0.75, -0.25, 0.25, 0.75].map(x => <mesh key={x} position={[x, 0.24, 0.362]}><boxGeometry args={[0.46, 0.38, 0.01]} /><meshStandardMaterial color="#a77b55" /></mesh>)}
-    {[-0.75, -0.25, 0.25, 0.75].map(x => <mesh key={`k${x}`} position={[x, 0.36, 0.37]}><boxGeometry args={[0.12, 0.02, 0.02]} /><meshStandardMaterial color="#2b2b2e" /></mesh>)}
-    <mesh position={[0, 0.49, 0]}><boxGeometry args={[2.3, 0.08, 0.82]} /><meshStandardMaterial color="#e4e0d2" /></mesh>
+    {/* Kitchen island: sage cabinets, a white marble top with waterfall ends and a breakfast-bar overhang at the back */}
+    <mesh position={[0, 0.23, 0]} castShadow><boxGeometry args={[2.2, 0.46, 0.72]} /><meshStandardMaterial color="#9fb8a0" roughness={0.7} /></mesh>
+    {[-0.75, -0.25, 0.25, 0.75].map(x => <mesh key={x} position={[x, 0.24, 0.362]}><boxGeometry args={[0.46, 0.38, 0.01]} /><meshStandardMaterial color="#b3c9b3" roughness={0.7} /></mesh>)}
+    {[-0.75, -0.25, 0.25, 0.75].map(x => <mesh key={`k${x}`} position={[x, 0.38, 0.37]}><boxGeometry args={[0.12, 0.018, 0.02]} /><meshStandardMaterial color="#c9a45a" metalness={0.8} roughness={0.3} /></mesh>)}
+    <mesh position={[0, 0.49, -0.19]} castShadow receiveShadow><boxGeometry args={[2.36, 0.08, 1.2]} /><meshStandardMaterial color="#f3f0ea" roughness={0.25} /></mesh>
+    {[-1.15, 1.15].map(x => <mesh key={`w${x}`} position={[x, 0.245, -0.19]}><boxGeometry args={[0.06, 0.49, 1.2]} /><meshStandardMaterial color="#f3f0ea" roughness={0.25} /></mesh>)}
+    {/* Marble veins */}
+    {[[-0.7, -0.5, 0.4], [0.3, -0.62, -0.3], [-0.2, 0.2, 0.2]].map(([x, z, r], i) => <mesh key={`v${i}`} position={[x, 0.531, z]} rotation={[-Math.PI / 2, 0, r]}><planeGeometry args={[0.6, 0.008]} /><meshStandardMaterial color="#c9c4bb" /></mesh>)}
+    {/* Bar stools along the overhang */}
+    {[-0.75, -0.15, 0.45].map(x => <group key={`s${x}`} position={[x, 0, -0.98]}>
+      <mesh position={[0, 0.33, 0]}><cylinderGeometry args={[0.16, 0.15, 0.05, 18]} /><meshStandardMaterial color="#c99a64" roughness={0.6} /></mesh>
+      {[0, 1, 2, 3].map(k => <mesh key={k} position={[Math.cos(k * Math.PI / 2 + 0.78) * 0.1, 0.16, Math.sin(k * Math.PI / 2 + 0.78) * 0.1]} rotation={[Math.sin(k * Math.PI / 2 + 0.78) * 0.12, 0, -Math.cos(k * Math.PI / 2 + 0.78) * 0.12]}><cylinderGeometry args={[0.012, 0.014, 0.32, 6]} /><meshStandardMaterial color="#2b2b2e" /></mesh>)}
+      <mesh position={[0, 0.12, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.1, 0.008, 5, 16]} /><meshStandardMaterial color="#2b2b2e" /></mesh>
+    </group>)}
+    {/* Fruit bowl and a little vase on the bar side */}
+    <group position={[0.95, 0.535, -0.55]}>
+      <mesh position={[0, 0.04, 0]}><sphereGeometry args={[0.12, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshStandardMaterial color="#ffffff" side={THREE.DoubleSide} /></mesh>
+      {[['#f28c28', 0.04, 0], ['#f2d43a', -0.04, 0.03], ['#e0443a', 0, -0.04]].map(([c, x, z], i) => <mesh key={i} position={[x as number, 0.07, z as number]}><sphereGeometry args={[0.04, 10, 8]} /><meshStandardMaterial color={c as string} /></mesh>)}
+    </group>
+    <group position={[-1.0, 0.535, -0.6]}>
+      <mesh position={[0, 0.07, 0]}><cylinderGeometry args={[0.035, 0.045, 0.14, 12]} /><meshStandardMaterial color="#cfe6ee" transparent opacity={0.7} /></mesh>
+      {[-0.03, 0.02, 0.04].map((x, i) => <mesh key={i} position={[x, 0.2 + i * 0.02, 0]}><sphereGeometry args={[0.025, 8, 6]} /><meshStandardMaterial color={['#ff9fb4', '#ffffff', '#ffd86b'][i]} /></mesh>)}
+    </group>
     {/* Cooktop with four burners and knobs */}
     <mesh position={[0.65, 0.535, 0.01]}><boxGeometry args={[0.8, 0.01, 0.66]} /><meshStandardMaterial color="#2b2f31" /></mesh>
     {burners.map(([x, z], i) => <group key={i} position={[x, 0.545, z]}>
@@ -177,16 +201,22 @@ function OutdoorKitchen({ recipe, meal }: { recipe?: string; meal?: string }) {
     </group>
     {/* Finished dish waiting on the counter */}
     {meal && <group position={[-0.05, 0.535, 0.12]}><FoodModel meal={meal} /></group>}
-    {/* Back rail: spice jars and hanging ladle, whisk and pan */}
-    <mesh position={[0, 0.9, -0.38]}><boxGeometry args={[2.2, 0.03, 0.12]} /><meshStandardMaterial color="#8a6544" /></mesh>
-    {[-1.0, 1.0].map(x => <mesh key={x} position={[x, 0.72, -0.38]}><boxGeometry args={[0.05, 0.4, 0.05]} /><meshStandardMaterial color="#8a6544" /></mesh>)}
-    {['#e0443a', '#f2c14e', '#6aa84f', '#b98a57', '#ffffff', '#7a4a2b'].map((c, i) => <group key={i} position={[-0.9 + i * 0.12, 0.96, -0.38]}>
+    {/* Spice tray on the counter */}
+    <mesh position={[-0.6, 0.54, -0.33]}><boxGeometry args={[0.78, 0.02, 0.12]} /><meshStandardMaterial color="#8a6544" /></mesh>
+    {['#e0443a', '#f2c14e', '#6aa84f', '#b98a57', '#ffffff', '#7a4a2b'].map((c, i) => <group key={i} position={[-0.9 + i * 0.12, 0.6, -0.33]}>
       <mesh><cylinderGeometry args={[0.035, 0.035, 0.09, 12]} /><meshStandardMaterial color="#eef3f5" transparent opacity={0.7} /></mesh>
       <mesh position={[0, -0.01, 0]}><cylinderGeometry args={[0.03, 0.03, 0.06, 12]} /><meshStandardMaterial color={c} /></mesh>
       <mesh position={[0, 0.05, 0]}><cylinderGeometry args={[0.037, 0.037, 0.015, 12]} /><meshStandardMaterial color="#8a6544" /></mesh>
     </group>)}
-    <mesh position={[0, 1.15, -0.38]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.01, 0.01, 1.9, 6]} /><meshStandardMaterial color="#c9ced2" metalness={0.7} /></mesh>
-    {[0.2, 0.45, 0.7].map((x, i) => <group key={x} position={[x, 1.1, -0.36]}>
+    {/* Overhead frame: pendant lights and a hanging utensil rail above the island */}
+    {[-1.22, 1.22].map(x => <mesh key={`fp${x}`} position={[x, 0.95, -0.19]} castShadow><boxGeometry args={[0.06, 1.9, 0.06]} /><meshStandardMaterial color="#6b4c33" /></mesh>)}
+    <mesh position={[0, 1.88, -0.19]}><boxGeometry args={[2.5, 0.07, 0.08]} /><meshStandardMaterial color="#6b4c33" /></mesh>
+    {[-0.55, 0.55].map(x => <group key={`pl${x}`} position={[x, 1.88, -0.19]}>
+      <mesh position={[0, -0.2, 0]}><cylinderGeometry args={[0.005, 0.005, 0.4, 4]} /><meshStandardMaterial color="#2b2b2e" /></mesh>
+      <mesh position={[0, -0.46, 0]}><sphereGeometry args={[0.1, 16, 12]} /><meshStandardMaterial color="#fff6dc" emissive="#ffd58a" emissiveIntensity={1.1} transparent opacity={0.92} /></mesh>
+    </group>)}
+    <mesh position={[0, 1.68, -0.19]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.01, 0.01, 1.9, 6]} /><meshStandardMaterial color="#c9ced2" metalness={0.7} /></mesh>
+    {[0.0, 0.18, 0.95].map((x, i) => <group key={x} position={[x, 1.68, -0.17]}>
       <mesh position={[0, -0.12, 0]}><cylinderGeometry args={[0.006, 0.006, 0.22, 6]} /><meshStandardMaterial color="#c9ced2" metalness={0.7} /></mesh>
       {i === 0 && <mesh position={[0, -0.25, 0.02]}><sphereGeometry args={[0.04, 10, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshStandardMaterial color="#c9ced2" metalness={0.7} side={THREE.DoubleSide} /></mesh>}
       {i === 1 && <mesh position={[0, -0.27, 0]} scale={[1, 1.6, 1]}><sphereGeometry args={[0.03, 8, 6]} /><meshStandardMaterial color="#c9ced2" metalness={0.7} wireframe /></mesh>}
@@ -550,18 +580,91 @@ function ReadingNook() {
 }
 
 /** Desk with a laptop and coffee (facing -z toward the chair) under a small parasol. */
-function NomadDesk({ active }: { active: boolean }) {
+/** Draws what's on the laptop screen for each role (or a calm wallpaper when idle). */
+function drawScreen(job: string | null): THREE.CanvasTexture {
+  const W = 512, H = 320;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d')!;
+  const rect = (x: number, y: number, w: number, h: number, col: string, r = 0) => { g.fillStyle = col; g.beginPath(); (g as any).roundRect ? (g as any).roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
+  const lines = (x: number, y: number, n: number, colors: string[], step = 16, maxW = 220) => { for (let i = 0; i < n; i++) rect(x + (i % 3) * 12, y + i * step, 40 + ((i * 53) % maxW), 7, colors[i % colors.length], 3); };
+  // macOS-like window chrome
+  const chrome = (bg: string, bar = '#2b2d31') => { rect(0, 0, W, H, bg); rect(0, 0, W, 22, bar); ['#ff5f57', '#febc2e', '#28c840'].forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.arc(14 + i * 16, 11, 5, 0, Math.PI * 2); g.fill(); }); };
+  switch (job) {
+    case 'frontend': // code editor + live preview
+      chrome('#1e1f26');
+      rect(0, 22, 56, H - 22, '#25262e');
+      lines(70, 40, 15, ['#c792ea', '#82aaff', '#c3e88d', '#f78c6c', '#89ddff'], 17, 170);
+      rect(300, 34, 200, 274, '#ffffff', 6); rect(310, 46, 180, 30, '#7fd0c0', 4); rect(310, 86, 85, 90, '#ffe2a8', 4); rect(405, 86, 85, 90, '#ffc4d6', 4); rect(310, 186, 180, 14, '#e6e6e6', 4); rect(310, 208, 120, 14, '#e6e6e6', 4); rect(310, 240, 70, 26, '#2f6f57', 13);
+      break;
+    case 'backend': // terminal logs + latency graph
+      chrome('#0f1411');
+      for (let i = 0; i < 14; i++) { g.fillStyle = i % 5 === 3 ? '#ffd166' : '#5ee38f'; g.font = '13px monospace'; g.fillText(i % 5 === 3 ? `WARN slow query ${120 + i * 7}ms` : `200 GET /api/v1/island ${8 + (i * 13) % 40}ms`, 12, 44 + i * 18); }
+      rect(330, 40, 170, 120, '#18211c', 6); g.strokeStyle = '#5ee38f'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= 16; i++) g.lineTo(338 + i * 10, 140 - (Math.sin(i * 0.9) * 0.5 + 0.5) * 70 - (i > 12 ? 20 : 0)); g.stroke();
+      break;
+    case 'designer': // design tool: layers, canvas frames, colour palette
+      chrome('#e9e9ee', '#d6d6dc');
+      rect(0, 22, 90, H - 22, '#f6f6f8'); lines(10, 36, 10, ['#b9b9c4'], 18, 50);
+      rect(110, 40, 150, 250, '#ffffff', 8); rect(120, 52, 130, 70, '#ffb4a2', 6); rect(120, 130, 130, 10, '#d9d9e0', 4); rect(120, 148, 90, 10, '#d9d9e0', 4); rect(120, 250, 60, 24, '#6c63ff', 12);
+      rect(280, 40, 150, 250, '#ffffff', 8); g.fillStyle = '#7fd0c0'; g.beginPath(); g.arc(355, 120, 46, 0, Math.PI * 2); g.fill(); rect(300, 190, 110, 10, '#d9d9e0', 4);
+      ['#ff8fb1', '#ffd166', '#7fd0c0', '#6c63ff', '#2b2d31'].forEach((col, i) => rect(446, 50 + i * 34, 52, 26, col, 6));
+      break;
+    case 'pm': // kanban board
+      chrome('#f4f1ea');
+      ['할 일', '진행 중', '완료'].forEach((t, k) => {
+        rect(14 + k * 166, 34, 156, 276, '#e8e3d6', 8); g.fillStyle = '#5a5246'; g.font = 'bold 14px sans-serif'; g.fillText(t, 24 + k * 166, 54);
+        for (let i = 0; i < 4 - k; i++) rect(22 + k * 166, 66 + i * 56, 140, 46, ['#fff6c8', '#d8f0ff', '#ffe0e9', '#dff5e1'][(i + k) % 4], 6);
+      });
+      break;
+    case 'data': // dashboard: KPIs, bars, line chart
+      chrome('#f7f9fc');
+      [['+12%', '#2f6f57'], ['8.4k', '#6c63ff'], ['91%', '#e07a5f']].forEach(([v, col], i) => { rect(14 + i * 164, 34, 154, 56, '#ffffff', 8); g.fillStyle = col; g.font = 'bold 24px sans-serif'; g.fillText(v, 28 + i * 164, 72); });
+      rect(14, 102, 236, 206, '#ffffff', 8); for (let i = 0; i < 8; i++) { const h = 40 + ((i * 37) % 120); rect(30 + i * 27, 290 - h, 18, h, i === 5 ? '#e07a5f' : '#7fb3e0', 3); }
+      rect(262, 102, 236, 206, '#ffffff', 8); g.strokeStyle = '#6c63ff'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 10; i++) g.lineTo(276 + i * 21, 280 - (i * i) * 1.6 - Math.sin(i) * 12); g.stroke();
+      break;
+    case 'ai': // chat with an assistant + eval chart
+      chrome('#fbfaf7');
+      rect(0, 22, 120, H - 22, '#f0ede6'); lines(12, 40, 8, ['#cfc8ba'], 22, 60);
+      rect(300, 40, 190, 40, '#2f6f57', 12); rect(140, 92, 260, 70, '#efeae0', 12); rect(300, 174, 170, 34, '#2f6f57', 12); rect(140, 220, 290, 60, '#efeae0', 12);
+      rect(140, 290, 340, 22, '#ffffff', 11);
+      break;
+    default: { // idle wallpaper: sunset over the sea
+      const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#ffb38a'); grd.addColorStop(0.55, '#ff8fb1'); grd.addColorStop(0.56, '#5ec8c8'); grd.addColorStop(1, '#2f8fa0');
+      g.fillStyle = grd; g.fillRect(0, 0, W, H); g.fillStyle = '#ffe7a8'; g.beginPath(); g.arc(W / 2, H * 0.55, 48, Math.PI, 0); g.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Black insulated tumbler with a handle and straw (40oz style). */
+function Tumbler() {
+  return <group>
+    <mesh position={[0, 0.06, 0]}><cylinderGeometry args={[0.035, 0.028, 0.12, 16]} /><meshStandardMaterial color="#1f1f22" roughness={0.6} /></mesh>
+    <mesh position={[0, 0.16, 0]}><cylinderGeometry args={[0.048, 0.035, 0.1, 16]} /><meshStandardMaterial color="#1f1f22" roughness={0.6} /></mesh>
+    <mesh position={[0, 0.215, 0]}><cylinderGeometry args={[0.05, 0.05, 0.022, 16]} /><meshStandardMaterial color="#2c2c30" roughness={0.4} /></mesh>
+    <mesh position={[0.012, 0.27, 0]} rotation={[0, 0, -0.12]}><cylinderGeometry args={[0.006, 0.006, 0.12, 8]} /><meshStandardMaterial color="#2c2c30" /></mesh>
+    <mesh position={[0.06, 0.13, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.045, 0.01, 6, 14, Math.PI]} /><meshStandardMaterial color="#1f1f22" /></mesh>
+  </group>;
+}
+
+function NomadDesk({ active, job }: { active: boolean; job?: string }) {
+  const screen = useMemo(() => drawScreen(active ? job ?? null : null), [active, job]);
   return <group>
     <mesh position={[0, 0.66, 0]} castShadow><boxGeometry args={[1.1, 0.05, 0.6]} /><meshStandardMaterial color="#c9a879" /></mesh>
     {[[-0.48, -0.24], [0.48, -0.24], [-0.48, 0.24], [0.48, 0.24]].map(([x, z]) => <mesh key={`${x}${z}`} position={[x, 0.33, z]}><cylinderGeometry args={[0.025, 0.025, 0.66, 8]} /><meshStandardMaterial color="#8a6544" /></mesh>)}
-    {/* Laptop: screen faces the chair at -z */}
-    <mesh position={[0, 0.7, -0.05]}><boxGeometry args={[0.42, 0.02, 0.28]} /><meshStandardMaterial color="#c7ccd1" metalness={0.4} roughness={0.3} /></mesh>
-    <group position={[0, 0.71, 0.09]} rotation={[-0.25, 0, 0]}>
-      <mesh position={[0, 0.14, 0]}><boxGeometry args={[0.42, 0.28, 0.015]} /><meshStandardMaterial color="#c7ccd1" metalness={0.4} roughness={0.3} /></mesh>
-      <mesh position={[0, 0.14, -0.009]}><planeGeometry args={[0.38, 0.24]} /><meshBasicMaterial color={active ? '#bfe9f2' : '#40525a'} side={THREE.BackSide} /></mesh>
+    {/* Silver laptop: base with keyboard and trackpad, screen facing the chair (-z), white round logo on the lid */}
+    <mesh position={[0, 0.695, -0.05]}><boxGeometry args={[0.42, 0.014, 0.28]} /><meshStandardMaterial color="#d7dade" metalness={0.75} roughness={0.25} /></mesh>
+    <mesh position={[0, 0.703, -0.07]}><boxGeometry args={[0.36, 0.003, 0.13]} /><meshStandardMaterial color="#2b2d31" /></mesh>
+    <mesh position={[0, 0.703, -0.15]}><boxGeometry args={[0.13, 0.002, 0.07]} /><meshStandardMaterial color="#c9ccd1" metalness={0.6} roughness={0.3} /></mesh>
+    <group position={[0, 0.702, 0.09]} rotation={[-0.25, 0, 0]}>
+      <mesh position={[0, 0.14, 0]}><boxGeometry args={[0.42, 0.28, 0.01]} /><meshStandardMaterial color="#d7dade" metalness={0.75} roughness={0.25} /></mesh>
+      <mesh position={[0, 0.14, -0.0055]} rotation={[0, Math.PI, 0]}><planeGeometry args={[0.4, 0.26]} /><meshBasicMaterial color="#111" /></mesh>
+      <mesh position={[0, 0.142, -0.006]} rotation={[0, Math.PI, 0]}><planeGeometry args={[0.38, 0.238]} /><meshBasicMaterial map={screen} toneMapped={false} /></mesh>
+      <mesh position={[0, 0.15, 0.0056]}><circleGeometry args={[0.026, 24]} /><meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={active ? 0.6 : 0.15} /></mesh>
     </group>
-    <mesh position={[0.38, 0.73, -0.1]}><cylinderGeometry args={[0.04, 0.035, 0.09, 12]} /><meshStandardMaterial color="#ffffff" /></mesh>
-    <mesh position={[0.38, 0.775, -0.1]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.035, 12]} /><meshStandardMaterial color="#6b4127" /></mesh>
+    {/* Black insulated tumbler */}
+    <group position={[0.36, 0.685, -0.12]}><Tumbler /></group>
     {/* Chair */}
     <group position={[0, 0, -0.55]}>
       <mesh position={[0, 0.42, 0]}><boxGeometry args={[0.46, 0.05, 0.42]} /><meshStandardMaterial color="#e8d6b0" /></mesh>
@@ -714,6 +817,56 @@ function SnorkelSpot({ active }: { active: boolean }) {
   </group>;
 }
 
+/** Gili-style ocean swing: two driftwood posts in the shallows with a rope swing and a plank seat. */
+function OceanSwing({ active }: { active: boolean }) {
+  const swing = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (swing.current) swing.current.rotation.x = Math.sin(clock.elapsedTime * (active ? 1.6 : 0.8)) * (active ? 0.22 : 0.05); });
+  return <group>
+    <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[1.1, 24]} /><meshStandardMaterial color="#e9d6aa" transparent opacity={0.6} /></mesh>
+    {[-0.75, 0.75].map(x => <mesh key={x} position={[x, 1.1, 0]} rotation={[0, 0, x * -0.06]} castShadow><cylinderGeometry args={[0.07, 0.09, 2.3, 7]} /><meshStandardMaterial color="#b89a76" roughness={1} flatShading /></mesh>)}
+    <mesh position={[0, 2.22, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.065, 0.065, 1.75, 7]} /><meshStandardMaterial color="#a88a66" roughness={1} flatShading /></mesh>
+    <group ref={swing} position={[0, 2.18, 0]}>
+      {[-0.28, 0.28].map(x => <mesh key={x} position={[x, -0.84, 0]}><cylinderGeometry args={[0.012, 0.012, 1.68, 5]} /><meshStandardMaterial color="#e8d9b5" /></mesh>)}
+      <mesh position={[0, -1.68, 0]} castShadow><boxGeometry args={[0.7, 0.05, 0.26]} /><meshStandardMaterial color="#c99a64" /></mesh>
+    </group>
+    {/* Little sign: "GILI" */}
+    <group position={[0.95, 0.5, 0.3]} rotation={[0, -0.4, 0]}>
+      <mesh position={[0, -0.2, 0]}><cylinderGeometry args={[0.025, 0.025, 0.6, 5]} /><meshStandardMaterial color="#8a6544" /></mesh>
+      <mesh position={[0, 0.12, 0]}><boxGeometry args={[0.36, 0.14, 0.03]} /><meshStandardMaterial color="#f6efe2" /></mesh>
+    </group>
+  </group>;
+}
+
+/** Sand-bath spot: a raked warm-sand patch with a shovel, bucket and a small parasol. While buried, a sand
+ * mound covers the body (lying along local z with feet at +0.6) and only the head peeks out. */
+function SandBath({ buried, digging }: { buried: boolean; digging: boolean }) {
+  return <group>
+    <mesh position={[0, 0.015, 0.1]} scale={[1, 1, 1.5]} receiveShadow><cylinderGeometry args={[0.75, 0.8, 0.03, 24]} /><meshStandardMaterial color="#f3dca8" roughness={1} /></mesh>
+    {Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[-0.4 + i * 0.2, 0.032, 0.1]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.02, 1.8]} /><meshStandardMaterial color="#e6c98d" /></mesh>)}
+    {/* Pit + dug-out pile */}
+    {(digging || buried) && <mesh position={[0, 0.034, 0.1]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.45, 0.85, 1]}><circleGeometry args={[0.6, 20]} /><meshStandardMaterial color="#d9b878" /></mesh>}
+    <mesh position={[0.75, 0.04, -0.3]} scale={[1, 0.45, 1]}><sphereGeometry args={[0.22, 14, 10]} /><meshStandardMaterial color="#ecd096" roughness={1} /></mesh>
+    {buried && <group>
+      <mesh position={[0, 0.07, 0.22]} scale={[0.3, 0.2, 0.5]}><sphereGeometry args={[1, 18, 12]} /><meshStandardMaterial color="#efd59c" roughness={1} /></mesh>
+      {[0.5, 0.15, -0.12].map((z, i) => <mesh key={z} position={[0.04 * (i - 1), 0.25 - Math.abs(z - 0.2) * 0.15, z]}><sphereGeometry args={[0.03, 8, 6]} /><meshStandardMaterial color={['#ff9fb4', '#ffffff', '#ffd86b'][i]} /></mesh>)}
+    </group>}
+    {/* Shovel stuck in the pile, bucket */}
+    <group position={[0.72, 0, -0.32]} rotation={[0.25, 0, -0.2]}>
+      <mesh position={[0, 0.3, 0]}><cylinderGeometry args={[0.015, 0.015, 0.45, 6]} /><meshStandardMaterial color="#ff8a5a" /></mesh>
+      <mesh position={[0, 0.07, 0]}><boxGeometry args={[0.12, 0.14, 0.02]} /><meshStandardMaterial color="#5ec8d8" /></mesh>
+    </group>
+    <group position={[-0.7, 0, -0.4]}>
+      <mesh position={[0, 0.09, 0]}><cylinderGeometry args={[0.1, 0.08, 0.18, 14, 1, true]} /><meshStandardMaterial color="#ffd86b" side={THREE.DoubleSide} /></mesh>
+      <mesh position={[0, 0.17, 0]} rotation={[0, 0, 0]}><torusGeometry args={[0.1, 0.006, 5, 14, Math.PI]} /><meshStandardMaterial color="#ff8a5a" /></mesh>
+    </group>
+    {/* Small parasol shading the head end */}
+    <group position={[-0.55, 0, -0.75]} rotation={[0.15, 0, 0.15]}>
+      <mesh position={[0, 0.7, 0]}><cylinderGeometry args={[0.02, 0.02, 1.4, 6]} /><meshStandardMaterial color="#f5f0e6" /></mesh>
+      <mesh position={[0, 1.4, 0]}><coneGeometry args={[0.75, 0.25, 10, 1, true]} /><meshStandardMaterial color="#7fd3c4" side={THREE.DoubleSide} /></mesh>
+    </group>
+  </group>;
+}
+
 export function RetreatModel({ item, cooking = false, recipe }: { item: GameItem; cooking?: boolean; recipe?: string }) {
   if (item.itemId === 'bicycle') return <Bicycle />;
   if (item.itemId === 'yoga_mat') return <YogaMat />;
@@ -740,13 +893,19 @@ export function RetreatModel({ item, cooking = false, recipe }: { item: GameItem
   if (item.itemId === 'bungeoppang_cart') return <BungeoCart active={cooking} />;
   if (item.itemId === 'ukulele_stool') return <UkuleleStool playing={cooking} />;
   if (item.itemId === 'volunteer_hut') return <VolunteerHut />;
+  if (item.itemId === 'sea_slide') return <SeaSlide />;
+  if (item.itemId === 'ocean_swing') return <OceanSwing active={cooking} />;
+  if (item.itemId === 'sand_bath') return <SandBath buried={cooking && recipe === 'bury'} digging={cooking && recipe === 'dig'} />;
+  if (item.itemId === 'selfcare_bath') return <SelfCareBath course={cooking ? recipe ?? null : null} />;
+  if (item.itemId === 'outdoor_cinema') return <OutdoorCinema film={cooking ? recipe ?? null : null} />;
+  if (item.itemId === 'craft_table') return <CraftTable active={cooking} kind={CRAFT_GOODS.find(g => g.id === recipe)?.tag} />;
   if (item.itemId === 'star_blanket') return <StarBlanket />;
   if (item.itemId === 'fishing_spot') return <FishingDeck active={cooking} />;
   if (item.itemId === 'singing_bowl') return <SingingBowl ringing={cooking} />;
   if (item.itemId === 'fruit_tree') return <FruitTree crop={item.itemState?.plantedAt ? item.itemState.crop : null} plantedAt={item.itemState?.plantedAt} />;
   if (item.itemId === 'cocktail_bar') return <CocktailBar drink={item.itemState?.drink} mixing={cooking} />;
   if (item.itemId === 'swim_ring_stand') return <SwimRingStand active={cooking} />;
-  if (item.itemId === 'nomad_desk') return <NomadDesk active={cooking} />;
+  if (item.itemId === 'nomad_desk') return <NomadDesk active={cooking} job={recipe?.split('_')[0]} />;
   if (item.itemId === 'nordic_sauna') return <group>
     <mesh position={[0, 0.12, 0]}><boxGeometry args={[2.5, 0.24, 2.3]} /><meshStandardMaterial color="#ad835b" /></mesh>
     {[-1.2, 1.2].map(x => <mesh key={x} position={[x, 1.15, 0]}><boxGeometry args={[0.12, 2.1, 2.3]} /><meshStandardMaterial color="#b68e62" /></mesh>)}
