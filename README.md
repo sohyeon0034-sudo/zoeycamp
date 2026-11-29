@@ -18,3 +18,33 @@ View your app in AI Studio: https://ai.studio/apps/drive/1NmuBlTRA56l4zZG-p9HBhv
 2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
 3. Run the app:
    `npm run dev`
+
+## Island retreat features
+
+- Add a rain shelter from EDIT > Equipment. Outside edit mode, click it to rest inside; rain particles are hidden beneath its roof.
+- Choose the Hawaiian flower lei in the avatar accessories panel.
+- Click the wooden dock at the front of the island, or the sailboat button, to call a boat. After arrival, visit Sora's beach garden or Yuja's woodland retreat and return home with the home button.
+- Friend destinations are local game characters, not other players or online multiplayer. Each destination has its own browser save; visiting does not overwrite the home island.
+- The save button saves to browser localStorage and shows a success toast. Changes also save automatically after 1.5 seconds of inactivity and on page exit. Clearing browser data removes these saves.
+- A six-page introduction tells the story of an exhausted office worker arriving for a quiet island holiday. Replay it with the island guide button.
+
+### Future retreat stories
+
+- A sunrise coffee ritual: grind beans, brew coffee, and watch the first light.
+- A rainy afternoon: shelter with an animal companion and listen to the roof.
+- A shoreline collection: gather shells and turn them into a small keepsake.
+- A slow dinner: cook ramen or grill vegetables, with no timer or score.
+- An evening letter: write one good thing from the day and release a bottle message.
+- A stargazing night: lie down, spot constellations, and make a wish.
+
+### Sauna, garden and cooking
+
+- Add a Nordic sauna, Japanese open-air bath or outdoor kitchen from Equipment. Place vegetable plots from Plants. Leave edit mode and click the item to use it.
+- Plant free tomato or asparagus seeds; harvest two vegetables after 45 seconds. Growth uses saved timestamps, including time away from the game.
+- The kitchen offers vegetable pasta, drip coffee, rolled omelet and rice balls. Ingredients are deducted at the start, cooking takes 8–12 seconds, and completed dishes can be eaten from the kitchen menu. Basic pantry staples can be replenished for free; vegetables come from the garden.
+- Cooking includes character hand movements, utensils, steam and a progress display. Cancel to recover ingredients. Finish or cancel before editing or travelling. Active cooking and inventory are included in browser saves.
+- Click a tent outside edit mode to open/close its entrance or rest inside.
+
+### Seven-chapter retreat story
+
+Open the letter button to follow seven untimed chapters: first rest, drip coffee, a rainy shelter break with a pet, a friend's invitation, a homemade meal, a night garden with friends, and a sunset rest. Completed experiences unlock a claim button on the current letter. Claiming adds a written memory card (not a screenshot) and places a decorative gift on the home island. Gifts can be moved in edit mode. Previous experiences count, there is no daily deadline, and story progress follows the player between islands and persists with the browser save.

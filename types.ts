@@ -34,7 +34,7 @@ export enum ItemCategory {
   VEHICLE = 'VEHICLE'
 }
 
-export type PoseType = 'IDLE' | 'SIT' | 'LIE';
+export type PoseType = 'IDLE' | 'SIT' | 'LIE' | 'COOK' | 'RIDE' | 'YOGA';
 
 export interface ItemBlueprint {
   id: string;
@@ -56,7 +56,7 @@ export interface TentState {
   id: string;
   type: 'TRIANGLE' | 'SQUARE' | 'WINDOW'; 
   size: TentSize;
-  pattern: 'ORANGE' | 'RED' | 'DOTS' | 'RAINBOW' | 'HEARTS' | 'YELLOW_STARS' | 'KHAKI_OUTDOOR'; 
+  pattern: 'ORANGE' | 'RED' | 'DOTS' | 'RAINBOW' | 'HEARTS' | 'YELLOW_STARS' | 'KHAKI_OUTDOOR' | 'MINT_STRIPES' | 'SAND_GINGHAM' | 'BOTANICAL' | 'NAVY_STARS' | 'TERRACOTTA';
   rug: 'ETHNIC' | 'BLUE_FUR' | 'SILVER' | 'VINTAGE'; 
   isLit: boolean;
   isDoorOpen: boolean;
@@ -68,7 +68,7 @@ export interface AvatarState {
   gender: 'MALE' | 'FEMALE'; // Added gender
   skinTone: 'TONE1' | 'TONE2' | 'TONE3' | 'TONE4';
   // Female & Male Options Combined for Type Safety
-  outfit: 'GREEN_ONEPIECE' | 'BURGUNDY_SWEAT_JEAN_SKIRT' | 'JEANS_BLOUSE' | 'YELLOW_SHORTS' | 'BLACK_CHIC' | 'BLACK_SUIT' | 'WHITE_SHIRT_JEANS' | 'NAVY_HOODIE' | 'GREY_HOODIE' | 'YELLOW_RAINCOAT' | 'PINK_BIKINI' | 'SKY_BIKINI_SKIRT' | 'PURPLE_BIKINI_GRADIENT_SKIRT' | 'BLACK_ONEPIECE' | 'BLACK_BOXERS' | 'BLACK_RASHGUARD';
+  outfit: 'WHITE_SPA_ROBE' | 'WHITE_TOWEL_WRAP' | 'GREEN_ONEPIECE' | 'BURGUNDY_SWEAT_JEAN_SKIRT' | 'JEANS_BLOUSE' | 'YELLOW_SHORTS' | 'BLACK_CHIC' | 'BLACK_SUIT' | 'WHITE_SHIRT_JEANS' | 'NAVY_HOODIE' | 'GREY_HOODIE' | 'YELLOW_RAINCOAT' | 'PINK_BIKINI' | 'SKY_BIKINI_SKIRT' | 'PURPLE_BIKINI_GRADIENT_SKIRT' | 'BLACK_ONEPIECE' | 'BLACK_BOXERS' | 'BLACK_RASHGUARD';
   shoes: 'RED_CANVAS' | 'BLACK_BOOTS' | 'GREEN_SNEAKERS' | 'BLACK_SANDALS' | 'GREY_SNEAKERS' | 'BLACK_SNEAKERS_M' | 'BAREFOOT';
   hairstyle: 'LONG' | 'SHORT' | 'PONYTAIL' | 'PONYTAIL_PINK' | 'BUN_GREEN' | 'HIPPIE';
   blush: 'NONE' | 'SOFT_PINK' | 'HOT_PINK' | 'ORANGE';
@@ -89,13 +89,36 @@ export interface PetState {
   rotation: [number, number, number]; // Added rotation
 }
 
+export interface CookingJob {
+  recipeId: string;
+  stationId: string;
+  startedAt: number;
+  finishAt: number;
+}
+
+export interface IslandMemory {
+  chapter: number;
+  title: string;
+  note: string;
+  weather: WeatherType;
+  time: TimeOfDay;
+  createdAt: number;
+}
+
 export interface GameState {
+  storyMemories?: IslandMemory[];
+  storyEvents?: Record<string, boolean>;
+  pantry?: Record<string, number>;
+  meals?: Record<string, number>;
+  cookingJob?: CookingJob | null;
   weather: WeatherType;
   time: TimeOfDay;
   floor: FloorType; // Added Floor Type
   waterTheme: WaterTheme;
   islandTheme: string; 
   cameraMode: 'ISLAND' | 'TENT_INTERIOR';
+  activeBikeId?: string | null;
+  restingTentId?: string | null;
   tents: TentState[];
   placedItems: GameItem[];
   avatar: AvatarState;

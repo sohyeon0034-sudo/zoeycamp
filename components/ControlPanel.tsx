@@ -1,3 +1,5 @@
+import { decorateBaliRetreat } from '../services/baliRetreat';
+import { COASTAL_LIGHT_IDS, COASTAL_ITEM_IDS } from './CoastalItems';
 import React, { useState, useEffect, useRef } from 'react';
 import { GameState, WeatherType, TimeOfDay, GameItem, ItemBlueprint, PetState, AvatarState, ItemCategory, FloorType, WaterTheme, TentState, TentSize } from '../types';
 import { 
@@ -31,9 +33,9 @@ const SKIN_TONE_OPTIONS = [
   { id: 'TONE4', name: '4', color: '#b87958' }
 ];
 const TENT_SIZE_OPTIONS: { id: TentSize; name: string; short: string }[] = [
-  { id: 'SMALL', name: 'Small', short: 'S' },
-  { id: 'MEDIUM', name: 'Medium', short: 'M' },
-  { id: 'LARGE', name: 'Large', short: 'L' }
+  { id: 'SMALL', name: '소형', short: 'S' },
+  { id: 'MEDIUM', name: '중형', short: 'M' },
+  { id: 'LARGE', name: '대형', short: 'L' }
 ];
 
 const ControlPanel: React.FC<ControlPanelProps> = ({ 
@@ -47,10 +49,12 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
   setIsEditMode,
   panelMode = 'FULL'
 }) => {
-  const [activeTab, setActiveTab] = useState<'ENV' | 'YOU' | 'FRIEND' | 'PETS' | 'DECOR' | 'TENT' | 'NATURE'>(panelMode === 'WEATHER' ? 'ENV' : 'YOU');
+  const [activeTab, setActiveTab] = useState<'ENV' | 'YOU' | 'FRIEND' | 'PETS' | 'DECOR' | 'TENT' | 'NATURE'>(panelMode === 'WEATHER' ? 'ENV' : 'DECOR');
   const [isMinimized, setIsMinimized] = useState(false);
   const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
   const [selectedTentId, setSelectedTentId] = useState<string | null>(null);
+  const [catalogQuery, setCatalogQuery] = useState('');
+  const [catalogFilter, setCatalogFilter] = useState('ALL');
   const isWeatherOnly = panelMode === 'WEATHER';
 
   // If an item/pet is selected, we want to show the Edit Interface, overriding normal tabs
@@ -84,7 +88,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
       setIsMinimized(false);
       return;
     }
-    if (activeTab === 'ENV') setActiveTab('YOU');
+    if (activeTab === 'ENV') setActiveTab('DECOR');
   }, [isWeatherOnly, activeTab]);
 
   useEffect(() => {
@@ -322,10 +326,10 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
           <div className="bg-orange-50 px-3 py-2 border-b border-orange-100 flex items-center justify-between">
             <div className="w-5" /> {/* Spacer for centering */}
             <h2 className="text-base font-black text-orange-600 tracking-wide text-center">
-               EDIT {isPet ? 'PET' : (isFriend ? 'FRIEND' : 'ITEM')}
+               {isPet ? '동물 이동' : (isFriend ? '친구 이동' : '사물 배치')}
             </h2>
-            <button onClick={() => setSelectedItemId(null)} className="text-orange-300 hover:text-orange-500">
-               <span className="text-lg">✅</span>
+            <button onClick={() => setSelectedItemId(null)} aria-label="배치 완료하고 목록으로" className="text-teal-700 bg-white px-3 py-2 rounded-xl text-xs font-bold">
+               <span>완료</span>
             </button>
           </div>
 
@@ -335,7 +339,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                  <div className="text-left">
                    <div className="text-sm font-bold text-slate-700">{name}</div>
                    <div className="text-[11px] text-slate-400">
-                     {isPet ? 'Pet' : (isFriend ? 'Friend' : 'Item')}
+                     화면에서 끌어서 위치를 바꿔요
                    </div>
                  </div>
               </div>
@@ -346,14 +350,14 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                       className="p-2 bg-white border border-slate-200 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-blue-500 shadow-sm active:scale-95 transition-all"
                       title="Rotate Left"
                   >
-                      <span className="text-lg">↺</span>
+                      <span className="text-lg">↺</span><span className="text-[10px] block">왼쪽 회전</span>
                   </button>
                   <button 
                       onClick={() => onRotateItem(selectedItemId!, Math.PI / 4)}
                       className="p-2 bg-white border border-slate-200 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-blue-500 shadow-sm active:scale-95 transition-all"
                       title="Rotate Right"
                   >
-                      <span className="text-lg">↻</span>
+                      <span className="text-lg">↻</span><span className="text-[10px] block">오른쪽 회전</span>
                   </button>
                   <div className="w-px bg-slate-200 mx-1"></div>
 
@@ -361,7 +365,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                     onClick={() => isFriend ? removeFriend(selectedItemId!) : onRemoveItem(selectedItemId!)}
                     className="flex-1 py-2 bg-red-50 border border-red-100 text-red-500 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-red-100 hover:scale-105 active:scale-95 transition-all shadow-sm"
                   >
-                    <span className="text-base">🗑️</span> {isPet ? 'Send Home' : (isFriend ? 'Dismiss' : 'Delete')}
+                    <span className="text-base">🗑️</span> {isPet ? '돌려보내기' : (isFriend ? '돌려보내기' : '삭제')}
                   </button>
               </div>
           </div>
@@ -400,7 +404,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
       return (
         <div className="space-y-6 animate-pop">
             <div>
-              <span className="text-[10px] font-bold text-slate-400 block mb-2">Outfit</span>
+              <span className="text-[10px] font-bold text-slate-400 block mb-2">옷</span>
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
                 {outfits.map(o => (
                   <button
@@ -418,7 +422,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
             </div>
 
             <div>
-              <span className="text-[10px] font-bold text-slate-400 block mb-2">Shoes</span>
+              <span className="text-[10px] font-bold text-slate-400 block mb-2">신발</span>
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
                 {shoes.map(s => (
                   <button
@@ -436,7 +440,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
             </div>
 
             <div>
-              <span className="text-[10px] font-bold text-slate-400 block mb-2">Accessories</span>
+              <span className="text-[10px] font-bold text-slate-400 block mb-2">악세서리</span>
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
                 {accessories.map(a => (
                   <button
@@ -453,7 +457,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
             {!isMale && (
              <div>
-              <span className="text-[10px] font-bold text-slate-400 block mb-2">Cheeks</span>
+              <span className="text-[10px] font-bold text-slate-400 block mb-2">볼터치</span>
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
                 {AVATAR_BLUSH.map(b => (
                   <button
@@ -470,7 +474,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
             )}
 
             <div>
-              <span className="text-[10px] font-bold text-slate-400 block mb-2">Hair</span>
+              <span className="text-[10px] font-bold text-slate-400 block mb-2">헤어</span>
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
                 {hairstyles.map(h => (
                   <button
@@ -486,7 +490,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
             </div>
 
             <div>
-              <span className="text-[10px] font-bold text-slate-400 block mb-2">Skin Tone</span>
+              <span className="text-[10px] font-bold text-slate-400 block mb-2">스킨톤</span>
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
                 {SKIN_TONE_OPTIONS.map(s => (
                   <button
@@ -516,23 +520,25 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
         onClick={handleTogglePanel}
       >
         <div className="w-5" /> {/* Spacer for centering */}
-        <h2 className="text-sm font-black text-slate-700 text-center tracking-wide">{isWeatherOnly ? 'WEATHER' : 'EDIT'}</h2>
+        <h2 className="text-sm font-black text-slate-700 text-center tracking-wide">{isWeatherOnly ? '날씨와 분위기' : '나의 섬 꾸미기'}</h2>
         <button className="text-slate-400 hover:text-slate-600">
           <span className="text-lg">{isMinimized ? '🔼' : '🔽'}</span>
         </button>
       </div>
 
+      {!isWeatherOnly && <p className="px-4 py-2 text-[11px] text-teal-700 bg-emerald-50/70">아이템을 눌러 배치한 뒤, 화면에서 끌어 옮겨요.</p>}
       {/* Screen Content */}
       <div className="flex-1 overflow-y-auto p-4 scrollbar-hide">
         
         {/* Environment Controls */}
         {isWeatherOnly && activeTab === 'ENV' && (
           <div className="space-y-6 animate-pop">
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Atmosphere</h3>
+            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">섬의 분위기</h3>
+            <button onClick={() => setGameState(prev => { localStorage.setItem('zoey-before-bali-v1', JSON.stringify(prev)); return decorateBaliRetreat(prev); })} className="w-full rounded-xl bg-teal-800 text-white py-3 px-4 text-xs font-bold">🌴 발리 스파 기본 섬으로 꾸미기</button>
             
             <div className="space-y-3">
               <div className="bg-blue-50/80 p-3 rounded-2xl">
-                <span className="text-xs font-bold text-blue-400 block mb-2">Weather</span>
+                <span className="text-xs font-bold text-blue-400 block mb-2">날씨</span>
                 <div className="grid grid-cols-4 gap-1">
                   {[WeatherType.SUNNY, WeatherType.CLOUDY, WeatherType.RAINY, WeatherType.SNOWY].map(w => (
                     <button
@@ -587,7 +593,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
               </div>
 
               <div className="bg-emerald-50/80 p-3 rounded-2xl">
-                <span className="text-xs font-bold text-emerald-500 block mb-2">Ground Floor</span>
+                <span className="text-xs font-bold text-emerald-500 block mb-2">지면</span>
                 <div className="grid grid-cols-4 gap-1">
                   {FLOOR_OPTIONS.map(f => (
                     <button
@@ -608,7 +614,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
               </div>
 
               <div className="bg-cyan-50/80 p-3 rounded-2xl">
-                <span className="text-xs font-bold text-cyan-500 block mb-2">Sea</span>
+                <span className="text-xs font-bold text-cyan-500 block mb-2">바다</span>
                 <div className="grid grid-cols-2 gap-2">
                   {WATER_THEME_OPTIONS.map(w => (
                     <button
@@ -636,12 +642,12 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
         {activeTab === 'TENT' && (
            <div className="space-y-6 animate-pop">
              <div className="flex items-center justify-between">
-               <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">My Tents</h3>
+               <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">우리 섬의 텐트</h3>
                <button
                  onClick={addTent}
                  className="text-[10px] font-bold text-orange-500 bg-orange-50 border border-orange-100 px-3 py-1 rounded-full hover:bg-orange-100 transition-all"
                >
-                 ➕ Add
+                 ➕ 추가
                </button>
              </div>
 
@@ -679,19 +685,19 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
              
              {/* Type Selection */}
              <div className="bg-slate-50 p-3 rounded-2xl">
-                <span className="text-xs font-bold text-slate-400 block mb-2">Model</span>
+                <span className="text-xs font-bold text-slate-400 block mb-2">텐트 형태</span>
                 <div className="flex gap-2">
                    <button 
                       onClick={() => updateTent({ type: 'TRIANGLE' })}
                       className={`flex-1 py-2 rounded-xl flex items-center justify-center gap-2 transition-all ${activeTent.type === 'TRIANGLE' ? 'bg-orange-100 text-orange-600 border border-orange-200' : 'bg-white text-slate-400'}`}
                    >
-                     <span className="text-lg">⛺️</span> Dome
+                     <span className="text-lg">⛺️</span> 돔형
                    </button>
                    <button 
                       onClick={() => updateTent({ type: 'SQUARE' })}
                       className={`flex-1 py-2 rounded-xl flex items-center justify-center gap-2 transition-all ${activeTent.type === 'SQUARE' ? 'bg-orange-100 text-orange-600 border border-orange-200' : 'bg-white text-slate-400'}`}
                    >
-                     <span className="text-lg">🏠</span> Cabin
+                     <span className="text-lg">🏠</span> 캐빈형
                    </button>
                    <button 
                       onClick={() => updateTent({ type: 'WINDOW' })}
@@ -704,7 +710,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
              {/* Size Selection */}
              <div className="bg-amber-50/80 p-3 rounded-2xl">
-                <span className="text-xs font-bold text-amber-500 block mb-2">Size</span>
+                <span className="text-xs font-bold text-amber-500 block mb-2">크기</span>
                 <div className="grid grid-cols-3 gap-2">
                   {TENT_SIZE_OPTIONS.map(size => (
                     <button
@@ -723,20 +729,27 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                 </div>
              </div>
 
+             <div className="bg-emerald-50 p-3 rounded-2xl">
+               <span className="text-xs font-bold text-teal-800 block mb-2">텐트 출입문</span>
+               <div className="grid grid-cols-2 gap-2">
+                 <button onClick={() => updateTent({ isDoorOpen: true })} aria-pressed={activeTent.isDoorOpen} className={`py-3 rounded-xl text-xs font-bold ${activeTent.isDoorOpen ? 'bg-teal-800 text-white' : 'bg-white text-slate-500'}`}>문 활짝 열기</button>
+                 <button onClick={() => updateTent({ isDoorOpen: false })} aria-pressed={!activeTent.isDoorOpen} className={`py-3 rounded-xl text-xs font-bold ${!activeTent.isDoorOpen ? 'bg-teal-800 text-white' : 'bg-white text-slate-500'}`}>문 닫기</button>
+               </div>
+             </div>
              {/* Patterns */}
              <div className="bg-orange-50/80 p-3 rounded-2xl">
-                <span className="text-xs font-bold text-orange-400 block mb-2">Pattern</span>
+                <span className="text-xs font-bold text-orange-400 block mb-2">무늬</span>
                 <div className="flex gap-2 overflow-x-auto scrollbar-hide">
                   {TENT_PATTERNS.map(pat => (
                     <button
                       key={pat.id}
                       onClick={() => updateTent({ pattern: pat.id as any })}
-                      className={`min-w-[50px] h-12 rounded-xl border-2 flex items-center justify-center text-xl transition-all ${
+                      className={`min-w-[95px] min-h-[72px] flex-col gap-1 p-2 rounded-xl border-2 flex items-center justify-center text-xl transition-all ${
                         activeTent.pattern === pat.id ? 'border-orange-400 bg-white scale-105' : 'border-transparent bg-white/50'
                       }`}
                       title={pat.name}
                     >
-                      {pat.icon}
+                      <span>{pat.icon}</span><span className="text-[9px] font-bold text-slate-600">{pat.name}</span>
                     </button>
                   ))}
                 </div>
@@ -744,7 +757,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
             {/* Rug Patterns */}
              <div className="bg-pink-50/80 p-3 rounded-2xl">
-                <span className="text-xs font-bold text-pink-400 block mb-2">Rug Style</span>
+                <span className="text-xs font-bold text-pink-400 block mb-2">러그</span>
                 <div className="flex gap-2 overflow-x-auto scrollbar-hide">
                   {RUG_OPTIONS.map(rug => (
                     <button
@@ -763,7 +776,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
              {/* Light Toggle */}
              <div className="bg-slate-50 p-4 rounded-2xl flex items-center justify-between">
-                <span className="text-sm font-bold text-slate-600">Interior Light</span>
+                <span className="text-sm font-bold text-slate-600">실내 조명</span>
                 <button 
                   onClick={() => updateTent({ isLit: !activeTent.isLit })}
                   className={`px-4 py-2 rounded-full font-bold text-xs transition-colors ${
@@ -779,7 +792,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                  onClick={() => removeTent(activeTent.id)}
                  className="w-full py-2 text-xs font-bold text-red-500 border border-red-100 bg-red-50 rounded-xl hover:bg-red-100 transition-all"
                >
-                 Remove This Tent
+                 선택한 텐트 삭제
                </button>
              )}
              </>
@@ -790,7 +803,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
         {/* Nature Controls */}
         {activeTab === 'NATURE' && (
           <div className="space-y-3 animate-pop">
-             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Plants & Trees</h3>
+             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">나무와 텃밭</h3>
             <div className="grid grid-cols-4 gap-1.5">
               {AVAILABLE_ITEMS.filter(i => i.category === ItemCategory.PLANT).map(item => (
                 <button
@@ -808,45 +821,33 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
           </div>
         )}
 
-        {/* Decoration Controls */}
-        {activeTab === 'DECOR' && (
-          <div className="space-y-3 animate-pop">
-             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Assets</h3>
-            {[
-              { key: ItemCategory.FURNITURE, label: 'Furniture' },
-              { key: ItemCategory.DECORATION, label: 'Decorations' },
-              { key: ItemCategory.FOOD, label: 'Food' },
-              { key: ItemCategory.VEHICLE, label: 'Vehicles' }
-            ].map(group => {
-              const items = AVAILABLE_ITEMS.filter(i => i.category === group.key);
-              if (items.length === 0) return null;
-              return (
-                <div key={group.key} className="space-y-1.5">
-                  <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{group.label}</h4>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {items.map(item => (
-                      <button
-                        key={item.id}
-                        onClick={() => addItem(item)}
-                        className="aspect-square bg-slate-50 rounded-lg flex flex-col items-center justify-center gap-0.5 hover:bg-green-50 transition-all border border-transparent hover:border-green-200 active:scale-95"
-                      >
-                        <span className="text-lg">{item.icon}</span>
-                        <span className="text-[8px] text-slate-500 font-bold truncate w-full text-center px-1 leading-tight">{item.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-            
-            <p className="text-[10px] text-slate-400 text-center pt-2">Tip: Click items in world to move/edit</p>
-          </div>
-        )}
+        {/* Searchable build catalog */}
+        {activeTab === 'DECOR' && (() => {
+          const lights = [...COASTAL_LIGHT_IDS, 'stone_lantern','festoon_lights','bamboo_torch','lantern','wood_lamp','candle','flashlight','campfire'];
+          const healing = ['yoga_mat','bicycle','nordic_sauna','japanese_onsen','rain_shelter','bali_daybed','bali_parasol','flower_bowl','sunbed','bamboo_screen'];
+          const items = AVAILABLE_ITEMS.filter(item => item.category !== ItemCategory.PLANT).filter(item => {
+            if (catalogFilter === 'COAST' && !COASTAL_ITEM_IDS.includes(item.id)) return false;
+            if (catalogFilter === 'LIGHT' && !lights.includes(item.id)) return false;
+            if (catalogFilter === 'HEAL' && !healing.includes(item.id)) return false;
+            if (catalogFilter === 'COOK' && item.category !== ItemCategory.FOOD && item.id !== 'outdoor_kitchen') return false;
+            if (catalogFilter === 'FURNITURE' && item.category !== ItemCategory.FURNITURE) return false;
+            const aliases = `${COASTAL_ITEM_IDS.includes(item.id) ? '시드니 해변 바닷가 서핑' : ''} ${lights.includes(item.id) ? '조명 불빛 전등' : ''} ${healing.includes(item.id) ? '힐링 휴식' : ''} ${item.category === ItemCategory.FOOD || item.id === 'outdoor_kitchen' ? '요리 음식 커피' : ''}`;
+            return `${item.name} ${item.id} ${aliases}`.toLowerCase().includes(catalogQuery.trim().toLowerCase());
+          });
+          return <div>
+            <label htmlFor="catalog-search" className="sr-only">아이템 검색</label>
+            <input id="catalog-search" className="catalog-search" placeholder="아이템 검색 · 조명, 사우나, 커피…" value={catalogQuery} onChange={e => setCatalogQuery(e.target.value)} />
+            <div className="catalog-filters" role="group" aria-label="아이템 분류">{[['ALL','전체'],['HEAL','힐링'],['COAST','해변'],['LIGHT','조명'],['COOK','요리'],['FURNITURE','가구']].map(([id,label]) => <button key={id} onClick={() => setCatalogFilter(id)} className={catalogFilter === id ? 'active' : ''} aria-pressed={catalogFilter === id}>{label}</button>)}</div>
+            <p className="text-[10px] text-slate-400 mb-3">{items.length}개 아이템 · 선택하면 섬에 추가돼요</p>
+            <div className="grid grid-cols-3 gap-2">{items.map(item => <button key={item.id} onClick={() => addItem(item)} title={item.name} className="min-h-[88px] bg-white rounded-xl flex flex-col items-center justify-center gap-2 border border-slate-100 hover:border-emerald-400 hover:bg-emerald-50 transition-colors p-2"><span className="text-2xl">{item.icon}</span><span className="text-[10px] leading-4 text-slate-600 font-bold text-center">{item.name}</span></button>)}</div>
+            {items.length === 0 && <div className="text-center py-8 text-sm text-slate-500">찾는 아이템이 없어요.<button className="block mx-auto mt-3 text-teal-700 underline" onClick={() => { setCatalogQuery(''); setCatalogFilter('ALL'); }}>검색과 분류 초기화</button></div>}
+          </div>;
+        })()}
 
         {/* PETS Controls */}
         {activeTab === 'PETS' && (
           <div className="space-y-4 animate-pop">
-             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Companions</h3>
+             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">동물 친구들</h3>
              <div className="grid grid-cols-3 gap-2">
                 {PET_TYPES.map(p => (
                     <button
@@ -866,7 +867,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
         {/* Avatar Controls */}
         {activeTab === 'YOU' && (
           <>
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Style & Pose</h3>
+            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">나의 스타일</h3>
             {renderStyleControls()}
           </>
         )}
@@ -950,24 +951,27 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
       {/* Navigation Dock */}
       {!isWeatherOnly && (
         <div className="bg-white p-2 border-t border-slate-100 flex justify-around items-center h-16 min-h-[4rem] max-w-full overflow-x-auto scrollbar-hide">
-          <NavButton icon={<span className="text-lg">🧑</span>} active={activeTab === 'YOU'} onClick={() => setActiveTab('YOU')} color="text-purple-500" />
-          <NavButton icon={<span className="text-lg">🐾</span>} active={activeTab === 'PETS'} onClick={() => setActiveTab('PETS')} color="text-yellow-500" />
-          <NavButton icon={<span className="text-lg">🧰</span>} active={activeTab === 'DECOR'} onClick={() => setActiveTab('DECOR')} color="text-green-500" />
-          <NavButton icon={<span className="text-lg">⛺️</span>} active={activeTab === 'TENT'} onClick={() => setActiveTab('TENT')} color="text-orange-500" />
-          <NavButton icon={<span className="text-lg">🌿</span>} active={activeTab === 'NATURE'} onClick={() => setActiveTab('NATURE')} color="text-emerald-600" />
-          <NavButton icon={<span className="text-lg">👥</span>} active={activeTab === 'FRIEND'} onClick={() => setActiveTab('FRIEND')} color="text-pink-500" />
+          <NavButton label="주인공" icon={<span className="text-lg">🧑</span>} active={activeTab === 'YOU'} onClick={() => setActiveTab('YOU')} color="text-purple-500" />
+          <NavButton label="동물" icon={<span className="text-lg">🐾</span>} active={activeTab === 'PETS'} onClick={() => setActiveTab('PETS')} color="text-yellow-500" />
+          <NavButton label="도구" icon={<span className="text-lg">🧰</span>} active={activeTab === 'DECOR'} onClick={() => setActiveTab('DECOR')} color="text-green-500" />
+          <NavButton label="텐트" icon={<span className="text-lg">⛺️</span>} active={activeTab === 'TENT'} onClick={() => setActiveTab('TENT')} color="text-orange-500" />
+          <NavButton label="식물" icon={<span className="text-lg">🌿</span>} active={activeTab === 'NATURE'} onClick={() => setActiveTab('NATURE')} color="text-emerald-600" />
+          <NavButton label="친구" icon={<span className="text-lg">👥</span>} active={activeTab === 'FRIEND'} onClick={() => setActiveTab('FRIEND')} color="text-pink-500" />
         </div>
       )}
     </div>
   );
 };
 
-const NavButton = ({ icon, active, onClick, color }: any) => (
+const NavButton = ({ icon, label, active, onClick, color }: any) => (
   <button 
     onClick={onClick}
-    className={`p-3 rounded-2xl transition-all duration-200 shrink-0 ${active ? `${color} bg-slate-100 scale-110 shadow-sm` : 'text-slate-300'}`}
+    aria-label={label}
+    aria-pressed={active}
+    className={`flex flex-col items-center gap-1 px-2 py-2 rounded-xl transition-colors shrink-0 ${active ? 'text-teal-800 bg-emerald-100 font-bold' : 'text-slate-500'}`}
   >
     {icon}
+    <span className="text-[10px]">{label}</span>
   </button>
 );
 
