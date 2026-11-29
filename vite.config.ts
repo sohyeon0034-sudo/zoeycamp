@@ -16,7 +16,9 @@ export default defineConfig(({ mode }) => {
       plugins: [react()],
       define: {
         'process.env.API_KEY': JSON.stringify(geminiKey),
-        'process.env.GEMINI_API_KEY': JSON.stringify(geminiKey)
+        'process.env.GEMINI_API_KEY': JSON.stringify(geminiKey),
+        // Build stamp shown in the HUD so you can tell whether a phone picked up the latest deploy.
+        __BUILD_STAMP__: JSON.stringify(new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(/\s/g, ''))
       },
       resolve: {
         alias: {

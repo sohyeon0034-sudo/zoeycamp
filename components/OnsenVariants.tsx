@@ -1,4 +1,5 @@
 import React, { useMemo, useRef } from 'react';
+import DecorLight from './DecorLight';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { Steam } from './RetreatModels';
@@ -31,7 +32,7 @@ function StoneLantern({ position }: { position: [number, number, number] }) {
     <mesh position={[0, 0.38, 0]}><boxGeometry args={[0.24, 0.16, 0.24]} /><meshStandardMaterial color="#9a9f95" flatShading /></mesh>
     <mesh position={[0, 0.38, 0.121]}><boxGeometry args={[0.1, 0.08, 0.005]} /><meshStandardMaterial color="#ffd27a" emissive="#ffb347" emissiveIntensity={1.2} /></mesh>
     <mesh position={[0, 0.53, 0]}><coneGeometry args={[0.22, 0.16, 4]} /><meshStandardMaterial color="#868b81" flatShading /></mesh>
-    <pointLight position={[0, 0.4, 0.2]} color="#ffc66d" intensity={0.6} distance={2} />
+    <DecorLight position={[0, 0.4, 0.2]} color="#ffc66d" intensity={0.6} distance={2} />
   </group>;
 }
 

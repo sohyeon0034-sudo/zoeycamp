@@ -1,4 +1,5 @@
 import React, { useMemo, useRef } from 'react';
+import DecorLight from './DecorLight';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 
@@ -7,7 +8,7 @@ export const SMALL_LIGHT_IDS = ['fairy_jar', 'tea_lights', 'glow_mushrooms', 'so
 export const HEALING_DECOR_IDS = ['zen_garden', 'stepping_stones', 'shishi_odoshi', 'herb_planter'];
 
 const Glow = ({ lit, color = '#ffd27a', intensity = 0.5, distance = 1.6, y = 0.2 }: { lit: boolean; color?: string; intensity?: number; distance?: number; y?: number }) =>
-  lit ? <pointLight position={[0, y, 0]} color={color} intensity={intensity} distance={distance} /> : null;
+  lit ? <DecorLight position={[0, y, 0]} color={color} intensity={intensity} distance={distance} /> : null;
 
 /** Warm flicker shared by candle-like lights. */
 function useFlicker(lit: boolean) {

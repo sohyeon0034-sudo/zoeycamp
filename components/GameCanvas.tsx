@@ -1,4 +1,5 @@
 import { Bicycle, MovementControls } from './MovementActivities';
+import DecorLight from './DecorLight';
 import CoastalItem, { COASTAL_ITEM_IDS } from './CoastalItems';
 import LivingTent from './LivingTent';
 import SpaOutfit from './character/SpaOutfit';
@@ -23,7 +24,7 @@ import OutfitDetails from './character/OutfitDetails';
 import { RainShelter, FlowerLei, IslandDock, BaliItem, BALI_ITEM_IDS, ISLAND_LIGHT_IDS } from './IslandExtras';
 import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useKeyboardControls, KeyboardControls, Cloud, Stars, OrbitControls, useCursor, Billboard, Grid, Text, RoundedBox, MeshDistortMaterial } from '@react-three/drei';
+import { useKeyboardControls, KeyboardControls, Cloud, Stars, OrbitControls, useCursor, Billboard, Grid, Text, RoundedBox, MeshDistortMaterial, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { GameState, WeatherType, TimeOfDay, GameItem, PetState, AvatarState, ItemCategory, FloorType, WaterTheme, TentState, TentSize } from '../types';
 import { generatePetThought } from '../services/geminiService';
@@ -1162,7 +1163,7 @@ const WoodenStreetLamp = () => (
                 <sphereGeometry args={[0.06, 16, 16]} />
                 <meshStandardMaterial color="#fff1b8" emissive="#ffe7b3" emissiveIntensity={1.8} />
             </mesh>
-            <pointLight position={[0, 0, 0]} intensity={3.0} distance={8} color="#ffe7b3" decay={2} />
+            <DecorLight position={[0, 0, 0]} intensity={3.0} distance={8} color="#ffe7b3" decay={2} />
         </group>
     </group>
 );
@@ -1176,7 +1177,7 @@ const Candle = () => (
             <coneGeometry args={[0.03, 0.08, 12]} />
             <meshStandardMaterial color="#ffd36a" emissive="#ffb84d" emissiveIntensity={0.9} />
         </mesh>
-        <pointLight position={[0, 0.18, 0]} intensity={0.9} distance={3} color="#ffd9a6" decay={2} />
+        <DecorLight position={[0, 0.18, 0]} intensity={0.9} distance={3} color="#ffd9a6" decay={2} />
     </group>
 );
 const Flashlight = () => (
@@ -1193,7 +1194,7 @@ const Flashlight = () => (
             <circleGeometry args={[0.05, 16]} />
             <meshStandardMaterial color="#fff3c4" emissive="#ffe7b3" emissiveIntensity={1} />
         </mesh>
-        <pointLight position={[0, 0.06, 0.26]} intensity={1.4} distance={4} color="#fff3c4" decay={2} />
+        <DecorLight position={[0, 0.06, 0.26]} intensity={1.4} distance={4} color="#fff3c4" decay={2} />
     </group>
 );
 const Sandcastle = () => {
@@ -2313,9 +2314,9 @@ const PhotoCapture = ({ job, booth, onCapture, onFlash }: { job: { startedAt: nu
             const sw = winW / scale, sh = winH / scale;
             ctx.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, pad, pad, winW, winH);
             ctx.fillStyle = '#c0392b'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText(booth.itemId === 'photo_zone' ? 'Merry Christmas' : "Zoey's camp", W / 2, H - 38);
+            ctx.fillText(booth.itemId === 'photo_zone' ? 'Merry Christmas' : '워커홀릭의 휴가', W / 2, H - 38);
             ctx.fillStyle = '#7f8c8d'; ctx.font = '13px sans-serif';
-            ctx.fillText(`Zoey's camp · ${new Date().toLocaleDateString('ko-KR')}`, W / 2, H - 16);
+            ctx.fillText(`워커홀릭의 휴가 · ${new Date().toLocaleDateString('ko-KR')}`, W / 2, H - 16);
             onCapture(out.toDataURL('image/jpeg', 0.82));
         } catch (error) { console.error('Photo capture failed', error); }
         onFlash();
@@ -2425,6 +2426,39 @@ const UkuleleAudio = ({ songId }: { songId: string }) => {
         }, 60);
         return () => { window.clearInterval(timer); ctx.close().catch(() => {}); };
     }, [songId]);
+    return null;
+};
+
+/**
+ * Shadows: re-render the shadow map about 10 times a second instead of every frame. With hundreds of
+ * shadow-casting meshes this halves the work per frame; the character's shadow still follows smoothly enough.
+ */
+const ShadowThrottle = () => {
+    const { gl } = useThree();
+    const frame = useRef(0);
+    useEffect(() => {
+        gl.shadowMap.autoUpdate = false;
+        gl.shadowMap.needsUpdate = true;
+        return () => { gl.shadowMap.autoUpdate = true; };
+    }, [gl]);
+    useFrame(() => {
+        frame.current = (frame.current + 1) % 6;
+        if (frame.current === 0) gl.shadowMap.needsUpdate = true;
+    });
+    return null;
+};
+
+/** With ?debug in the URL, exposes scene stats on window.__zoeyStats (meshes, lights, draw calls) for performance checks. */
+const DebugSceneStats = () => {
+    const { scene, gl } = useThree();
+    useEffect(() => {
+        if (!window.location.search.includes('debug')) return;
+        (window as any).__zoeyStats = () => {
+            let meshes = 0, lights = 0, point = 0, shadowCasters = 0;
+            scene.traverse(o => { if ((o as any).isMesh) { meshes++; if (o.castShadow) shadowCasters++; } if ((o as any).isLight) { lights++; if ((o as any).isPointLight) point++; } });
+            return { meshes, lights, point, shadowCasters, calls: gl.info.render.calls, triangles: gl.info.render.triangles, programs: gl.info.programs?.length };
+        };
+    }, [scene, gl]);
     return null;
 };
 
@@ -2581,6 +2615,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   const nextPos = useMemo(() => new THREE.Vector3(), []);
   const tempVec = useMemo(() => new THREE.Vector3(), []);
   const camVec = useMemo(() => new THREE.Vector3(), []);
+  const camForward = useMemo(() => new THREE.Vector3(), []);
+  const camRight = useMemo(() => new THREE.Vector3(), []);
   
   // Jump State
   const velocityY = useRef(0);
@@ -2689,11 +2725,17 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
 
         if (hasManualInput) {
             if (moveTarget && setMoveTarget) setMoveTarget(null);
+            // Move relative to the view: W goes "into the screen" wherever the camera is looking.
+            state.camera.getWorldDirection(camForward);
+            camForward.y = 0;
+            if (camForward.lengthSq() < 1e-6) camForward.set(0, 0, -1);
+            camForward.normalize();
+            camRight.set(-camForward.z, 0, camForward.x);
             const velocity = new THREE.Vector3();
-            if (isForward) velocity.z -= 1;
-            if (isBackward) velocity.z += 1;
-            if (isLeft) velocity.x -= 1;
-            if (isRight) velocity.x += 1;
+            if (isForward) velocity.add(camForward);
+            if (isBackward) velocity.sub(camForward);
+            if (isLeft) velocity.sub(camRight);
+            if (isRight) velocity.add(camRight);
             
             // Horizontal Movement
             if (velocity.length() > 0) {
@@ -2702,7 +2744,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                 if (moved) {
                     const targetRotation = Math.atan2(moveVec.x, moveVec.z);
                     const angleDiff = targetRotation - groupRef.current.rotation.y;
-                    let normalizedDiff = ((angleDiff + Math.PI) % (2 * Math.PI)) - Math.PI;
+                    // Always turn the short way round.
+                    const normalizedDiff = Math.atan2(Math.sin(angleDiff), Math.cos(angleDiff));
                     groupRef.current.rotation.y += normalizedDiff * 0.15;
                 }
             }
@@ -2719,7 +2762,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                 if (moved) {
                     const targetRotation = Math.atan2(moveVec.x, moveVec.z);
                     const angleDiff = targetRotation - groupRef.current.rotation.y;
-                    let normalizedDiff = ((angleDiff + Math.PI) % (2 * Math.PI)) - Math.PI;
+                    // Always turn the short way round.
+                    const normalizedDiff = Math.atan2(Math.sin(angleDiff), Math.cos(angleDiff));
                     groupRef.current.rotation.y += normalizedDiff * 0.15;
                 }
             }
@@ -4185,10 +4229,27 @@ const DraggableObject = ({ id, position, rotation, isSelected, onSelect, onMove,
 
     useCursor(hovered, isEditMode ? 'move' : 'pointer', 'auto');
 
+    // Play mode: only a real tap opens the object's menu — press and release on the object without moving
+    // (12px on touch, 6px with a mouse) within half a second, and not part of a two-finger gesture.
+    // Opening on pointer-down made every camera drag that started on an object pop a menu.
+    const tapRef = useRef<{ x: number; y: number; t: number; pointerId: number; moved: boolean; cleanup: () => void } | null>(null);
+    useEffect(() => () => tapRef.current?.cleanup(), []);
+    const startTap = (e: any) => {
+        tapRef.current?.cleanup();
+        const threshold = e.pointerType === 'touch' ? 12 : 6;
+        const tap = { x: e.clientX ?? 0, y: e.clientY ?? 0, t: performance.now(), pointerId: e.pointerId, moved: false, cleanup: () => {} };
+        const onMoveAny = (ev: PointerEvent) => { if (ev.pointerId === tap.pointerId && Math.hypot(ev.clientX - tap.x, ev.clientY - tap.y) > threshold) tap.moved = true; };
+        const onDownAny = (ev: PointerEvent) => { if (ev.pointerId !== tap.pointerId) tap.moved = true; };
+        window.addEventListener('pointermove', onMoveAny);
+        window.addEventListener('pointerdown', onDownAny);
+        tap.cleanup = () => { window.removeEventListener('pointermove', onMoveAny); window.removeEventListener('pointerdown', onDownAny); };
+        tapRef.current = tap;
+    };
+
     const handlePointerDown = (e: any) => {
         if (!isEditMode) {
             e.stopPropagation();
-            if (onInteract) onInteract(id);
+            startTap(e);
             return;
         }
         e.stopPropagation();
@@ -4202,7 +4263,15 @@ const DraggableObject = ({ id, position, rotation, isSelected, onSelect, onMove,
     };
 
     const handlePointerUp = (e: any) => {
-        if (!isEditMode) return;
+        if (!isEditMode) {
+            const tap = tapRef.current;
+            tapRef.current = null;
+            tap?.cleanup();
+            if (!tap || tap.pointerId !== e.pointerId || tap.moved || performance.now() - tap.t > 500) return;
+            e.stopPropagation();
+            if (onInteract) onInteract(id);
+            return;
+        }
         e.stopPropagation();
         setIsDragging(false);
         // @ts-ignore
@@ -4393,78 +4462,19 @@ const SpeechBubble = ({ text, width = 2.2, fontSize = 0.18, maxLines = 2, onClos
     );
 };
 
-const ActionMenuButton = ({ label, width, height, onSelect }: { label: string; width: number; height: number; onSelect: () => void }) => {
-    const [hovered, setHovered] = useState(false);
-    useCursor(hovered, 'pointer', 'auto');
-
-    return (
-        <group
-            onPointerOver={(e) => { e.stopPropagation(); setHovered(true); }}
-            onPointerOut={() => setHovered(false)}
-            onPointerDown={(e) => { e.stopPropagation(); }}
-            onPointerUp={(e) => { e.stopPropagation(); onSelect(); }}
-        >
-            <RoundedBox args={[width, height, 0.02]} radius={0.08} smoothness={4}>
-                <meshBasicMaterial color={hovered ? '#ffeaa7' : '#f3f4f6'} />
-            </RoundedBox>
-            <Text
-                position={[0, 0, 0.03]}
-                fontSize={0.16}
-                color="#333"
-                anchorX="center"
-                anchorY="middle"
-            >
-                {label}
-            </Text>
-        </group>
-    );
-};
-
-const ActionMenu = ({ position, options, yOffset = 0.8, maxScale = 1.2 }: { position: [number, number, number]; options: Array<{ label: string; onSelect: () => void }>; yOffset?: number; maxScale?: number }) => {
-    const groupRef = useRef<THREE.Group>(null);
-    const baseDistanceRef = useRef<number | null>(null);
-    const tempVec = useMemo(() => new THREE.Vector3(), []);
-    const { camera } = useThree();
-    const rowHeight = 0.3;
-    const padding = 0.12;
-    const width = 1.8;
-    const height = options.length * rowHeight + padding * 2;
-
-    useFrame(() => {
-        if (!groupRef.current) return;
-        const dist = camera.position.distanceTo(groupRef.current.getWorldPosition(tempVec));
-        if (!baseDistanceRef.current) baseDistanceRef.current = dist;
-        const scale = Math.min(maxScale, baseDistanceRef.current / Math.max(0.001, dist));
-        groupRef.current.scale.setScalar(scale);
-    });
-
-    return (
-        <Billboard position={[position[0], position[1] + yOffset, position[2]]}>
-            <group
-                ref={groupRef}
-                onPointerDown={(e) => e.stopPropagation()}
-                onPointerUp={(e) => e.stopPropagation()}
-            >
-                <RoundedBox args={[width, height, 0.04]} radius={0.12} smoothness={6}>
-                    <meshBasicMaterial color="white" transparent opacity={0.95} />
-                </RoundedBox>
-                {options.map((option, index) => {
-                    const y = height / 2 - padding - rowHeight / 2 - index * rowHeight;
-                    return (
-                        <group key={option.label} position={[0, y, 0.03]}>
-                            <ActionMenuButton
-                                label={option.label}
-                                width={width - 0.2}
-                                height={rowHeight - 0.06}
-                                onSelect={option.onSelect}
-                            />
-                        </group>
-                    );
-                })}
-            </group>
-        </Billboard>
-    );
-};
+/**
+ * Choice menu above an object (tent, sunbed, friend, pet…). Rendered as HTML over the canvas so it is never
+ * hidden inside the object it belongs to and taps always reach the buttons, not the object behind them.
+ */
+const ActionMenu = ({ position, options, yOffset = 0.8 }: { position: [number, number, number]; options: Array<{ label: string; onSelect: () => void }>; yOffset?: number; maxScale?: number }) => (
+    <group position={[position[0], position[1] + yOffset, position[2]]}>
+        <Html center zIndexRange={[35, 30]} className="action-menu-anchor">
+            <div className="action-menu" role="menu" onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()} onClick={e => e.stopPropagation()} onWheel={e => e.stopPropagation()}>
+                {options.map(option => <button key={option.label} type="button" role="menuitem" onClick={e => { e.stopPropagation(); option.onSelect(); }}>{option.label}</button>)}
+            </div>
+        </Html>
+    </group>
+);
 
 const GameCanvas = ({ 
     gameState, 
@@ -5274,8 +5284,8 @@ const GameCanvas = ({
     return (
         <div className="w-full h-full relative">
             <KeyboardControls map={map}>
-                {/* Sharp on phones (2x, antialiased) without rendering every pixel of 3x screens, which runs hot */}
-                <Canvas shadows dpr={[1, 2]} gl={{ powerPreference: 'high-performance', antialias: true }} camera={{ position: [0, 8, 12], fov: 45 }} onPointerMissed={handleBackgroundClick}>
+                {/* Render at the screen's native pixel ratio (up to 3x on iPhones) so phones look sharp */}
+                <Canvas shadows dpr={[1, 3]} gl={{ powerPreference: 'high-performance', antialias: true }} camera={{ position: [0, 8, 12], fov: 45 }} onPointerMissed={handleBackgroundClick}>
                     <color attach="background" args={[bgColor]} />
                     {isPink && (
                         <mesh>
@@ -5303,7 +5313,7 @@ const GameCanvas = ({
                         intensity={dirInt} 
                         color={dirColor}
                         castShadow 
-                        shadow-mapSize={isMobile ? [1024, 1024] : [2048, 2048]}
+                        shadow-mapSize={[2048, 2048]}
                         shadow-bias={-0.0001}
                     >
                         <orthographicCamera attach="shadow-camera" args={[-20, 20, 20, -20]} />
@@ -5576,6 +5586,8 @@ const GameCanvas = ({
                     {!isEditMode && moveTarget && <MoveMarker position={getGroundedPosition(moveTarget)} />}
 
                     <CameraController playerRef={playerRef} controlsRef={controlsRef} isEditMode={isEditMode} />
+                    <DebugSceneStats />
+                    <ShadowThrottle />
                     <OrbitControls 
                         ref={controlsRef} 
                         enablePan={false} 

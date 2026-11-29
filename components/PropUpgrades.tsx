@@ -57,11 +57,9 @@ function CampingTable() {
 
 function Lantern() {
   const flame = useRef<THREE.Mesh>(null);
-  const light = useRef<THREE.PointLight>(null);
   useFrame(({ clock }) => {
     const f = 1 + Math.sin(clock.elapsedTime * 9) * 0.06 + Math.sin(clock.elapsedTime * 23) * 0.04;
     if (flame.current) flame.current.scale.set(1, f, 1);
-    if (light.current) light.current.intensity = 1.2 * f;
   });
   return <group>
     <mesh position={[0, 0.05, 0]}><cylinderGeometry args={[0.15, 0.17, 0.1, 18]} /><meshStandardMaterial color="#2f4f46" metalness={0.5} roughness={0.4} /></mesh>
@@ -70,7 +68,6 @@ function Lantern() {
     <mesh position={[0, 0.3, 0]}><cylinderGeometry args={[0.11, 0.12, 0.34, 18, 1, true]} /><meshStandardMaterial color="#fff6d8" transparent opacity={0.28} side={THREE.DoubleSide} /></mesh>
     {[0, 1, 2, 3].map(i => <mesh key={i} position={[Math.cos(i * Math.PI / 2) * 0.125, 0.3, Math.sin(i * Math.PI / 2) * 0.125]}><cylinderGeometry args={[0.006, 0.006, 0.34, 4]} /><meshStandardMaterial color="#2f4f46" /></mesh>)}
     <mesh ref={flame} position={[0, 0.28, 0]}><coneGeometry args={[0.03, 0.1, 10]} /><meshStandardMaterial color="#ffd27a" emissive="#ffb347" emissiveIntensity={2} /></mesh>
-    <pointLight ref={light} position={[0, 0.3, 0]} color="#ffc66d" intensity={1.2} distance={3} />
     <mesh position={[0, 0.5, 0]}><coneGeometry args={[0.17, 0.1, 18]} /><meshStandardMaterial color="#2f4f46" metalness={0.5} roughness={0.4} /></mesh>
     <mesh position={[0, 0.62, 0]}><torusGeometry args={[0.07, 0.01, 6, 16, Math.PI]} /><meshStandardMaterial color="#c9a14e" metalness={0.7} /></mesh>
   </group>;

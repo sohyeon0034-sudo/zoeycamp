@@ -70,7 +70,7 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
   const knowledge = knowledgeLevel(getStats(game).knowledge);
   const button = 'w-full rounded-xl bg-teal-800 text-white px-4 py-3 text-sm font-bold disabled:opacity-40';
   return <>
-    {notice && <div role="status" className="absolute top-24 left-1/2 -translate-x-1/2 z-40 w-[min(90vw,380px)] bg-teal-900 text-white p-4 rounded-2xl text-sm shadow-xl">{notice}</div>}
+    {notice && <div role="status" aria-live="polite" className="toast-bottom bg-teal-900 text-white p-4 rounded-2xl text-sm shadow-xl">{notice}</div>}
     {item && <div className="absolute inset-0 z-30 bg-slate-900/25 flex items-center justify-center p-4" onClick={onClose}>
       <section role="dialog" aria-modal="true" aria-label={item.name} className="bg-[#fffaf0] rounded-3xl p-6 w-full max-w-sm max-h-[80vh] overflow-y-auto shadow-xl" onClick={e => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-4"><h2 className="text-lg font-black text-teal-900">{item.icon} {item.name}</h2><button aria-label="닫기" onClick={onClose}>✕</button></div>

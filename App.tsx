@@ -7,7 +7,7 @@ import FriendInvite from './components/FriendInvite';
 import { decodeCard, decodeSave, extractCode, friendFromCard, islandFromCard } from './services/shareLinks';
 import RetreatActivities from './components/RetreatActivities';
 import { findActivity, findCourse, isBusy } from './services/timedActivities';
-import { createActivitySpots, createChristmasDecor, createHealingSpots, createHealingCorner, createOrchardItems, createPalmGroves, createTropicalPlaza, CHRISTMAS_PROP_IDS, STARTER_PANTRY, tidyHomeIsland } from './services/retreatActivities';
+import { createActivitySpots, createChristmasDecor, createHealingSpots, createHealingCorner, createOrchardItems, createPalmGroves, createTropicalPlaza, CHRISTMAS_PROP_IDS, missingEssentials, STARTER_PANTRY, tidyHomeIsland } from './services/retreatActivities';
 import IslandStories from './components/IslandStories';
 import GameHUD from './components/GameHUD';
 import './ui.css';
@@ -233,6 +233,12 @@ const seedOrchard = (state: GameState): GameState => {
     next = { ...next, placedItems: next.placedItems.filter(i => !CHRISTMAS_PROP_IDS.includes(i.itemId)), storyEvents: { ...next.storyEvents, xmasPackedV1: true } };
     add('tropicalPlazaV1', createTropicalPlaza());
   }
+  // Performance: thin the palm groves to one palm per cluster (they were 2–3 each).
+  if (!next.storyEvents?.palmThinV1) {
+    next = { ...next, placedItems: next.placedItems.filter(i => !/^grove_palm_\d+_[12]$/.test(i.id)), storyEvents: { ...next.storyEvents, palmThinV1: true } };
+  }
+  // Make sure every island has the main activity spots (phones start fresh without hand-placed ones).
+  add('essentialsV1', missingEssentials(next.placedItems));
   // One-time gift requested by the player: top shells up to 300 for trying out recipes.
   if (!next.storyEvents?.shellGift300) next = { ...next, shells: Math.max(next.shells ?? 0, 300), storyEvents: { ...next.storyEvents, shellGift300: true } };
   return next;
@@ -1068,12 +1074,12 @@ function App() {
         />
       </div>
 
-      {saveStatus === 'saved' && <div role="status" aria-live="polite" className="absolute top-20 left-1/2 -translate-x-1/2 z-50 bg-emerald-800 text-white px-5 py-3 rounded-full shadow-lg text-sm font-bold">✓ 저장 완료! 편안한 순간을 담았어요.</div>}
+      {saveStatus === 'saved' && <div role="status" aria-live="polite" className="toast-bottom toast-pill bg-emerald-800 text-white px-5 py-3 rounded-full shadow-lg text-sm font-bold">✓ 저장 완료! 편안한 순간을 담았어요.</div>}
       <IslandStories game={gameState} setGame={setGameState} visiting={visiting} openRequest={storyRequest} hideTrigger />
       <RetreatActivities game={gameState} setGame={setGameState} selectedId={activityItemId} onClose={() => setActivityItemId(null)} />
       <IslandJourney hideTriggers tutorialRequest={helpRequest} open={dockOpen} onClose={() => setDockOpen(false)} visiting={visiting} onTravel={travelTo} onHome={returnHome} onBoatChange={setBoatReady} onInvite={() => { setDockOpen(false); setInviteOpen(true); }} />
       <FriendInvite open={inviteOpen} game={gameState} setGame={setGameState} onClose={() => setInviteOpen(false)} onOpenCode={openShared} visiting={visiting} />
-      {toast && <div role="status" aria-live="polite" className="absolute top-24 left-1/2 -translate-x-1/2 z-50 w-[min(90vw,380px)] bg-teal-900 text-white px-4 py-3 rounded-2xl shadow-xl text-sm">{toast}</div>}
+      {toast && <div role="status" aria-live="polite" className="toast-bottom bg-teal-900 text-white px-4 py-3 rounded-2xl shadow-xl text-sm">{toast}</div>}
       <GameHUD game={gameState} editing={isEditMode} weatherOpen={isWeatherPanelOpen} musicOpen={isBgmMenuOpen} musicOn={isBgmOn} saved={saveStatus === 'saved'} visiting={visiting}
         onLife={resetOverlayState}
         onBuild={() => { setActivityItemId(null); setIsBgmMenuOpen(false); if (!isEditMode) handleEditButton(); else setSelectedItemId(null); }}

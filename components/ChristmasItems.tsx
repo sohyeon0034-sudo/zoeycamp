@@ -1,4 +1,5 @@
 import { Text } from '@react-three/drei';
+import DecorLight from './DecorLight';
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
@@ -25,7 +26,7 @@ function Star({ position, size = 0.12 }: { position: [number, number, number]; s
   }, [size]);
   return <group ref={ref} position={position}>
     <mesh position={[0, 0, -0.015]}><extrudeGeometry args={[shape, { depth: 0.03, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2 }]} /><meshStandardMaterial color={GOLD} emissive="#ffcc33" emissiveIntensity={0.9} metalness={0.5} roughness={0.3} /></mesh>
-    <pointLight color="#ffd77a" intensity={0.8} distance={2.5} />
+    <DecorLight color="#ffd77a" intensity={0.8} distance={2.5} />
   </group>;
 }
 
@@ -208,7 +209,7 @@ function GingerbreadHouse() {
     {[-0.35, -0.15, 0.15, 0.35].map(x => <group key={x} position={[x, 0.02, 0.48]}>
       {Array.from({ length: 3 }, (_, i) => <mesh key={i} position={[0, 0.05 + i * 0.07, 0]}><cylinderGeometry args={[0.025, 0.025, 0.07, 8]} /><meshStandardMaterial color={i % 2 ? WHITE : RED} /></mesh>)}
     </group>)}
-    <pointLight position={[0, 0.35, 0.6]} color="#ffc04a" intensity={0.6} distance={2} />
+    <DecorLight position={[0, 0.35, 0.6]} color="#ffc04a" intensity={0.6} distance={2} />
   </group>;
 }
 
@@ -253,7 +254,7 @@ function PhotoZone({ theme = 'xmas' }: { theme?: 'xmas' | 'flower' }) {
     <group position={[0, 2.25, 0.05]}>
       <mesh><boxGeometry args={[1.3, 0.32, 0.05]} /><meshStandardMaterial color={flower ? '#c99a64' : RED} /></mesh>
       <mesh position={[0, 0, 0.03]}><boxGeometry args={[1.2, 0.24, 0.01]} /><meshStandardMaterial color={WHITE} /></mesh>
-      <Text position={[0, 0, 0.04]} fontSize={0.13} color={flower ? '#2f7d4c' : RED} anchorX="center" anchorY="middle" fontWeight={800}>{flower ? "Zoey's camp" : 'Merry Christmas'}</Text>
+      <Text position={[0, 0, 0.04]} fontSize={0.13} color={flower ? '#2f7d4c' : RED} anchorX="center" anchorY="middle" fontWeight={800}>{flower ? '워커홀릭의 휴가' : 'Merry Christmas'}</Text>
     </group>
     {flower
       ? <>

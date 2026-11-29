@@ -1,4 +1,5 @@
 import { Text } from '@react-three/drei';
+import DecorLight from './DecorLight';
 import { Bicycle, YogaMat } from './MovementActivities';
 import React, { useRef } from 'react';
 import * as THREE from 'three';
@@ -418,7 +419,7 @@ function BungeoCart({ active }: { active: boolean }) {
     {[-0.72, 0.72].map(x => <mesh key={x} position={[x, 1.2, -0.32]}><cylinderGeometry args={[0.025, 0.025, 1.0, 6]} /><meshStandardMaterial color="#8a6544" /></mesh>)}
     {Array.from({ length: 8 }, (_, i) => <mesh key={i} position={[-0.7 + i * 0.2, 1.72, -0.05]} rotation={[0.35, 0, 0]}><boxGeometry args={[0.2, 0.03, 0.75]} /><meshStandardMaterial color={i % 2 ? '#ffffff' : '#d63b3b'} /></mesh>)}
     {active && <group position={[0, 0.8, 0]}><Steam y={0.1} /></group>}
-    <pointLight position={[0, 1.4, 0.3]} color="#ffcf70" intensity={0.8} distance={3} />
+    <DecorLight position={[0, 1.4, 0.3]} color="#ffcf70" intensity={0.8} distance={3} />
   </group>;
 }
 
@@ -543,7 +544,7 @@ function ReadingNook() {
     <group position={[-0.65, 0, 0.1]}>
       <mesh position={[0, 0.5, 0]}><cylinderGeometry args={[0.02, 0.02, 1, 8]} /><meshStandardMaterial color="#5b5148" /></mesh>
       <mesh position={[0, 1.05, 0]}><coneGeometry args={[0.16, 0.18, 16, 1, true]} /><meshStandardMaterial color="#fff1cf" emissive="#ffd98a" emissiveIntensity={0.4} side={THREE.DoubleSide} /></mesh>
-      <pointLight position={[0, 0.95, 0]} color="#ffd98a" intensity={0.8} distance={2.5} />
+      <DecorLight position={[0, 0.95, 0]} color="#ffd98a" intensity={0.8} distance={2.5} />
     </group>
   </group>;
 }
@@ -574,11 +575,11 @@ function NomadDesk({ active }: { active: boolean }) {
       <mesh position={[0.0, 0.26, -0.06]} rotation={[0.9, 0, 0]}><cylinderGeometry args={[0.008, 0.008, 0.16, 6]} /><meshStandardMaterial color="#2f3a3a" /></mesh>
       <mesh position={[0.0, 0.29, -0.14]} rotation={[-0.5, 0, 0]}><coneGeometry args={[0.06, 0.08, 14, 1, true]} /><meshStandardMaterial color="#f2c14e" side={THREE.DoubleSide} /></mesh>
       <mesh position={[0.0, 0.27, -0.15]}><sphereGeometry args={[0.022, 10, 8]} /><meshStandardMaterial color="#fff3c4" emissive="#ffd27a" emissiveIntensity={1.6} /></mesh>
-      <pointLight position={[0, 0.2, -0.15]} color="#ffd27a" intensity={1.2} distance={2.2} />
+      <DecorLight position={[0, 0.2, -0.15]} color="#ffd27a" intensity={1.2} distance={2.2} />
     </group>
     {/* String of bulbs hanging from the parasol rim */}
     {Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2; return <mesh key={i} position={[0.3 + Math.cos(a) * 0.95, 1.92 + Math.sin(i * 1.7) * 0.03, -0.2 + Math.sin(a) * 0.95]}><sphereGeometry args={[0.035, 8, 6]} /><meshStandardMaterial color="#fff6d8" emissive="#ffcf70" emissiveIntensity={1.3} /></mesh>; })}
-    <pointLight position={[0.3, 1.7, -0.2]} color="#ffcf70" intensity={0.9} distance={3.5} />
+    <DecorLight position={[0.3, 1.7, -0.2]} color="#ffcf70" intensity={0.9} distance={3.5} />
     {/* Parasol */}
     <mesh position={[0.65, 1.1, 0]}><cylinderGeometry args={[0.025, 0.025, 2.2, 8]} /><meshStandardMaterial color="#f4ead2" /></mesh>
     <mesh position={[0.3, 2.15, -0.2]} rotation={[0, 0, 0.15]}><coneGeometry args={[1.05, 0.35, 16, 1, true]} /><meshStandardMaterial color="#7fd0c0" side={THREE.DoubleSide} /></mesh>
@@ -680,8 +681,8 @@ function CocktailBar({ drink, mixing }: { drink?: string; mixing: boolean }) {
       <mesh><sphereGeometry args={[0.04, 10, 8]} /><meshStandardMaterial color={['#ffd27a', '#ff9f6b', '#ffe9a8'][i % 3]} emissive={['#ffb347', '#ff7a45', '#ffd27a'][i % 3]} emissiveIntensity={1.5} /></mesh>
     </group>; })}
     <mesh position={[0, 0.58, 0.285]}><boxGeometry args={[1.75, 0.025, 0.01]} /><meshStandardMaterial color="#ffd9a0" emissive="#ff9f4a" emissiveIntensity={1.2} /></mesh>
-    <pointLight position={[0, 1.6, 0.4]} color="#ffb867" intensity={1.4} distance={4} />
-    <pointLight position={[0, 0.4, 0.6]} color="#ff9f4a" intensity={0.6} distance={1.8} />
+    <DecorLight position={[0, 1.6, 0.4]} color="#ffb867" intensity={1.4} distance={4} />
+    <DecorLight position={[0, 0.4, 0.6]} color="#ff9f4a" intensity={0.6} distance={1.8} />
     {/* Display: the last cocktail made, or limes and a shaker */}
     {recipe?.gradient && !mixing && <GradientGlass gradient={recipe.gradient} position={[0.35, 0.66, 0.12]} />}
     {!recipe && <group position={[0.4, 0.7, 0.1]}>{[0, 1, 2].map(i => <mesh key={i} position={[i * 0.09, 0, (i % 2) * 0.06]}><sphereGeometry args={[0.045, 10, 8]} /><meshStandardMaterial color={['#8fd14f', '#ffe14d', '#ff9a2e'][i]} /></mesh>)}</group>}
@@ -787,7 +788,7 @@ export function RetreatModel({ item, cooking = false, recipe }: { item: GameItem
     <group position={[-1.35, 1.6, 1.25]}>
       <mesh><boxGeometry args={[0.14, 0.2, 0.14]} /><meshStandardMaterial color="#fff1cf" emissive="#ffc46b" emissiveIntensity={1} /></mesh>
       <mesh position={[0, 0.13, 0]}><coneGeometry args={[0.12, 0.08, 4]} /><meshStandardMaterial color="#2b2b2e" /></mesh>
-      <pointLight color="#ffc46b" intensity={0.7} distance={2.5} />
+      <DecorLight color="#ffc46b" intensity={0.7} distance={2.5} />
     </group>
   </group>;
   if (item.itemId === 'japanese_onsen') return <group>

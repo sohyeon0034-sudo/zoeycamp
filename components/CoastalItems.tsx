@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import DecorLight from './DecorLight';
 import * as THREE from 'three';
 import { Text } from '@react-three/drei';
 
@@ -15,13 +16,13 @@ export default function CoastalItem({ kind, lit = true }: { kind: string; lit?: 
     <mesh><tubeGeometry args={[arc, 28, 0.045, 10, false]} /><meshStandardMaterial color="#c3d5d5" metalness={0.55} roughness={0.4} /></mesh>
     <mesh position={[0,0.05,0]}><cylinderGeometry args={[0.15,0.19,0.1,16]} /><meshStandardMaterial color="#9cafac" /></mesh>
     <mesh position={[0.9,2.63,0]}><cylinderGeometry args={[0.25,0.19,0.09,20]} /><meshStandardMaterial color="#e2ebe7" /></mesh>
-    <group position={[0.9,2.55,0]}><Glow lit={lit} radius={0.09} />{lit && <pointLight intensity={4} distance={8} color="#fff0cf" decay={2} />}</group>
+    <group position={[0.9,2.55,0]}><Glow lit={lit} radius={0.09} />{lit && <DecorLight intensity={4} distance={8} color="#fff0cf" decay={2} />}</group>
   </group>;
   if (kind === 'coast_globe_lamp') return <group>
     <mesh position={[0,1.2,0]}><cylinderGeometry args={[0.045,0.075,2.4,12]} /><meshStandardMaterial color="#477d79" /></mesh>
     <mesh position={[0,2.2,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[0.035,0.035,0.85,10]} /><meshStandardMaterial color="#477d79" /></mesh>
     {[-0.4,0.4].map(x => <group key={x} position={[x,2.35,0]}><Glow lit={lit} radius={0.2} /></group>)}
-    {lit && <pointLight position={[0,2.35,0]} intensity={5} distance={8} color="#ffe4b5" decay={2} />}
+    {lit && <DecorLight position={[0,2.35,0]} intensity={5} distance={8} color="#ffe4b5" decay={2} />}
   </group>;
   if (kind === 'nautical_lamp') return <group>
     <mesh position={[0,1.15,0]}><cylinderGeometry args={[0.065,0.09,2.3,12]} /><meshStandardMaterial color="#edf1e4" /></mesh>
@@ -29,13 +30,13 @@ export default function CoastalItem({ kind, lit = true }: { kind: string; lit?: 
       <mesh><boxGeometry args={[0.38,0.48,0.38]} /><meshStandardMaterial color="#b8ded7" transparent opacity={0.2} depthWrite={false} /></mesh>
       {[-0.19,0.19].flatMap(x => [-0.19,0.19].map(z => <mesh key={`${x}${z}`} position={[x,0,z]}><boxGeometry args={[0.025,0.5,0.025]} /><meshStandardMaterial color="#527574" /></mesh>))}
       <mesh position={[0,0.32,0]} rotation={[0,Math.PI/4,0]}><coneGeometry args={[0.37,0.24,4]} /><meshStandardMaterial color="#527574" /></mesh>
-      <Glow lit={lit} />{lit && <pointLight intensity={4} distance={7} color="#ffe4b5" decay={2} />}
+      <Glow lit={lit} />{lit && <DecorLight intensity={4} distance={7} color="#ffe4b5" decay={2} />}
     </group>
   </group>;
   if (kind === 'coast_bollard') return <group>
     <mesh position={[0,0.35,0]}><cylinderGeometry args={[0.1,0.12,0.7,14]} /><meshStandardMaterial color="#63817b" /></mesh>
     <mesh position={[0,0.62,0]}><cylinderGeometry args={[0.105,0.105,0.16,14]} /><meshStandardMaterial color="#f6ebce" emissive="#ffd99c" emissiveIntensity={lit ? 1.5 : 0} /></mesh>
-    {lit && <pointLight position={[0,0.65,0]} intensity={1.8} distance={4.5} color="#ffe3b0" decay={2} />}
+    {lit && <DecorLight position={[0,0.65,0]} intensity={1.8} distance={4.5} color="#ffe3b0" decay={2} />}
   </group>;
   if (kind === 'beach_shower') return <group>
     <mesh position={[0,0.04,0]}><boxGeometry args={[0.85,0.08,0.85]} /><meshStandardMaterial color="#c8c7b4" /></mesh>

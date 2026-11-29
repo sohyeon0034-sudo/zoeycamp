@@ -1,4 +1,5 @@
 import { COASTAL_LIGHT_IDS } from './CoastalItems';
+import DecorLight from './DecorLight';
 import { necklacePoint } from './character/CharacterFit';
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -57,7 +58,7 @@ export const ISLAND_LIGHT_IDS = [...COASTAL_LIGHT_IDS, 'stone_lantern', 'festoon
 
 export const WarmLantern = ({ lit = true, illuminate = true }: { lit?: boolean; illuminate?: boolean }) => <group>
   <mesh><sphereGeometry args={[0.16, 12, 10]} /><meshStandardMaterial color={lit ? '#ffe3a3' : '#c9bfa4'} emissive="#ffbd62" emissiveIntensity={lit ? 1.8 : 0} roughness={0.7} /></mesh>
-  {lit && illuminate && <pointLight color="#ffcf8a" intensity={3} distance={7} decay={2} />}
+  {lit && illuminate && <DecorLight color="#ffcf8a" intensity={3} distance={7} decay={2} />}
 </group>;
 
 export const BaliItem = ({ kind, lit = true }: { kind: string; lit?: boolean }) => {

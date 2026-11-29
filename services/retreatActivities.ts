@@ -165,7 +165,7 @@ export function createPalmGroves() {
   const clusters: Array<[number, number]> = [[17.8, 7.5], [16.4, 10.6], [-17.4, 8.6], [-16, 11.6], [-7, -17.8], [6, -17.6], [9.6, -15.6], [-12.5, -14.6], [13.6, -14], [-5.6, 18.6], [6.8, 18.2]];
   const palms: Array<{ id: string; itemId: string; name: string; icon: string; category: string; position: [number, number, number]; rotation: [number, number, number] }> = [];
   clusters.forEach(([x, z], c) => {
-    const n = c % 3 === 0 ? 3 : 2;
+    const n = 1;
     for (let i = 0; i < n; i++) {
       const a = c * 1.9 + i * 2.2;
       palms.push({ id: `grove_palm_${c}_${i}`, itemId: 'tree_palm', name: '야자수', icon: '🌴', category: 'PLANT', position: [x + Math.cos(a) * (i ? 1.1 : 0), 0, z + Math.sin(a) * (i ? 1.1 : 0)], rotation: [0, a * 1.7, 0] });
@@ -232,4 +232,30 @@ export function createTropicalPlaza() {
     spot('tent_hibiscus', 'tree_hibiscus', '히비스커스 덤불', '🌺', 'PLANT', 3.1, -3.4),
     spot('quiet_plumeria', 'tree_plumeria', '프랑지파니 나무', '🌼', 'PLANT', -12.6, -11.4),
   ];
+}
+
+/**
+ * Activity spots every island should have. Islands that lack an item of a given kind get it at its usual place
+ * (new islands on phones were missing things placed by hand on the computer, like the cocktail bar).
+ */
+export const ESSENTIAL_SPOTS: Array<[string, string, string, string, number, number, number]> = [
+  ['essential_cocktail', 'cocktail_bar', '그라데이션 칵테일 바', '🍹', 12.6, 9.6, -Math.PI / 2],
+  ['essential_bungeo', 'bungeoppang_cart', '붕어빵 노점', '🐟', 9.8, -3.6, -Math.PI / 2],
+  ['essential_snorkel', 'snorkel_spot', '스노클링 포인트', '🤿', -9.4, 16.2, 0.5],
+  ['essential_swimring', 'swim_ring_stand', '튜브 놀이 거치대', '🛟', -12.6, 13.6, 0.7],
+  ['essential_surf', 'surfboard_rack', '파스텔 서핑보드 거치대', '🏄', -11.6, 10, 0],
+  ['essential_kitchen', 'outdoor_kitchen', '작은 야외 주방', '🍳', 9.6, 1.6, -Math.PI / 2],
+  ['essential_desk', 'nomad_desk', '노마드 워크 데스크', '💻', 11.6, 15.8, 0.55],
+  ['essential_reading', 'reading_nook', '독서 의자와 책장', '📚', -1.4, -11, 0],
+  ['essential_hammock', 'palm_hammock', '야자수 해먹', '🌴', -13, 4, 0],
+  ['essential_fishing', 'fishing_spot', '작은 낚시 데크', '🎣', 15, 14, 0.82],
+  ['essential_ukulele', 'ukulele_stool', '우쿨렐레 의자', '🎸', -6.4, 13.4, 0.4],
+  ['essential_volunteer', 'volunteer_hut', '봉사활동 센터', '💚', 1.5, -17.6, 0],
+  ['essential_photo', 'photo_zone_flower', '꽃 아치 포토존', '📸', 0, 8.3, 0],
+];
+
+export function missingEssentials(placed: Array<{ itemId: string }>) {
+  const have = new Set(placed.map(i => i.itemId));
+  return ESSENTIAL_SPOTS.filter(([, itemId]) => !have.has(itemId)).map(([id, itemId, name, icon, x, z, angle]) =>
+    ({ id, itemId, name, icon, category: 'FURNITURE', position: [x, 0, z] as [number, number, number], rotation: [0, angle, 0] as [number, number, number] }));
 }

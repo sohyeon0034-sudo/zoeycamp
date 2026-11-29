@@ -24,7 +24,7 @@ export default function FriendInvite({ open, game, setGame, onClose, onOpenCode,
   };
   const share = async () => {
     if (!link || !navigator.share) return copy();
-    try { await navigator.share({ title: "Zoey's camp", text: link.kind === 'island' ? `${name || '내'} 섬에 놀러 와!` : `${name || '나'}를 네 섬에 초대해줘!`, url: link.url }); } catch { /* cancelled */ }
+    try { await navigator.share({ title: '워커홀릭의 휴가', text: link.kind === 'island' ? `${name || '내'} 섬에 놀러 와!` : `${name || '나'}를 네 섬에 초대해줘!`, url: link.url }); } catch { /* cancelled */ }
   };
   return <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-900/25 p-4" onClick={onClose}>
     <section role="dialog" aria-modal="true" aria-label="친구 초대" className="w-full max-w-sm max-h-[85vh] overflow-y-auto rounded-3xl bg-[#fffaf0] p-6 shadow-2xl space-y-4" onClick={e => e.stopPropagation()}>

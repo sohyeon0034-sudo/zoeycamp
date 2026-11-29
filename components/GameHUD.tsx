@@ -31,14 +31,13 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
   ];
   return <div className="game-hud">
     <header className="island-topbar">
-      <div className="island-brand"><Diamond size={22} fill="#9ac6a1" strokeWidth={1.5} /><div><strong>Zoey’s camp</strong><small>{visiting ?? '나만의 작은 휴가'}</small></div></div>
+      <div className="island-brand"><Diamond size={22} fill="#9ac6a1" strokeWidth={1.5} /><div><strong title={`v${__BUILD_STAMP__}`}>워커홀릭의 휴가</strong></div></div>
       <div className="island-utilities">
         <button className="utility-button" onClick={onSave} aria-label="게임 저장" title="게임 저장"><Save size={17} /><span>{saved ? '저장 완료' : '저장'}</span></button>
         <button className={`utility-button ${weatherOpen ? 'selected' : ''}`} onClick={onWeather} aria-label="날씨 설정" aria-expanded={weatherOpen}><Sun size={18} /><span>{weather} · {time}</span></button>
         <div className="relative"><button className={`utility-button ${musicOpen ? 'selected' : ''}`} onClick={onMusic} aria-label="배경음악 설정" aria-expanded={musicOpen}>{musicOn ? <Volume2 size={18} /> : <VolumeX size={18} />}<span>음악</span></button>{musicOpen && musicMenu}</div>
       </div>
     </header>
-    <div className="mode-hint" role="status"><span className="mode-dot" />{editing ? '꾸미는 중 · 다 꾸몄다면 오른쪽 위 ‘꾸미기 완료’를 눌러요' : game.cookingJob ? '요리하는 중 · 잠시 향기를 즐겨요' : game.activityJob ? '활동 중 · 말풍선의 ×로 언제든 그만둘 수 있어요' : '생활 모드 · 사물을 누르면 할 수 있는 일이 보여요'}</div>
     <div className="island-needs" role="group" aria-label="캐릭터 상태">
       <div className="need" title="휴식: 시간이 지나면 조금씩 줄어요. 온천·사우나·요가·튜브로 채워요."><span aria-hidden="true">🌿</span><span className="need-label">휴식</span><span className="need-bar" role="progressbar" aria-label="휴식" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rest}><i style={{ width: `${rest}%`, background: rest < 25 ? '#e0896b' : '#76ab7d' }} /></span><span className="need-value">{rest}</span></div>
       <div className="need" title="지식: 독서 의자에서 책을 읽으면 올라요."><span aria-hidden="true">📚</span><span className="need-label">지식 Lv.{knowledge.level}</span><span className="need-bar" role="progressbar" aria-label="지식 다음 레벨까지" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(knowledge.progress * 100)}><i style={{ width: `${knowledge.progress * 100}%`, background: '#e2b04a' }} /></span></div>

@@ -13,7 +13,7 @@ export default function PalmTree({ height = 3.2, lean = 0.35, seed = 0 }: { heig
 
   // Trunk: stacked segments, each tilted a bit more, so the trunk curves smoothly.
   const segments = useMemo(() => {
-    const n = 7;
+    const n = 5;
     const list: Array<{ pos: THREE.Vector3; tilt: number; r0: number; r1: number; len: number }> = [];
     const p = new THREE.Vector3(0, 0, 0);
     const len = height / n;
@@ -33,15 +33,14 @@ export default function PalmTree({ height = 3.2, lean = 0.35, seed = 0 }: { heig
     fronds.current.forEach((f, i) => { if (f) f.rotation.x = 0.35 + Math.sin(t * 1.3 + i) * 0.05; });
   });
 
-  const frondCount = 8;
+  const frondCount = 7;
   return <group>
     {segments.list.map((s, i) => <group key={i} position={s.pos} rotation={[0, 0, -s.tilt]}>
-      <mesh castShadow><cylinderGeometry args={[s.r0, s.r1, s.len, 10]} /><meshStandardMaterial color={i % 2 ? '#b98a57' : '#c99a64'} roughness={0.95} /></mesh>
-      <mesh position={[0, -s.len / 2 + 0.03, 0]}><torusGeometry args={[s.r1 + 0.005, 0.022, 6, 14]} /><meshStandardMaterial color="#9c7448" roughness={1} /></mesh>
+      <mesh castShadow><cylinderGeometry args={[s.r0, s.r1, s.len, 8]} /><meshStandardMaterial color={i % 2 ? '#b98a57' : '#c99a64'} roughness={0.95} /></mesh>
     </group>)}
     <group ref={crown} position={segments.top}>
       {/* Coconut cluster */}
-      {[[0.12, -0.12, 0.08], [-0.1, -0.14, 0.1], [0.02, -0.16, -0.13], [0.14, -0.2, -0.05]].map((p, i) => <mesh key={i} position={p as [number, number, number]} castShadow>
+      {[[0.12, -0.12, 0.08], [-0.1, -0.14, 0.1], [0.02, -0.16, -0.13]].map((p, i) => <mesh key={i} position={p as [number, number, number]} castShadow>
         <sphereGeometry args={[0.1, 12, 10]} /><meshStandardMaterial color={i % 2 ? '#6b4a2b' : '#7d5a32'} roughness={0.8} />
       </mesh>)}
       <mesh position={[0, 0.02, 0]}><sphereGeometry args={[0.16, 12, 10]} /><meshStandardMaterial color="#6f8a3e" /></mesh>
@@ -62,8 +61,6 @@ export default function PalmTree({ height = 3.2, lean = 0.35, seed = 0 }: { heig
                 <mesh position={[0, 0, 0.26]} scale={[0.2, 0.025, 0.3]}><sphereGeometry args={[1, 10, 6]} /><meshStandardMaterial color={tip} roughness={0.8} side={THREE.DoubleSide} /></mesh>
               </group>
             </group>
-            {/* Midrib */}
-            <mesh position={[0, 0.03, 0.45]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.012, 0.02, 0.9, 5]} /><meshStandardMaterial color="#c9b26a" /></mesh>
           </group>
         </group>;
       })}
