@@ -29,3 +29,33 @@ button:focus-visible, input:focus-visible { outline:3px solid #6ca98c; outline-o
 .cooking-bubble { position:relative; width:136px; padding:8px 10px 9px; border:1px solid #ffffff; border-radius:15px; background:#fffdf6f5; box-shadow:0 4px 14px #193e3329; pointer-events:auto; color:#36584b; }
 .cooking-bubble::after { content:''; position:absolute; left:calc(50% - 5px); bottom:-5px; width:9px; height:9px; background:#fffdf6; transform:rotate(45deg); border-radius:0 0 2px 0; }
 .cooking-bubble-row { display:flex; align-items:center; gap:5px; line-height:18px; }.cooking-bubble-row > span:first-child { font-size:15px; }.cooking-bubble-label { font-size:10px; font-weight:700; }.cooking-bubble-time { margin-left:auto; font-size:9px; color:#7f9386; font-variant-numeric:tabular-nums; }.cooking-bubble-row button { width:18px; height:20px; border-radius:6px; font-size:15px; color:#839689; }.cooking-bubble-row button:hover { background:#e5eee2; color:#36584b; }.cooking-bubble-track { height:4px; border-radius:8px; overflow:hidden; margin-top:5px; background:#e0e8dc; }.cooking-bubble-track > div { height:100%; border-radius:8px; background:#76ab7d; transition:width .2s linear; }
+.activity-bubble { width:auto; }
+.activity-bubble .cooking-bubble-track > div { background:#4fa3b8; }
+/* Progress bubbles: compact, and anchored by their bottom edge above the avatar so they never cover it. */
+.progress-bubble-anchor { transform:translate(-50%, -100%); pointer-events:none; }
+.progress-bubble-anchor .cooking-bubble { width:auto; min-width:96px; max-width:132px; padding:4px 7px 5px; border-radius:11px; opacity:.94; }
+.progress-bubble-anchor .cooking-bubble-row { gap:3px; line-height:14px; }
+.progress-bubble-anchor .cooking-bubble-row > span:first-child { font-size:12px; }
+.progress-bubble-anchor .cooking-bubble-label { font-size:9px; white-space:nowrap; }
+.progress-bubble-anchor .cooking-bubble-row button { width:16px; height:16px; font-size:13px; line-height:14px; }
+.progress-bubble-anchor .cooking-bubble-track { height:3px; margin-top:3px; }
+
+/* Needs: rest / knowledge / shells */
+.island-needs { position:absolute; top:124px; left:24px; display:flex; flex-direction:column; gap:5px; padding:8px 11px; border-radius:16px; background:#fffdf6e8; border:1px solid #fff; box-shadow:0 3px 12px #173e3312; font-size:10px; color:#36584b; pointer-events:auto; }
+.need { display:flex; align-items:center; gap:6px; min-width:168px; }
+.need-label { font-weight:700; white-space:nowrap; min-width:50px; }
+.need-bar { flex:1; height:6px; border-radius:6px; background:#e0e8dc; overflow:hidden; }
+.need-bar > i { display:block; height:100%; border-radius:6px; transition:width .6s ease; }
+.need-value { width:20px; text-align:right; font-variant-numeric:tabular-nums; color:#7f9386; }
+.need-count { margin-left:auto; font-size:12px; font-variant-numeric:tabular-nums; animation:shell-pop .5s ease; }
+@keyframes shell-pop { 0% { transform:scale(1.6); color:#e07a3c; } 100% { transform:scale(1); } }
+/* Finish decorating */
+.finish-edit { position:absolute; top:84px; right:22px; z-index:35; display:flex; align-items:center; gap:9px; padding:11px 18px 11px 14px; border-radius:20px; background:#2f6f57; color:#fff; font-weight:800; font-size:14px; box-shadow:0 8px 22px #1d4a3a55; pointer-events:auto; animation:finish-pulse 2.2s ease-in-out infinite; }
+.finish-edit small { display:block; font-size:10px; font-weight:500; opacity:.8; margin-top:1px; text-align:left; }
+.finish-edit span { text-align:left; line-height:1.15; }
+.finish-edit:hover { background:#255c48; }
+@keyframes finish-pulse { 0%,100% { box-shadow:0 8px 22px #1d4a3a55, 0 0 0 0 #2f6f5766; } 50% { box-shadow:0 8px 22px #1d4a3a55, 0 0 0 8px #2f6f5700; } }
+@media(max-width:800px) { .island-needs { top:110px; left:12px; padding:6px 9px; } .need { min-width:140px; } .finish-edit { top:110px; right:12px; padding:9px 13px 9px 11px; font-size:13px; } }
+.progress-bubble-anchor .cooking-bubble-time { white-space:nowrap; }
+.photo-flash { position:absolute; inset:0; z-index:45; background:#fff; pointer-events:none; animation:photo-flash .35s ease-out forwards; }
+@keyframes photo-flash { from { opacity:.9; } to { opacity:0; } }

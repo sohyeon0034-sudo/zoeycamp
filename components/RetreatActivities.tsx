@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { GameState } from '../types';
-import { RECIPES, STARTER_PANTRY, INGREDIENT_NAMES, GROW_TIME } from '../services/retreatActivities';
+import { RECIPES, STARTER_PANTRY, INGREDIENT_NAMES, INGREDIENT_ICONS, GROW_TIME, FRUIT_GROW_TIME, PATCH_CROPS, FRUIT_TREES } from '../services/retreatActivities';
+import { activityForStation, completeActivity, currentRest, getStats, isBusy, knowledgeLevel, READS_PER_BOOK, SHELL_PANTRY_PRICE, NOMAD_JOBS, BUNGEO_FLAVORS, MAX_PHOTOS, surfLevel, getShells, nearestTable, startActivity } from '../services/timedActivities';
+
+/** Shells per missing ingredient bought at the kitchen. */
+const MARKET_PRICE = 2;
 
 export default function RetreatActivities({ game, setGame, selectedId, onClose }: { game: GameState; setGame: React.Dispatch<React.SetStateAction<GameState>>; selectedId: string | null; onClose: () => void }) {
   const [now, setNow] = useState(Date.now());
@@ -8,6 +12,8 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
   const item = game.placedItems.find(i => i.id === selectedId);
   const pantry = game.pantry ?? STARTER_PANTRY;
   const job = game.cookingJob;
+  const busy = isBusy(game);
+  const activityJob = game.activityJob;
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(timer);
@@ -21,64 +27,158 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
     });
     setNotice(`${recipe?.icon ?? '🍽️'} ${recipe?.name ?? '요리'} 완성! 주방에서 맛보세요.`);
   }, [now, job, setGame]);
+  useEffect(() => {
+    if (!activityJob || now < activityJob.finishAt) return;
+    const roll = Math.random();
+    const { message } = completeActivity(game, Date.now(), roll);
+    setGame(prev => completeActivity(prev, Date.now(), roll).state);
+    if (message) setNotice(message);
+  }, [now, activityJob, game, setGame]);
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(''), 4500); return () => clearTimeout(t); }, [notice]);
 
   useEffect(() => {
-    if (!game.placedItems.some(i => i.itemId === 'vegetable_patch' && i.itemState?.plantedAt && !i.itemState.grown && now - i.itemState.plantedAt >= GROW_TIME)) return;
-    setGame(prev => ({ ...prev, placedItems: prev.placedItems.map(i => i.itemId === 'vegetable_patch' && i.itemState?.plantedAt && Date.now() - i.itemState.plantedAt >= GROW_TIME ? { ...i, itemState: { ...i.itemState, grown: true } } : i) }));
+    const ripe = (i: { itemId: string; itemState?: any }, t: number) => (i.itemId === 'vegetable_patch' || i.itemId === 'fruit_tree') && i.itemState?.plantedAt && t - i.itemState.plantedAt >= (i.itemId === 'fruit_tree' ? FRUIT_GROW_TIME : GROW_TIME);
+    if (!game.placedItems.some(i => ripe(i, now) && !i.itemState.grown)) return;
+    setGame(prev => ({ ...prev, placedItems: prev.placedItems.map(i => ripe(i, Date.now()) ? { ...i, itemState: { ...i.itemState, grown: true } } : i) }));
   }, [now, game.placedItems, setGame]);
 
   const plant = (crop: string) => setGame(prev => ({ ...prev, placedItems: prev.placedItems.map(i => i.id === selectedId ? { ...i, itemState: { ...i.itemState, crop, grown: false, plantedAt: Date.now() } } : i) }));
   const harvest = () => setGame(prev => {
     const plot = prev.placedItems.find(i => i.id === selectedId);
-    if (!plot?.itemState?.plantedAt || Date.now() - plot.itemState.plantedAt < GROW_TIME) return prev;
+    const fruit = plot?.itemId === 'fruit_tree';
+    if (!plot?.itemState?.plantedAt || Date.now() - plot.itemState.plantedAt < (fruit ? FRUIT_GROW_TIME : GROW_TIME)) return prev;
     const crop = plot.itemState.crop;
-    return { ...prev, pantry: { ...(prev.pantry ?? STARTER_PANTRY), [crop]: ((prev.pantry ?? STARTER_PANTRY)[crop] ?? 0) + 2 }, placedItems: prev.placedItems.map(i => i.id === selectedId ? { ...i, itemState: { ...i.itemState, plantedAt: null } } : i) };
+    return { ...prev, pantry: { ...(prev.pantry ?? STARTER_PANTRY), [crop]: ((prev.pantry ?? STARTER_PANTRY)[crop] ?? 0) + (fruit ? 3 : 2) }, placedItems: prev.placedItems.map(i => i.id === selectedId ? { ...i, itemState: { ...i.itemState, plantedAt: null } } : i) };
   });
   const cook = (recipe: typeof RECIPES[number]) => {
     if (!item) return;
     const station = item;
     setGame(prev => {
       const stock = { ...(prev.pantry ?? STARTER_PANTRY) };
-      if (prev.cookingJob || Object.entries(recipe.needs).some(([key, n]) => (stock[key] ?? 0) < n)) return prev;
+      if (prev.cookingJob || prev.activityJob || Object.entries(recipe.needs).some(([key, n]) => (stock[key] ?? 0) < n)) return prev;
       Object.entries(recipe.needs).forEach(([key, n]) => { stock[key] -= n; });
       const a = station.rotation[1];
       const startedAt = Date.now();
-      return { ...prev, pantry: stock, cameraMode: 'ISLAND', cookingJob: { recipeId: recipe.id, stationId: station.id, startedAt, finishAt: startedAt + recipe.seconds * 1000 }, avatar: { ...prev.avatar, pose: 'COOK', position: [station.position[0] + Math.sin(a) * 0.78, 0, station.position[2] + Math.cos(a) * 0.78], rotation: [0, a + Math.PI, 0] } };
+      return { ...prev, pantry: stock, cameraMode: 'ISLAND', cookingJob: { recipeId: recipe.id, stationId: station.id, startedAt, finishAt: startedAt + recipe.seconds * 1000 }, avatar: { ...prev.avatar, pose: 'COOK', position: [station.position[0] + Math.sin(a) * 0.78 + Math.cos(a) * 0.45, 0, station.position[2] + Math.cos(a) * 0.78 - Math.sin(a) * 0.45], rotation: [0, a + Math.PI, 0] } };
     });
     onClose();
   };
-  const rest = () => {
-    if (!item || job) return;
-    setGame(prev => ({ ...prev, cameraMode: 'ISLAND', avatar: { ...prev.avatar, pose: 'SIT', position: [item.position[0], item.itemId === 'nordic_sauna' ? 0.22 : -0.1, item.position[2]] } }));
-    setNotice(item.itemId === 'nordic_sauna' ? '🧖 따뜻한 나무 향 속에서 잠시 쉬어요. 땅을 누르면 나올 수 있어요.' : '♨️ 따뜻한 물에 몸을 맡겨요. 땅을 누르면 나올 수 있어요.');
-    onClose();
-  };
+  // Tables host meals but have no menu of their own.
+  const station = item && item.itemId !== 'outdoor_kitchen' ? activityForStation(item.itemId) : undefined;
+  const tableNearby = item ? !!nearestTable(game, item.position) : false;
+  const rest = currentRest(game, now);
+  const knowledge = knowledgeLevel(getStats(game).knowledge);
   const button = 'w-full rounded-xl bg-teal-800 text-white px-4 py-3 text-sm font-bold disabled:opacity-40';
   return <>
     {notice && <div role="status" className="absolute top-24 left-1/2 -translate-x-1/2 z-40 w-[min(90vw,380px)] bg-teal-900 text-white p-4 rounded-2xl text-sm shadow-xl">{notice}</div>}
     {item && <div className="absolute inset-0 z-30 bg-slate-900/25 flex items-center justify-center p-4" onClick={onClose}>
       <section role="dialog" aria-modal="true" aria-label={item.name} className="bg-[#fffaf0] rounded-3xl p-6 w-full max-w-sm max-h-[80vh] overflow-y-auto shadow-xl" onClick={e => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-4"><h2 className="text-lg font-black text-teal-900">{item.icon} {item.name}</h2><button aria-label="닫기" onClick={onClose}>✕</button></div>
-        {['bicycle','yoga_mat'].includes(item.itemId) && <div className="space-y-4"><p className="text-sm text-slate-600 leading-6">{item.itemId === 'bicycle' ? '해변을 따라 느긋하게 달려보세요. 땅을 누르거나 WASD·방향키로 이동하고, 아래 버튼으로 내릴 수 있어요.' : '매트 위에서 천천히 호흡하며 팔을 뻗고 몸을 풀어요. 요가 마치기 버튼이나 땅을 눌러 일어날 수 있어요.'}</p><button disabled={!!job} className={button} onClick={() => {
+        {item.itemId === 'bicycle' && <div className="space-y-4"><p className="text-sm text-slate-600 leading-6">{item.itemId === 'bicycle' ? '해변을 따라 느긋하게 달려보세요. 땅을 누르거나 WASD·방향키로 이동하고, 아래 버튼으로 내릴 수 있어요.' : '매트 위에서 천천히 호흡하며 팔을 뻗고 몸을 풀어요. 요가 마치기 버튼이나 땅을 눌러 일어날 수 있어요.'}</p><button disabled={busy} className={button} onClick={() => {
           const riding = item.itemId === 'bicycle';
           setGame(prev => ({ ...prev, activeBikeId: riding ? item.id : null, cameraMode:'ISLAND', restingTentId:null, avatar: { ...prev.avatar, pose: riding ? 'RIDE' : 'YOGA', position:[...item.position],rotation:[...item.rotation] } })); onClose();
         }}>{item.itemId === 'bicycle' ? '🚲 자전거 타기' : '🧘 요가 시작하기'}</button></div>}
-        {item.itemId === 'vegetable_patch' && <div className="space-y-3">
-          <p className="text-sm text-slate-600">씨앗은 무료예요. 물을 주고 45초 후 두 개씩 수확해요.</p>
-          {!item.itemState?.plantedAt ? <><button className={button} onClick={() => plant('tomato')}>🍅 토마토 심고 물 주기</button><button className={button} onClick={() => plant('asparagus')}>🌿 아스파라거스 심고 물 주기</button></> : <><p role="status" className="text-sm text-teal-800">{INGREDIENT_NAMES[item.itemState.crop]} · {now - item.itemState.plantedAt >= GROW_TIME ? '수확할 수 있어요!' : `${Math.ceil((GROW_TIME - (now - item.itemState.plantedAt)) / 1000)}초 후 수확`}</p><button disabled={now - item.itemState.plantedAt < GROW_TIME} className={button} onClick={harvest}>🧺 두 개 수확하기</button></>}
-          <p className="text-xs text-slate-500">내 수확물: 🍅 {pantry.tomato ?? 0} · 🌿 {pantry.asparagus ?? 0}</p>
-        </div>}
+        {(item.itemId === 'vegetable_patch' || item.itemId === 'fruit_tree') && (() => {
+          const fruit = item.itemId === 'fruit_tree';
+          const growTime = fruit ? FRUIT_GROW_TIME : GROW_TIME;
+          const options = fruit ? FRUIT_TREES : PATCH_CROPS;
+          const planted = item.itemState?.plantedAt;
+          const left = planted ? growTime - (now - planted) : 0;
+          return <div className="space-y-3">
+            <p className="text-sm text-slate-600">{fruit ? `묘목은 무료예요. ${growTime / 1000}초 뒤 열매가 익으면 세 개씩 따요.` : `씨앗은 무료예요. 물을 주고 ${growTime / 1000}초 후 두 개씩 수확해요.`}</p>
+            {!planted ? <div className="grid grid-cols-2 gap-2">{options.map(o => <button key={o.id} className="rounded-xl bg-teal-800 text-white px-3 py-3 text-sm font-bold" onClick={() => plant(o.id)}>{INGREDIENT_ICONS[o.id]} {INGREDIENT_NAMES[o.id]} {fruit ? '심기' : '심고 물 주기'}</button>)}</div>
+              : <><p role="status" className="text-sm text-teal-800">{INGREDIENT_ICONS[item.itemState.crop]} {INGREDIENT_NAMES[item.itemState.crop]} · {left <= 0 ? '수확할 수 있어요!' : `${Math.ceil(left / 1000)}초 후 수확`}</p><button disabled={left > 0} className={button} onClick={harvest}>🧺 {fruit ? '세' : '두'} 개 수확하기</button></>}
+            <p className="text-xs text-slate-500">내 수확물: {options.map(o => `${INGREDIENT_ICONS[o.id]} ${pantry[o.id] ?? 0}`).join(' · ')}</p>
+          </div>;
+        })()}
         {item.itemId === 'outdoor_kitchen' && <div className="space-y-3">
-          <p className="text-xs text-slate-500">처음에는 재료가 조금 준비돼 있어요. 채소는 텃밭에서, 기본 재료는 무료로 채울 수 있어요.</p>
-          {RECIPES.map(recipe => <button key={recipe.id} disabled={!!job || Object.entries(recipe.needs).some(([key,n]) => (pantry[key] ?? 0) < n)} onClick={() => cook(recipe)} className="w-full text-left bg-white border border-amber-100 p-3 rounded-xl disabled:opacity-40">
-            <span className="block text-sm font-bold">{recipe.icon} {recipe.name} · {recipe.seconds}초</span>
-            <span className="text-xs text-slate-500">{Object.entries(recipe.needs).map(([key,n]) => `${INGREDIENT_NAMES[key]} ${pantry[key] ?? 0}/${n}`).join(' · ')}</span>
-          </button>)}
-          <button className="text-xs text-teal-700 underline" onClick={() => setGame(prev => ({ ...prev, pantry: { ...(prev.pantry ?? STARTER_PANTRY), pasta: 3, egg: 4, rice: 4, beans: 3 } }))}>기본 재료 무료로 채우기</button>
-          <div className="border-t pt-3"><p className="font-bold text-sm mb-2">완성한 음식</p>{RECIPES.map(r => <button key={r.id} disabled={!(game.meals?.[r.id])} onClick={() => { setGame(prev => ({ ...prev, storyEvents: { ...prev.storyEvents, ...(r.id === 'drip' ? { coffee: true } : { dinner: true }) }, meals: { ...prev.meals, [r.id]: Math.max(0, (prev.meals?.[r.id] ?? 0) - 1) } })); setNotice(`${r.icon} 천천히 맛있게 즐겼어요.`); }} className="block text-sm py-1 disabled:opacity-30">{r.icon} {r.name} × {game.meals?.[r.id] ?? 0} · 먹기</button>)}</div>
+          <p className="text-xs text-slate-500">처음에는 재료가 조금 준비돼 있어요. 채소는 텃밭에서, 기본 재료는 노마드 워크로 번 조개조각으로 채워요.</p>
+          {RECIPES.map(recipe => {
+            const missing = Object.entries(recipe.needs).filter(([key, n]) => (pantry[key] ?? 0) < n);
+            return <div key={recipe.id} className={`bg-white border p-3 rounded-xl ${missing.length ? 'border-slate-100' : 'border-amber-200'}`}>
+              <button disabled={busy || missing.length > 0} onClick={() => cook(recipe)} className="w-full text-left disabled:opacity-50">
+                <span className="block text-sm font-bold">{recipe.icon} {recipe.name} · {recipe.seconds}초</span>
+                <span className="text-xs text-slate-500">{Object.entries(recipe.needs).map(([key, n]) => `${INGREDIENT_ICONS[key] ?? ''}${INGREDIENT_NAMES[key]} ${pantry[key] ?? 0}/${n}`).join(' · ')}</span>
+              </button>
+              {/* Show exactly what is missing, with a quick way to buy it */}
+              {missing.length > 0 && <div className="flex flex-wrap gap-1.5 mt-2">{missing.map(([key, n]) => {
+                const need = n - (pantry[key] ?? 0);
+                const price = need * MARKET_PRICE;
+                return <button key={key} disabled={getShells(game) < price} onClick={() => setGame(prev => getShells(prev) < price ? prev : ({ ...prev, shells: getShells(prev) - price, pantry: { ...(prev.pantry ?? STARTER_PANTRY), [key]: ((prev.pantry ?? STARTER_PANTRY)[key] ?? 0) + need } }))} className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-1 text-[11px] font-bold text-amber-800 disabled:opacity-40">
+                  {INGREDIENT_ICONS[key]} {INGREDIENT_NAMES[key]} {need}개 부족 · 🐚 {price}로 사기
+                </button>;
+              })}</div>}
+            </div>;
+          })}
+          <button className="text-xs text-teal-700 underline disabled:opacity-40 disabled:no-underline" disabled={getShells(game) < SHELL_PANTRY_PRICE} onClick={() => setGame(prev => getShells(prev) < SHELL_PANTRY_PRICE ? prev : ({ ...prev, shells: getShells(prev) - SHELL_PANTRY_PRICE, pantry: { ...(prev.pantry ?? STARTER_PANTRY), pasta: 3, egg: 4, rice: 4, beans: 3, tea_green: 2, tea_chamomile: 2, tea_earl: 2, meat: 2, mushroom: 2, noodles: 2, ricecake: 2, olive: 2, octopus: 2 } }))}>🐚 {SHELL_PANTRY_PRICE}개로 기본 재료 채우기 (보유 🐚 {getShells(game)})</button>
+          <div className="border-t pt-3"><p className="font-bold text-sm mb-1">완성한 음식</p><p className="text-xs text-slate-500 mb-2">{tableNearby ? '먹기를 누르면 음식을 들고 가까운 테이블에 앉아 먹어요.' : '테이블이 없으면 주방 앞에 앉아 먹어요. 꾸미기에서 피크닉 테이블을 놓아보세요.'}</p>{RECIPES.map(r => <button key={r.id} disabled={busy || !(game.meals?.[r.id])} onClick={() => { const table = nearestTable(game, item.position) ?? item; setGame(prev => startActivity(prev, 'eat', r.id, table.id)); onClose(); }} className="block text-sm py-1 disabled:opacity-30">{r.icon} {r.name} × {game.meals?.[r.id] ?? 0} · {tableNearby ? '테이블에서 먹기' : '먹기'}</button>)}</div>
         </div>}
-        {['nordic_sauna','japanese_onsen'].includes(item.itemId) && <div className="space-y-4"><p className="text-sm leading-6 text-slate-600">{item.itemId === 'nordic_sauna' ? '따뜻한 나무 벤치와 돌난로, 은은한 수증기 속에서 휴식을 취해요.' : '둥근 자연석과 따뜻한 노천탕. 물소리를 상상하며 느긋하게 쉬어요.'}</p><button disabled={!!job} className={button} onClick={rest}>잠시 들어가 쉬기</button></div>}
+        {station && <div className="space-y-3">
+          {station.id === 'snorkel' && <p className="text-sm leading-6 text-slate-600">물안경과 오리발을 챙겨 바다로 들어가요. 코스를 고르면 캐릭터가 직접 헤엄치고, 시간이 다 되면 만난 바다 친구가 도감에 기록돼요.</p>}
+          {station.id === 'read' && <p className="text-sm leading-6 text-slate-600">책을 고르면 의자에 앉아 읽어요. 한 번 읽을 때마다 지식이 오르고, {READS_PER_BOOK}번 읽으면 완독 보너스를 받아요. · 지식 Lv.{knowledge.level}</p>}
+          {station.id === 'yoga' && <p className="text-sm leading-6 text-slate-600">매트 위에서 10초 동안 세 가지 자세를 천천히 이어가요. 끝나면 휴식 게이지가 차요. · 지금 휴식 {Math.round(rest)}/100</p>}
+          {station.id === 'work' && <p className="text-sm leading-6 text-slate-600">바다를 보며 원격으로 일하고 🐚 조개조각을 벌어요. 일하면 휴식이 줄어드니 지치면 온천·요가로 충전해요. · 휴식 {Math.round(rest)}/100 · 🐚 {getShells(game)}</p>}
+          {station.id === 'mix' && <p className="text-sm leading-6 text-slate-600">텃밭 작물과 과일나무 열매로 그라데이션 칵테일을 만들어요. 캐릭터가 쉐이커를 흔들고, 시간이 다 되면 완성돼요.</p>}
+          {station.id === 'nap' && <p className="text-sm leading-6 text-slate-600">야자수 사이 해먹에 누워 바람에 흔들리며 낮잠을 자요.</p>}
+          {station.id === 'roast' && <p className="text-sm leading-6 text-slate-600">모닥불 앞에 앉아 마시멜로를 구워요. 욕심내면 가끔 타버려요!</p>}
+          {station.id === 'sunset' && <p className="text-sm leading-6 text-slate-600">벤치에 앉아 하늘이 물드는 걸 바라봐요. 날씨 버튼에서 노을 시간으로 바꾸면 할 수 있어요.</p>}
+          {station.id === 'stars' && <p className="text-sm leading-6 text-slate-600">담요에 누워 별자리를 찾아요. 밤이나 새벽에만 별이 보여요.</p>}
+          {station.id === 'fish' && <p className="text-sm leading-6 text-slate-600">데크 끝에 앉아 찌를 바라봐요. 잡은 생선은 주방에서 레몬 생선구이로 만들 수 있어요.</p>}
+          {station.id === 'surf' && <p className="text-sm leading-6 text-slate-600">보드를 들고 바다로! 탈수록 서핑 레벨이 올라 큰 파도도 잘 타요. · 서핑 Lv.{surfLevel(game)}</p>}
+          {station.id === 'weave' && <p className="text-sm leading-6 text-slate-600">꽃을 한 송이씩 엮어 레이를 만들어요. 완성하면 바로 목에 걸어요.</p>}
+          {station.id === 'bungeo' && <div className="space-y-2">
+            <p className="text-sm leading-6 text-slate-600">틀에 반죽을 붓고 속을 넣어 뒤집어요. 3마리를 구우면 하나는 바로 먹고, 남은 건 아래에서 언제든 먹을 수 있어요.</p>
+            {BUNGEO_FLAVORS.some(f => game.snacks?.[f.id]) && <div className="flex flex-wrap gap-1.5">{BUNGEO_FLAVORS.filter(f => game.snacks?.[f.id]).map(f => <button key={f.id} disabled={busy} onClick={() => { setGame(prev => startActivity(prev, 'snack', f.id, item.id)); onClose(); }} className="rounded-full bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-bold text-amber-800 disabled:opacity-40">{f.icon} {f.name} × {game.snacks?.[f.id]} · 먹기</button>)}</div>}
+          </div>}
+          {station.id === 'volunteer' && <p className="text-sm leading-6 text-slate-600">섬과 바다를 돕는 봉사활동이에요. 마음도 따뜻해지고 🐚 조개조각도 받아요. · 지금까지 {game.skills?.volunteer ?? 0}번 함께했어요</p>}
+          {station.id === 'uke' && <p className="text-sm leading-6 text-slate-600">의자에 앉아 우쿨렐레를 쳐요. 소리가 나니 음량을 확인해 주세요. 섬에 친구가 있으면 박수를 쳐주고 우정이 올라요.</p>}
+          {station.id === 'photo' && <div className="space-y-2">
+            <p className="text-sm leading-6 text-slate-600">아치 가운데 서서 포즈를 고르면 삼각대 카메라가 찰칵! 진짜 사진이 앨범에 저장돼요. 뒤에 트리나 장식을 두면 더 예뻐요.</p>
+            {!!game.photos?.length && <div>
+              <p className="font-bold text-sm mb-2">📷 앨범 · {game.photos.length}/{MAX_PHOTOS}</p>
+              <div className="grid grid-cols-3 gap-2">{game.photos.map(ph => <figure key={ph.at} className="relative">
+                <img src={ph.src} alt={`${new Date(ph.at).toLocaleString('ko-KR')}에 찍은 사진`} className="w-full rounded-lg shadow" />
+                <div className="flex justify-between mt-1 text-[10px]">
+                  <a href={ph.src} download={`zoeycamp-${ph.at}.jpg`} className="text-teal-700 underline">저장</a>
+                  <button className="text-slate-400" onClick={() => setGame(prev => ({ ...prev, photos: (prev.photos ?? []).filter(x => x.at !== ph.at) }))}>지우기</button>
+                </div>
+              </figure>)}</div>
+              {game.photos.length >= MAX_PHOTOS && <p className="text-[11px] text-slate-500 mt-1">앨범이 가득 차면 가장 오래된 사진부터 넘어가요.</p>}
+            </div>}
+          </div>}
+          {station.id === 'meditate' && <p className="text-sm leading-6 text-slate-600">싱잉볼을 울리고 가부좌로 앉아 30초 동안 천천히 호흡해요.</p>}
+          {station.id === 'letter' && <div className="space-y-2">
+            <p className="text-sm leading-6 text-slate-600">오늘 있었던 좋은 일 한 가지를 적어 유리병에 담아 바다로 띄워요.</p>
+            <label htmlFor="letter-text" className="sr-only">편지 내용</label>
+            <textarea id="letter-text" maxLength={80} rows={2} value={game.letterDraft ?? ''} onChange={e => { const text = e.target.value; setGame(prev => ({ ...prev, letterDraft: text })); }} placeholder="예) 노을이 정말 예뻤다." className="w-full rounded-xl border border-sky-100 bg-white p-3 text-sm" />
+            {!!game.letters?.length && <details className="text-xs text-slate-500"><summary className="cursor-pointer">띄워 보낸 편지 {game.letters.length}통</summary><ul className="mt-2 space-y-1">{game.letters.slice(0, 8).map(l => <li key={l.at}>💌 {l.text}</li>)}</ul></details>}
+          </div>}
+          {station.id === 'soak' && <p className="text-sm leading-6 text-slate-600">{item.itemId === 'nordic_sauna' ? '따뜻한 나무 벤치와 돌난로, 은은한 수증기 속에서 쉬어요.' : item.itemId === 'blue_lagoon' ? '검은 용암석에 둘러싸인 우윳빛 하늘색 온천. 실리카 머드 팩도 해봐요.' : item.itemId === 'onsen_hinoki' ? '은은한 편백 향이 나는 네모난 나무 욕조. 대나무 관에서 졸졸 물이 흘러요.' : item.itemId === 'onsen_rock_pool' ? '커다란 바위 사이 노천탕. 돌 폭포 소리와 석등 불빛이 함께해요.' : item.itemId === 'onsen_milky' ? '피부가 매끈해지는 우윳빛 유황 온천이에요.' : item.itemId === 'onsen_yuzu' ? '동동 뜬 유자 향에 기분까지 상큼해지는 나무통 목욕.' : item.itemId === 'onsen_foot' ? '벤치에 앉아 발만 담그는 족욕. 가볍게 쉬기 좋아요.' : '둥근 자연석과 따뜻한 노천탕. 물소리를 들으며 느긋하게 쉬어요.'} 한 번 쉴 때마다 휴식 게이지가 차올라요. · 지금 휴식 {Math.round(rest)}/100</p>}
+          {station.id === 'work' && (() => {
+            const job = NOMAD_JOBS.find(j => j.id === game.nomadJob);
+            if (!job) return <div className="space-y-2">
+              <p className="text-sm font-bold text-teal-900">먼저 나의 직무를 골라요</p>
+              <div className="grid grid-cols-2 gap-2">{NOMAD_JOBS.map(j => <button key={j.id} onClick={() => setGame(prev => ({ ...prev, nomadJob: j.id }))} className="text-left rounded-xl bg-white border border-sky-100 p-3 hover:border-teal-400"><span className="block text-lg">{j.icon}</span><span className="block text-xs font-bold text-teal-900">{j.name}</span><span className="block text-[10px] text-slate-500 leading-4 mt-0.5">{j.vibe}</span></button>)}</div>
+            </div>;
+            return <div className="flex items-center justify-between rounded-xl bg-teal-50 px-3 py-2"><span className="text-sm font-bold text-teal-900">{job.icon} {job.name}</span><button className="text-xs text-teal-700 underline" onClick={() => setGame(prev => ({ ...prev, nomadJob: undefined }))}>직무 바꾸기</button></div>;
+          })()}
+          {station.courses.filter(course => (!course.onlyAt || course.onlyAt.includes(item.itemId)) && (station.id !== 'work' || course.tag === game.nomadJob)).map(course => {
+            const reads = game.bookProgress?.[course.id] ?? 0;
+            return <button key={course.id} disabled={busy || (!!course.onlyTimes && !course.onlyTimes.includes(game.time)) || (course.restCost ?? 0) > rest || Object.entries(course.needs ?? {}).some(([k, n]) => (pantry[k] ?? 0) < n)} onClick={() => { setGame(prev => startActivity(prev, station.id, course.id, item.id)); onClose(); }} className="w-full text-left bg-white border border-sky-100 p-3 rounded-xl disabled:opacity-40">
+              <span className="block text-sm font-bold text-teal-900">{course.icon} {course.tag && station.id !== 'work' && <span className="text-[10px] font-bold text-sky-700 bg-sky-50 rounded px-1 mr-1">{course.tag}</span>}{course.name} · {course.seconds}초</span>
+              {course.gradient && <span className="block h-2.5 rounded-full my-1.5" style={{ background: `linear-gradient(90deg, ${course.gradient.join(', ')})` }} aria-hidden="true" />}
+              <span className="text-xs text-slate-500">{course.description}{(course.restCost ?? 0) > rest ? ' · 너무 지쳤어요. 먼저 쉬어요' : ''}{course.onlyTimes && !course.onlyTimes.includes(game.time) ? ' · 지금은 할 수 없는 시간이에요' : ''}</span>
+              {course.needs && <span className="block text-xs text-slate-500 mt-1">{Object.entries(course.needs).map(([k, n]) => `${INGREDIENT_ICONS[k]} ${INGREDIENT_NAMES[k]} ${pantry[k] ?? 0}/${n}`).join(' · ')}</span>}
+              {station.id === 'read' && <span className="flex items-center gap-1 mt-2" aria-label={`${reads}/${READS_PER_BOOK} 읽음`}>{Array.from({ length: READS_PER_BOOK }, (_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < reads ? 'bg-amber-400' : 'bg-slate-200'}`} />)}<span className="text-[10px] text-slate-500 ml-1">{reads >= READS_PER_BOOK ? '완독 ✓' : `${reads}/${READS_PER_BOOK}`}</span></span>}
+            </button>;
+          })}
+          {busy && <p className="text-xs text-amber-700">지금 하고 있는 일을 마치거나 취소한 뒤 시작할 수 있어요.</p>}
+          {station.id === 'mix' && <div className="border-t pt-3"><p className="font-bold text-sm mb-2">완성한 칵테일</p>{station.courses.map(c => <button key={c.id} disabled={busy || !(game.drinks?.[c.id])} onClick={() => { setGame(prev => startActivity(prev, 'sip', c.id, item.id)); onClose(); }} className="flex items-center gap-2 text-sm py-1 disabled:opacity-30"><span className="inline-block w-3 h-5 rounded-sm" style={{ background: `linear-gradient(180deg, ${(c.gradient ?? []).join(', ')})` }} />{c.name} × {game.drinks?.[c.id] ?? 0} · 바에 앉아 마시기</button>)}</div>}
+          {station.collection && <div className="border-t pt-3">
+            <p className="font-bold text-sm mb-2">{station.collectionName} · {station.collection.filter(c => game.seaFinds?.[c.id]).length}/{station.collection.length}</p>
+            <ul className="grid grid-cols-4 gap-2">{station.collection.map(c => { const n = game.seaFinds?.[c.id] ?? 0; return <li key={c.id} title={n ? `${c.name} · ${c.note}` : '아직 만나지 못했어요'} className={`rounded-xl p-2 text-center ${n ? 'bg-sky-50' : 'bg-slate-100'}`}><span className="block text-xl" style={n ? undefined : { filter: 'grayscale(1)', opacity: 0.35 }}>{n ? c.icon : '❔'}</span><span className="block text-[10px] leading-3 mt-1 text-slate-600">{n ? `${c.name} ×${n}` : '???'}</span></li>; })}</ul>
+          </div>}
+        </div>}
       </section>
     </div>}
   </>;

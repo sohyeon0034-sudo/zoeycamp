@@ -53,7 +53,7 @@ export const IslandDock = ({ boat, onClick }: { boat: boolean; onClick: () => vo
 };
 
 export const BALI_ITEM_IDS = ['bali_parasol', 'bali_daybed', 'bamboo_screen', 'flower_bowl', 'stone_lantern', 'festoon_lights', 'bamboo_torch'];
-export const ISLAND_LIGHT_IDS = [...COASTAL_LIGHT_IDS, 'stone_lantern', 'festoon_lights', 'bamboo_torch'];
+export const ISLAND_LIGHT_IDS = [...COASTAL_LIGHT_IDS, 'stone_lantern', 'festoon_lights', 'bamboo_torch', 'fairy_jar', 'tea_lights', 'glow_mushrooms', 'solar_stake', 'paper_lantern_mini', 'shell_lamp'];
 
 export const WarmLantern = ({ lit = true, illuminate = true }: { lit?: boolean; illuminate?: boolean }) => <group>
   <mesh><sphereGeometry args={[0.16, 12, 10]} /><meshStandardMaterial color={lit ? '#ffe3a3' : '#c9bfa4'} emissive="#ffbd62" emissiveIntensity={lit ? 1.8 : 0} roughness={0.7} /></mesh>

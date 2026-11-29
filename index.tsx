@@ -1,6 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import PoseLab from './components/PoseLab';
+import PropLab from './components/PropLab';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -10,6 +12,6 @@ if (!rootElement) {
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
-    <App />
+    {window.location.hash === '#poselab' ? <PoseLab /> : window.location.hash === '#proplab' ? <PropLab /> : <App />}
   </React.StrictMode>
 );

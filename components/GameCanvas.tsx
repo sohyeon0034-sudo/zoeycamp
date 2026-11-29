@@ -3,9 +3,23 @@ import CoastalItem, { COASTAL_ITEM_IDS } from './CoastalItems';
 import LivingTent from './LivingTent';
 import SpaOutfit from './character/SpaOutfit';
 import CookingBubble from './CookingBubble';
-import { RetreatModel } from './RetreatModels';
+import ActivityBubble from './ActivityBubble';
+import KaikouraScenery from './KaikouraScenery';
+import PalmTree from './PalmTree';
+import { OnsenVariant, ONSEN_VARIANT_IDS } from './OnsenVariants';
+import { HealingDecorItem, HEALING_DECOR_IDS, SmallLight, SMALL_LIGHT_IDS } from './HealingDecor';
+import { TropicalPlant, TROPICAL_PLANT_IDS } from './TropicalPlants';
+import { ChristmasItem, CHRISTMAS_ITEM_IDS } from './ChristmasItems';
+import { UpgradedProp, UPGRADED_PROP_IDS } from './PropUpgrades';
+import { BirdModel, DOG_KINDS, DogModel, KoalaModel, QuokkaModel, TurtleModel } from './PetModels';
+import { BoraBoraScenery, IcelandScenery, ScenicItem, SCENIC_ITEM_IDS } from './ScenicIslands';
+import { BORA_THEME, ICELAND_THEME, KAIKOURA_THEME } from '../services/friendIslands';
+import { COCKTAILS, currentRest, getStats, isBusy, MAX_PHOTOS, QUICK_ACTIONS, UKE_SONGS, VOLUNTEER_TASKS } from '../services/timedActivities';
+import { CUP_RECIPES, TEA_COLORS } from '../services/retreatActivities';
+import { FishBread, FoodModel, GradientGlass, RetreatModel, UkuleleModel } from './RetreatModels';
 import { ACTIVITY_ITEMS } from '../services/retreatActivities';
-import { SoftBoxGeometry, ShellNecklace } from './character/CharacterFit';
+import { SoftBoxGeometry, ShellNecklace, Hem, legModeFor, FancyBoot } from './character/CharacterFit';
+import OutfitDetails from './character/OutfitDetails';
 import { RainShelter, FlowerLei, IslandDock, BaliItem, BALI_ITEM_IDS, ISLAND_LIGHT_IDS } from './IslandExtras';
 import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -321,8 +335,8 @@ const createWaterTextures = (theme: WaterTheme) => {
         return canvas;
     };
     const palette = theme === WaterTheme.EMERALD
-        ? { base: '#3abfae', wave: 'rgba(235,255,250,0.1)' }
-        : { base: '#3a98cc', wave: 'rgba(255,255,255,0.1)' };
+        ? { base: '#4fe0c8', wave: 'rgba(240,255,252,0.16)' }
+        : { base: '#3cc2d2', wave: 'rgba(255,255,255,0.14)' };
 
     const mapCanvas = makeCanvas();
     const mapCtx = mapCanvas.getContext('2d')!;
@@ -501,6 +515,7 @@ const WaterPlane = ({ textures, color, roughness, metalness, bumpScale, displace
                 displacementScale={displacementScale}
                 displacementBias={-displacementScale * 0.5}
                 transparent
+                depthWrite={false}
                 opacity={opacity}
                 roughness={roughness}
                 metalness={metalness}
@@ -655,41 +670,7 @@ const Snow = ({ count = 260 }) => {
 
 // --- Trees ---
 const Tree = ({ type }: { type: number }) => {
-    if (type === 4) {
-        const leafAngles = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2];
-        const trunkBands = [0.45, 0.9, 1.35, 1.8];
-        return (
-            <group>
-                <group>
-                    <mesh position={[0, 1.1, 0]} castShadow>
-                        <cylinderGeometry args={[0.26, 0.36, 2.2, 12]} />
-                        <meshStandardMaterial color="#d49a55" roughness={0.9} />
-                    </mesh>
-                    {trunkBands.map((y, i) => (
-                        <mesh key={`band-${i}`} position={[0, y, 0]} castShadow>
-                            <cylinderGeometry args={[0.38, 0.38, 0.06, 12]} />
-                            <meshStandardMaterial color="#c28646" roughness={0.95} />
-                        </mesh>
-                    ))}
-                </group>
-
-                <group position={[0, 2.35, 0]}>
-                    <mesh position={[0, -0.05, 0]}>
-                        <sphereGeometry args={[0.2, 16, 12]} />
-                        <meshStandardMaterial color="#6e8f63" />
-                    </mesh>
-                    {leafAngles.map((a, i) => (
-                        <group key={`leaf-${i}`} rotation={[0, a, 0]}>
-                            <mesh position={[0, 0.08, 1.1]} rotation={[0.32, 0, 0]} scale={[2.0, 0.32, 5.8]}>
-                                <capsuleGeometry args={[0.16, 1.3, 6, 10]} />
-                                <meshStandardMaterial color="#7aa870" roughness={0.75} />
-                            </mesh>
-                        </group>
-                    ))}
-                </group>
-            </group>
-        );
-    }
+    if (type === 4) return <PalmTree height={3.1} lean={0.32} />;
 
     if (type === 5) {
         const lemonPositions = [
@@ -882,7 +863,6 @@ const Campfire = () => {
         </group>
     );
 };
-const CookingPot = () => ( <group> <mesh position={[0, 0.25, 0]}><cylinderGeometry args={[0.25, 0.2, 0.4]} /><meshStandardMaterial color="#37474f" /></mesh> <mesh position={[0, 0.45, 0]}><cylinderGeometry args={[0.26, 0.26, 0.05]} /><meshStandardMaterial color="#455a64" /></mesh> <mesh position={[0, 0.4, 0]} rotation={[-Math.PI/2, 0, 0]}><circleGeometry args={[0.22]} /><meshStandardMaterial color="#d84315" /></mesh> </group> );
 const CoffeePot = () => {
     const steamRefs = useRef<THREE.Mesh[]>([]);
 
@@ -1067,13 +1047,6 @@ const ChocoCookie = () => (
         </mesh>
     </group>
 );
-const Marshmallow = () => ( 
-    <group> 
-        <mesh position={[0, 0.2, 0]} rotation={[0,0,-0.2]}><cylinderGeometry args={[0.02, 0.02, 0.6]} /><meshStandardMaterial color="#d35400" /></mesh>
-        <mesh position={[0.05, 0.35, 0]} rotation={[0,0,-0.2]}><cylinderGeometry args={[0.08, 0.08, 0.12]} /><meshStandardMaterial color="#fff" /></mesh> 
-        <mesh position={[0.02, 0.25, 0]} rotation={[0,0,-0.2]}><cylinderGeometry args={[0.08, 0.08, 0.12]} /><meshStandardMaterial color="#fff" /></mesh> 
-    </group> 
-);
 const PineappleSkewer = () => (
     <group rotation={[0, 0, -0.25]}>
         <mesh position={[0, 0.2, 0]}>
@@ -1166,9 +1139,6 @@ const Tteokbokki = () => (
         </mesh>
     </group>
 );
-const CampingChair = () => ( <group> <mesh position={[0.25, 0.4, 0.25]} rotation={[0, 0, -0.2]}><cylinderGeometry args={[0.03, 0.03, 0.9]} /><meshStandardMaterial color="#555" /></mesh> <mesh position={[-0.25, 0.4, 0.25]} rotation={[0, 0, 0.2]}><cylinderGeometry args={[0.03, 0.03, 0.9]} /><meshStandardMaterial color="#555" /></mesh> <mesh position={[0.25, 0.4, -0.25]} rotation={[0, 0, -0.2]}><cylinderGeometry args={[0.03, 0.03, 0.9]} /><meshStandardMaterial color="#555" /></mesh> <mesh position={[-0.25, 0.4, -0.25]} rotation={[0, 0, 0.2]}><cylinderGeometry args={[0.03, 0.03, 0.9]} /><meshStandardMaterial color="#555" /></mesh> <mesh position={[0, 0.4, 0]} rotation={[-0.1, 0, 0]}><boxGeometry args={[0.6, 0.05, 0.6]} /><meshToonMaterial color="#e17055" /></mesh> <mesh position={[0, 0.8, -0.25]} rotation={[-0.2, 0, 0]}><boxGeometry args={[0.6, 0.5, 0.05]} /><meshToonMaterial color="#e17055" /></mesh> <mesh position={[0.32, 0.6, 0]} rotation={[0, 0, 0]}><boxGeometry args={[0.08, 0.05, 0.6]} /><meshStandardMaterial color="#d63031" /></mesh> <mesh position={[-0.32, 0.6, 0]} rotation={[0, 0, 0]}><boxGeometry args={[0.08, 0.05, 0.6]} /><meshStandardMaterial color="#d63031" /></mesh> </group> );
-const CampingTable = () => ( <group> <mesh position={[0, 0.5, 0]}><boxGeometry args={[1.2, 0.08, 0.8]} /><meshStandardMaterial color="#d35400" /></mesh> <mesh position={[0.5, 0.25, 0.3]} rotation={[0, 0, -0.1]}><cylinderGeometry args={[0.04, 0.03, 0.5]} /><meshStandardMaterial color="#b2bec3" /></mesh> <mesh position={[-0.5, 0.25, 0.3]} rotation={[0, 0, 0.1]}><cylinderGeometry args={[0.04, 0.03, 0.5]} /><meshStandardMaterial color="#b2bec3" /></mesh> <mesh position={[0.5, 0.25, -0.3]} rotation={[0, 0, -0.1]}><cylinderGeometry args={[0.04, 0.03, 0.5]} /><meshStandardMaterial color="#b2bec3" /></mesh> <mesh position={[-0.5, 0.25, -0.3]} rotation={[0, 0, 0.1]}><cylinderGeometry args={[0.04, 0.03, 0.5]} /><meshStandardMaterial color="#b2bec3" /></mesh> <mesh position={[0, 0.3, 0]} rotation={[0, 0, 1.57]}><cylinderGeometry args={[0.02, 0.02, 1.0]} /><meshStandardMaterial color="#636e72" /></mesh> </group> );
-const CampingLantern = () => ( <group> <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[0.15, 0.18, 0.2]} /><meshStandardMaterial color="#2d3436" /></mesh> <mesh position={[0, 0.35, 0]}><cylinderGeometry args={[0.12, 0.12, 0.3]} /><meshStandardMaterial color="#fff" transparent opacity={0.3} /></mesh> <mesh position={[0, 0.55, 0]}><coneGeometry args={[0.2, 0.15, 16]} /><meshStandardMaterial color="#2d3436" /></mesh> <mesh position={[0, 0.65, 0]} rotation={[0, 0, 1.57]}><torusGeometry args={[0.1, 0.02, 8, 16]} /><meshStandardMaterial color="#000" /></mesh> <pointLight position={[0, 0.35, 0]} intensity={3} color="#ffeaa7" distance={8} decay={2} /> <mesh position={[0, 0.35, 0]}><sphereGeometry args={[0.05]} /><meshBasicMaterial color="#ffeaa7" /></mesh> </group> );
 const WoodenStreetLamp = () => (
     <group>
         <mesh position={[0, 1.2, 0]} castShadow>
@@ -1226,8 +1196,6 @@ const Flashlight = () => (
         <pointLight position={[0, 0.06, 0.26]} intensity={1.4} distance={4} color="#fff3c4" decay={2} />
     </group>
 );
-const TeddyBear = () => (<group><mesh position={[0,0.3,0]}><sphereGeometry args={[0.25]}/><meshToonMaterial color="#8d6e63"/></mesh><mesh position={[0,0.6,0]}><sphereGeometry args={[0.2]}/><meshToonMaterial color="#8d6e63"/></mesh><mesh position={[0.18,0.7,0]}><sphereGeometry args={[0.08]}/><meshToonMaterial color="#8d6e63"/></mesh><mesh position={[-0.18,0.7,0]}><sphereGeometry args={[0.08]}/><meshToonMaterial color="#8d6e63"/></mesh><mesh position={[0.2,0.3,0.1]}><sphereGeometry args={[0.1]}/><meshToonMaterial color="#8d6e63"/></mesh><mesh position={[-0.2,0.3,0.1]}><sphereGeometry args={[0.1]}/><meshToonMaterial color="#8d6e63"/></mesh><mesh position={[0.1,0.1,0.2]}><sphereGeometry args={[0.1]}/><meshToonMaterial color="#8d6e63"/></mesh><mesh position={[-0.1,0.1,0.2]}><sphereGeometry args={[0.1]}/><meshToonMaterial color="#8d6e63"/></mesh></group>);
-const Pond = () => (<group><mesh rotation={[-Math.PI/2,0,0]} position={[0,0.01,0]}><circleGeometry args={[1.5,32]}/><meshStandardMaterial color="#4fc3f7" roughness={0.1}/></mesh><mesh position={[0.5,0.01,0.5]}><sphereGeometry args={[0.2]}/><meshStandardMaterial color="#95a5a6"/></mesh><mesh position={[-0.8,0.01,-0.2]}><sphereGeometry args={[0.15]}/><meshStandardMaterial color="#7f8c8d"/></mesh></group>);
 const Sandcastle = () => {
     const baseColor = "#f3d8a6";
     const midColor = "#f6e1b8";
@@ -1440,7 +1408,6 @@ const Mailbox = ({ isOpen = false }: { isOpen?: boolean }) => (
         </group>
     </group>
 );
-const BoxItem = () => (<group><mesh position={[0,0.25,0]}><boxGeometry args={[0.6,0.5,0.4]}/><meshStandardMaterial color="#e67e22"/></mesh><mesh position={[0,0.25,0]}><boxGeometry args={[0.62,0.1,0.42]}/><meshStandardMaterial color="#d35400"/></mesh></group>);
 const Laptop = () => {
   const baseW = 0.5;
   const baseH = 0.02;
@@ -1572,8 +1539,6 @@ const Suitcase = () => (
       </mesh>
   </group>
 );
-const FirstAid = () => (<group><mesh position={[0,0.15,0]}><boxGeometry args={[0.4,0.3,0.25]}/><meshStandardMaterial color="white"/></mesh><mesh position={[0,0.15,0.13]}><boxGeometry args={[0.1,0.05,0.01]}/><meshBasicMaterial color="red"/></mesh><mesh position={[0,0.15,0.13]}><boxGeometry args={[0.05,0.1,0.01]}/><meshBasicMaterial color="red"/></mesh></group>);
-const BookStack = () => (<group><mesh position={[0,0.05,0]}><boxGeometry args={[0.3,0.1,0.4]}/><meshStandardMaterial color="#e74c3c"/></mesh><mesh position={[0.05,0.15,0]} rotation={[0,0.2,0]}><boxGeometry args={[0.28,0.1,0.38]}/><meshStandardMaterial color="#3498db"/></mesh><mesh position={[-0.02,0.25,0]} rotation={[0,-0.1,0]}><boxGeometry args={[0.25,0.08,0.35]}/><meshStandardMaterial color="#f1c40f"/></mesh></group>);
 const Tangerine = () => (
     <group>
         <mesh position={[0, 0.05, 0]}>
@@ -1657,11 +1622,7 @@ const Radio = () => {
     );
 };
 
-const GameConsole = () => (<group><mesh position={[0,0.05,0]}><boxGeometry args={[0.6,0.1,0.3]}/><meshStandardMaterial color="#2c3e50"/></mesh><mesh position={[-0.25,0.06,0]}><boxGeometry args={[0.08,0.12,0.3]}/><meshStandardMaterial color="#e74c3c"/></mesh><mesh position={[0.25,0.06,0]}><boxGeometry args={[0.08,0.12,0.3]}/><meshStandardMaterial color="#3498db"/></mesh></group>);
-
 // --- New Items ---
-const PicnicMat = () => (<mesh position={[0,0.01,0]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[2, 1.5]} /><meshStandardMaterial color="#dfe6e9" side={THREE.DoubleSide} /><mesh position={[0,0,0.01]}><planeGeometry args={[1.8, 1.3]} /><meshStandardMaterial color="#fab1a0" /></mesh></mesh>);
-const OrangeMat = () => (<mesh position={[0,0.01,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[1, 32]} /><meshStandardMaterial color="#e17055" /></mesh>);
 const Sunbed = () => {
     const seatY = 0.22;
     const seatZ = 0.1;
@@ -1717,61 +1678,6 @@ const Sunbed = () => {
         </group>
     );
 };
-
-const Snowman = () => (
-    <group>
-        {/* Body */}
-        <mesh position={[0, 0.4, 0]}><sphereGeometry args={[0.45, 16, 16]} /><meshStandardMaterial color="white" /></mesh>
-        <mesh position={[0, 1.0, 0]}><sphereGeometry args={[0.35, 16, 16]} /><meshStandardMaterial color="white" /></mesh>
-        
-        {/* Buttons (Sky Blue) */}
-        <mesh position={[0, 0.5, 0.4]}><sphereGeometry args={[0.05]} /><meshBasicMaterial color="#74b9ff" /></mesh>
-        <mesh position={[0, 0.3, 0.43]}><sphereGeometry args={[0.05]} /><meshBasicMaterial color="#74b9ff" /></mesh>
-
-        {/* Eyes */}
-        <mesh position={[0.12, 1.1, 0.3]}><sphereGeometry args={[0.03]} /><meshBasicMaterial color="black" /></mesh>
-        <mesh position={[-0.12, 1.1, 0.3]}><sphereGeometry args={[0.03]} /><meshBasicMaterial color="black" /></mesh>
-        
-        {/* Carrot Nose */}
-        <mesh position={[0, 1.05, 0.4]} rotation={[1.5, 0, 0]}><coneGeometry args={[0.04, 0.25]} /><meshStandardMaterial color="#e67e22" /></mesh>
-        
-        {/* Red Scarf */}
-        <mesh position={[0, 0.8, 0]} rotation={[1.5, 0, 0]}><torusGeometry args={[0.3, 0.08, 8, 16]} /><meshStandardMaterial color="#e74c3c" /></mesh>
-        <mesh position={[0.2, 0.6, 0.2]} rotation={[0.2, 0, -0.2]}><capsuleGeometry args={[0.08, 0.4]} /><meshStandardMaterial color="#e74c3c" /></mesh>
-
-        {/* Arms */}
-        <mesh position={[0.4, 0.6, 0]} rotation={[0,0,-0.5]}><cylinderGeometry args={[0.02, 0.02, 0.5]} /><meshStandardMaterial color="#5d4037" /></mesh>
-        <mesh position={[-0.4, 0.6, 0]} rotation={[0,0,0.5]}><cylinderGeometry args={[0.02, 0.02, 0.5]} /><meshStandardMaterial color="#5d4037" /></mesh>
-    </group>
-);
-const SnowPile = () => (
-    <group>
-        <mesh position={[0, 0.1, 0]} scale={[1, 0.4, 1]}><sphereGeometry args={[0.8, 16, 16]} /><meshStandardMaterial color="white" /></mesh>
-        <mesh position={[0.5, 0.05, 0.2]} scale={[1, 0.5, 1]}><sphereGeometry args={[0.5, 16, 16]} /><meshStandardMaterial color="white" /></mesh>
-        <mesh position={[-0.4, 0.08, -0.3]} scale={[1, 0.4, 1]}><sphereGeometry args={[0.6, 16, 16]} /><meshStandardMaterial color="white" /></mesh>
-    </group>
-);
-const MiniTree = () => (
-    <group>
-        <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[0.1, 0.1, 0.2]} /><meshStandardMaterial color="#5d4037" /></mesh>
-        <group>
-            <mesh position={[0, 0.6, 0]}><coneGeometry args={[0.4, 1.2, 8]} /><meshStandardMaterial color="#2d6a4f" /></mesh>
-            <mesh position={[0, 0.9, 0]}><coneGeometry args={[0.3, 0.8, 8]} /><meshStandardMaterial color="#2d6a4f" /></mesh>
-            {/* Lights */}
-            {[...Array(8)].map((_, i) => (
-                <mesh key={i} position={[Math.sin(i)*0.3, 0.3 + i*0.1, Math.cos(i)*0.3]}><sphereGeometry args={[0.04]} /><meshBasicMaterial color={['red', 'gold', 'blue'][i%3]} /></mesh>
-            ))}
-            <mesh position={[0, 1.3, 0]}><sphereGeometry args={[0.08]} /><meshBasicMaterial color="gold" /></mesh>
-        </group>
-    </group>
-);
-const CoffeeCup = () => (
-    <group>
-        <mesh position={[0, 0.15, 0]}><cylinderGeometry args={[0.08, 0.06, 0.3]} /><meshStandardMaterial color="white" /></mesh>
-        <mesh position={[0, 0.31, 0]}><cylinderGeometry args={[0.085, 0.085, 0.02]} /><meshStandardMaterial color="#333" /></mesh>
-        <mesh position={[0, 0.15, 0]}><cylinderGeometry args={[0.082, 0.07, 0.1]} /><meshStandardMaterial color="#a29bfe" /></mesh>
-    </group>
-);
 
 const DuckFloat = () => (
     <group>
@@ -1971,6 +1877,7 @@ const AnimalLeg = ({ position }: { position: [number, number, number] }) => (
     </mesh>
 );
 
+// Original Maltese model (kept as the user prefers it).
 const QuadrupedAnimal = ({ color, ears, tail }: { color: string, ears: 'POINTY' | 'FLOPPY' | 'ROUND', tail: 'LONG' | 'SHORT' | 'CURLY' }) => {
     return (
         <group>
@@ -2015,159 +1922,66 @@ const QuadrupedAnimal = ({ color, ears, tail }: { color: string, ears: 'POINTY' 
 
 const Maltese = () => <QuadrupedAnimal color="white" ears="FLOPPY" tail="CURLY" />;
 
-const TurtleModel = () => (
-    <group>
-        <mesh position={[0, 0.15, 0]} scale={[1, 0.6, 1.2]}><sphereGeometry args={[0.3]} /><meshStandardMaterial color="#27ae60" /></mesh>
-        <mesh position={[0, 0.1, 0]}><boxGeometry args={[0.5, 0.1, 0.7]} /><meshStandardMaterial color="#e67e22" /></mesh>
-        <mesh position={[0, 0.15, 0.4]}><sphereGeometry args={[0.12]} /><meshToonMaterial color="#2ecc71" /></mesh>
-        <mesh position={[0.06, 0.18, 0.5]}><sphereGeometry args={[0.015]} /><meshBasicMaterial color="black" /></mesh>
-        <mesh position={[-0.06, 0.18, 0.5]}><sphereGeometry args={[0.015]} /><meshBasicMaterial color="black" /></mesh>
-        <mesh position={[0.25, 0.05, 0.25]}><sphereGeometry args={[0.08]} /><meshToonMaterial color="#2ecc71" /></mesh>
-        <mesh position={[-0.25, 0.05, 0.25]}><sphereGeometry args={[0.08]} /><meshToonMaterial color="#2ecc71" /></mesh>
-        <mesh position={[0.25, 0.05, -0.25]}><sphereGeometry args={[0.08]} /><meshToonMaterial color="#2ecc71" /></mesh>
-        <mesh position={[-0.25, 0.05, -0.25]}><sphereGeometry args={[0.08]} /><meshToonMaterial color="#2ecc71" /></mesh>
-    </group>
-);
-
-const BirdModel = () => (
-    <group position={[0, 0.3, 0]}>
-         <mesh><sphereGeometry args={[0.2]} /><meshToonMaterial color="white" /></mesh>
-         <mesh position={[0, 0.1, 0.15]}><sphereGeometry args={[0.12]} /><meshToonMaterial color="white" /></mesh>
-         <mesh position={[0, 0.1, 0.25]} rotation={[0.2,0,0]}><coneGeometry args={[0.04, 0.1]} /><meshStandardMaterial color="#f1c40f" /></mesh>
-         <mesh position={[0.06, 0.15, 0.22]}><sphereGeometry args={[0.015]} /><meshBasicMaterial color="black" /></mesh>
-         <mesh position={[-0.06, 0.15, 0.22]}><sphereGeometry args={[0.015]} /><meshBasicMaterial color="black" /></mesh>
-         <mesh position={[0.18, 0, 0]} rotation={[0,0,-0.5]} scale={[0.2, 0.05, 0.1]}><sphereGeometry args={[1, 16, 12]} /><meshToonMaterial color="white" /></mesh>
-         <mesh position={[-0.18, 0, 0]} rotation={[0,0,0.5]} scale={[0.2, 0.05, 0.1]}><sphereGeometry args={[1, 16, 12]} /><meshToonMaterial color="white" /></mesh>
-         <mesh position={[0.05, -0.2, 0]}><cylinderGeometry args={[0.01, 0.01, 0.15]} /><meshBasicMaterial color="#e67e22" /></mesh>
-         <mesh position={[-0.05, -0.2, 0]}><cylinderGeometry args={[0.01, 0.01, 0.15]} /><meshBasicMaterial color="#e67e22" /></mesh>
-    </group>
-);
-
-const KoalaModel = ({ color = "#95a5a6" }) => (
-     <group>
-        <mesh position={[0, 0.3, 0]}><capsuleGeometry args={[0.2, 0.4]} /><meshToonMaterial color={color} /></mesh>
-        <group position={[0, 0.55, 0.05]}>
-             <mesh><sphereGeometry args={[0.22]} /><meshToonMaterial color={color} /></mesh>
-             <mesh position={[0.2, 0.15, 0]}><sphereGeometry args={[0.1]} /><meshToonMaterial color={color} /></mesh>
-             <mesh position={[-0.2, 0.15, 0]}><sphereGeometry args={[0.1]} /><meshToonMaterial color={color} /></mesh>
-             <mesh position={[0, 0, 0.2]} scale={[1, 1.5, 0.8]}><sphereGeometry args={[0.05]} /><meshBasicMaterial color="#2d3436" /></mesh>
-             <mesh position={[0.08, 0.05, 0.18]}><sphereGeometry args={[0.02]} /><meshBasicMaterial color="black" /></mesh>
-             <mesh position={[-0.08, 0.05, 0.18]}><sphereGeometry args={[0.02]} /><meshBasicMaterial color="black" /></mesh>
+/** Cat: long horizontal body, slim legs, white chest/muzzle, tabby stripes, S-curved tail that sways. */
+const CatModel = ({ base = "#f2a54a", spot = "#d9822b", spots = false }: { base?: string; spot?: string; spots?: boolean }) => {
+    const tail = useRef<THREE.Group[]>([]);
+    const ears = useRef<THREE.Group[]>([]);
+    const body = useRef<THREE.Group>(null);
+    const eyes = useRef<THREE.Group[]>([]);
+    const phase = useMemo(() => Math.random() * 10, []);
+    useFrame(({ clock }) => {
+        const t = clock.elapsedTime + phase;
+        tail.current.forEach((g, i) => { if (g) g.rotation.z = Math.sin(t * 1.6 - i * 0.6) * 0.18; });
+        if (body.current) body.current.scale.y = 1 + Math.sin(t * 2) * 0.015;
+        const twitch = Math.sin(t * 0.7) > 0.96 ? 0.35 : 0;
+        ears.current.forEach((e, i) => { if (e) e.rotation.z = (i ? -1 : 1) * (0.18 + (i === 0 ? twitch : 0)); });
+        const blink = (t % 4.2) < 0.12 ? 0.15 : 1;
+        eyes.current.forEach(e => { if (e) e.scale.y = blink; });
+    });
+    const white = '#fff8ef';
+    const stripe = spots ? spot : '#cf7a2a';
+    const seg = (i: number): React.ReactNode => i >= 4 ? null : <group ref={el => { if (el) tail.current[i] = el; }} rotation={[i === 0 ? 0 : -0.35 + i * 0.25, 0, 0]}>
+        <mesh position={[0, -0.06, 0]}><capsuleGeometry args={[0.028 - i * 0.002, 0.09, 6, 8]} /><meshToonMaterial color={i === 3 && !spots ? stripe : base} /></mesh>
+        <group position={[0, -0.12, 0]}>{seg(i + 1)}</group>
+    </group>;
+    return <group>
+        <group ref={body}>
+            {/* Body: a horizontal capsule (axis along z) */}
+            <mesh position={[0, 0.27, -0.02]} rotation={[Math.PI / 2, 0, 0]}><capsuleGeometry args={[0.13, 0.32, 8, 16]} /><meshToonMaterial color={base} /></mesh>
+            {/* Chest and belly */}
+            <mesh position={[0, 0.25, 0.16]} scale={[0.85, 0.95, 0.7]}><sphereGeometry args={[0.13, 14, 12]} /><meshToonMaterial color={white} /></mesh>
+            <mesh position={[0, 0.17, 0]} scale={[0.75, 0.4, 1.6]}><sphereGeometry args={[0.12, 12, 10]} /><meshToonMaterial color={white} /></mesh>
+            {/* Tabby stripes (or patches) across the back */}
+            {!spots && [-0.16, -0.06, 0.04, 0.13].map(z => <mesh key={z} position={[0, 0.375, z]} scale={[1, 0.25, 0.22]}><sphereGeometry args={[0.105, 12, 8]} /><meshToonMaterial color={stripe} /></mesh>)}
+            {spots && [[0.08, 0.33, 0.02, 0.06], [-0.07, 0.3, -0.12, 0.05], [0.02, 0.38, -0.2, 0.045]].map(([x, y, z, r], i) => <mesh key={i} position={[x, y, z]} scale={[1, 0.6, 1]}><sphereGeometry args={[r, 10, 8]} /><meshToonMaterial color={spot} /></mesh>)}
         </group>
-        <mesh position={[0.15, 0.35, 0.1]} rotation={[0,0,-0.5]}><capsuleGeometry args={[0.05, 0.25]} /><meshToonMaterial color={color} /></mesh>
-        <mesh position={[-0.15, 0.35, 0.1]} rotation={[0,0,0.5]}><capsuleGeometry args={[0.05, 0.25]} /><meshToonMaterial color={color} /></mesh>
-        <mesh position={[0.1, 0.1, 0.1]}><capsuleGeometry args={[0.06, 0.25]} /><meshToonMaterial color={color} /></mesh>
-        <mesh position={[-0.1, 0.1, 0.1]}><capsuleGeometry args={[0.06, 0.25]} /><meshToonMaterial color={color} /></mesh>
-     </group>
-);
-
-const QuokkaModel = () => (
-    <group>
-        {/* Body */}
-        <mesh position={[0, 0.28, 0]}><capsuleGeometry args={[0.22, 0.32]} /><meshToonMaterial color="#b97a4f" /></mesh>
-        <mesh position={[0, 0.22, 0.05]} scale={[0.9, 0.7, 0.9]}><sphereGeometry args={[0.16]} /><meshToonMaterial color="#d9a46f" /></mesh>
-
         {/* Head */}
-        <group position={[0, 0.55, 0.08]}>
-            <mesh><sphereGeometry args={[0.22]} /><meshToonMaterial color="#b97a4f" /></mesh>
-            {/* Ears */}
-            <mesh position={[0.14, 0.16, -0.02]}><sphereGeometry args={[0.06]} /><meshToonMaterial color="#b97a4f" /></mesh>
-            <mesh position={[-0.14, 0.16, -0.02]}><sphereGeometry args={[0.06]} /><meshToonMaterial color="#b97a4f" /></mesh>
-            {/* Muzzle */}
-            <mesh position={[0, -0.02, 0.18]} scale={[1, 0.7, 1.1]}>
-                <sphereGeometry args={[0.11]} />
-                <meshToonMaterial color="#e4b47b" />
-            </mesh>
-            <mesh position={[0, 0.02, 0.26]}><sphereGeometry args={[0.03]} /><meshBasicMaterial color="#2d3436" /></mesh>
-            {/* Eyes */}
-            <mesh position={[0.08, 0.05, 0.17]}><sphereGeometry args={[0.02]} /><meshBasicMaterial color="#111" /></mesh>
-            <mesh position={[-0.08, 0.05, 0.17]}><sphereGeometry args={[0.02]} /><meshBasicMaterial color="#111" /></mesh>
-            {/* Smile */}
-            <mesh position={[0, -0.03, 0.2]} rotation={[0, 0, 0]}>
-                <torusGeometry args={[0.04, 0.006, 8, 16, Math.PI]} />
-                <meshBasicMaterial color="#5d4037" />
-            </mesh>
+        <group position={[0, 0.46, 0.27]}>
+            <mesh scale={[1.1, 0.95, 1]}><sphereGeometry args={[0.135, 18, 14]} /><meshToonMaterial color={base} /></mesh>
+            {!spots && <mesh position={[0, 0.1, 0.02]} scale={[0.5, 0.2, 0.9]}><sphereGeometry args={[0.1, 10, 8]} /><meshToonMaterial color={stripe} /></mesh>}
+            <mesh position={[0, -0.04, 0.1]} scale={[1.15, 0.75, 0.7]}><sphereGeometry args={[0.065, 12, 10]} /><meshToonMaterial color={white} /></mesh>
+            <mesh position={[0, -0.005, 0.145]} rotation={[0.3, 0, 0]} scale={[1.2, 0.8, 0.8]}><sphereGeometry args={[0.016, 8, 6]} /><meshBasicMaterial color="#f08a9a" /></mesh>
+            {[-1, 1].map((side, i) => <group key={side} ref={el => { if (el) eyes.current[i] = el; }} position={[side * 0.055, 0.025, 0.118]} rotation={[0, side * 0.35, side * -0.15]}>
+                <mesh scale={[1.25, 0.8, 0.5]}><sphereGeometry args={[0.024, 10, 8]} /><meshBasicMaterial color="#2a2a22" /></mesh>
+                <mesh position={[side * 0.006, 0.008, 0.009]}><sphereGeometry args={[0.007, 6, 4]} /><meshBasicMaterial color="#ffffff" /></mesh>
+            </group>)}
+            {[-1, 1].map((side, i) => <group key={side} ref={el => { if (el) ears.current[i] = el; }} position={[side * 0.075, 0.105, -0.01]}>
+                <mesh rotation={[-0.15, 0, 0]}><coneGeometry args={[0.05, 0.1, 4]} /><meshToonMaterial color={base} /></mesh>
+                <mesh position={[0, -0.005, 0.016]} rotation={[-0.15, 0, 0]}><coneGeometry args={[0.03, 0.07, 4]} /><meshBasicMaterial color="#f6b8c2" /></mesh>
+            </group>)}
+            {[-1, 1].flatMap(side => [0.012, -0.008].map((y, i) => <mesh key={`${side}${i}`} position={[side * 0.1, -0.03 + y, 0.11]} rotation={[0, side * -0.2, Math.PI / 2 + side * (i ? -0.08 : 0.08)]}>
+                <cylinderGeometry args={[0.0025, 0.0025, 0.13, 4]} /><meshBasicMaterial color="#f5efe6" />
+            </mesh>))}
         </group>
-
-        {/* Legs */}
-        <mesh position={[0.12, 0.08, 0.12]}><capsuleGeometry args={[0.06, 0.18]} /><meshToonMaterial color="#a8683f" /></mesh>
-        <mesh position={[-0.12, 0.08, 0.12]}><capsuleGeometry args={[0.06, 0.18]} /><meshToonMaterial color="#a8683f" /></mesh>
-        <mesh position={[0.12, 0.08, -0.08]}><capsuleGeometry args={[0.06, 0.18]} /><meshToonMaterial color="#a8683f" /></mesh>
-        <mesh position={[-0.12, 0.08, -0.08]}><capsuleGeometry args={[0.06, 0.18]} /><meshToonMaterial color="#a8683f" /></mesh>
-
-        {/* Tail */}
-        <mesh position={[0, 0.2, -0.22]} rotation={[0.6, 0, 0]}>
-            <capsuleGeometry args={[0.04, 0.16]} />
-            <meshToonMaterial color="#a8683f" />
-        </mesh>
-    </group>
-);
-
-const CatModel = ({ base = "#f1c40f", spot = "#d35400", spots = false }: { base?: string; spot?: string; spots?: boolean }) => (
-    <group>
-        {/* Body */}
-        <mesh position={[0, 0.22, 0]}><capsuleGeometry args={[0.18, 0.38]} /><meshToonMaterial color={base} /></mesh>
-        <mesh position={[0, 0.18, 0]} scale={[1.1, 0.6, 1.2]}><sphereGeometry args={[0.18]} /><meshToonMaterial color={base} /></mesh>
-
-        {/* Head */}
-        <group position={[0, 0.5, 0.22]}>
-            <mesh><sphereGeometry args={[0.2]} /><meshToonMaterial color={base} /></mesh>
-            {/* Ears */}
-            <mesh position={[0.12, 0.16, -0.02]} rotation={[0, 0, 0.2]}><coneGeometry args={[0.06, 0.16]} /><meshToonMaterial color={base} /></mesh>
-            <mesh position={[-0.12, 0.16, -0.02]} rotation={[0, 0, -0.2]}><coneGeometry args={[0.06, 0.16]} /><meshToonMaterial color={base} /></mesh>
-            {/* Eyes */}
-            <mesh position={[0.07, 0.05, 0.16]}><sphereGeometry args={[0.02]} /><meshBasicMaterial color="#111" /></mesh>
-            <mesh position={[-0.07, 0.05, 0.16]}><sphereGeometry args={[0.02]} /><meshBasicMaterial color="#111" /></mesh>
-            {/* Nose */}
-            <mesh position={[0, 0.02, 0.2]}><sphereGeometry args={[0.02]} /><meshBasicMaterial color="#333" /></mesh>
-            {/* Whiskers - horizontal, slightly inward */}
-            {[0.03, 0, -0.03].map((y, i) => (
-                <mesh key={`wh-r-${i}`} position={[0.12, y, 0.18]} rotation={[0, -0.25, Math.PI / 2]}>
-                    <cylinderGeometry args={[0.003, 0.003, 0.16]} />
-                    <meshBasicMaterial color="#333" />
-                </mesh>
-            ))}
-            {[0.03, 0, -0.03].map((y, i) => (
-                <mesh key={`wh-l-${i}`} position={[-0.12, y, 0.18]} rotation={[0, 0.25, Math.PI / 2]}>
-                    <cylinderGeometry args={[0.003, 0.003, 0.16]} />
-                    <meshBasicMaterial color="#333" />
-                </mesh>
-            ))}
-        </group>
-
-        {/* Legs - quadruped stance */}
-        <mesh position={[0.12, 0.08, 0.18]} rotation={[0.1, 0, 0]}>
-            <capsuleGeometry args={[0.045, 0.2]} />
-            <meshToonMaterial color={base} />
-        </mesh>
-        <mesh position={[-0.12, 0.08, 0.18]} rotation={[0.1, 0, 0]}>
-            <capsuleGeometry args={[0.045, 0.2]} />
-            <meshToonMaterial color={base} />
-        </mesh>
-        <mesh position={[0.12, 0.08, -0.14]} rotation={[-0.1, 0, 0]}>
-            <capsuleGeometry args={[0.045, 0.2]} />
-            <meshToonMaterial color={base} />
-        </mesh>
-        <mesh position={[-0.12, 0.08, -0.14]} rotation={[-0.1, 0, 0]}>
-            <capsuleGeometry args={[0.045, 0.2]} />
-            <meshToonMaterial color={base} />
-        </mesh>
-
-        {/* Tail */}
-        <mesh position={[0, 0.28, -0.32]} rotation={[0.9, 0, 0]}>
-            <capsuleGeometry args={[0.035, 0.4]} />
-            <meshToonMaterial color={base} />
-        </mesh>
-
-        {spots && (
-            <group>
-                <mesh position={[0.12, 0.25, 0.05]}><sphereGeometry args={[0.05]} /><meshToonMaterial color={spot} /></mesh>
-                <mesh position={[-0.1, 0.18, -0.08]}><sphereGeometry args={[0.04]} /><meshToonMaterial color={spot} /></mesh>
-                <mesh position={[0.02, 0.32, -0.12]}><sphereGeometry args={[0.035]} /><meshToonMaterial color={spot} /></mesh>
-            </group>
-        )}
-    </group>
-);
+        {/* Slim legs with white paws */}
+        {[[0.07, 0.15], [-0.07, 0.15], [0.075, -0.17], [-0.075, -0.17]].map(([x, z], i) => <group key={i} position={[x, 0, z]}>
+            <mesh position={[0, 0.11, 0]}><capsuleGeometry args={[0.038, 0.14, 6, 10]} /><meshToonMaterial color={base} /></mesh>
+            <mesh position={[0, 0.025, 0.012]} scale={[1, 0.6, 1.25]}><sphereGeometry args={[0.042, 10, 8]} /><meshToonMaterial color={white} /></mesh>
+        </group>)}
+        {/* Tail: chained segments curving up into an S, swaying */}
+        <group position={[0, 0.31, -0.27]} rotation={[2.3, 0, 0]}>{seg(0)}</group>
+    </group>;
+};
 
 
 // --- Camera Controller ---
@@ -2198,13 +2012,570 @@ const CameraController = ({ playerRef, controlsRef, isEditMode }: { playerRef: R
 };
 
 // --- Avatar Component ---
-const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarget, obstacles = [], getGroundY, cookingRecipe }: { cookingRecipe?: string; avatar: AvatarState, playerRef: React.RefObject<THREE.Group>, isPartner?: boolean, moveTarget?: [number, number, number] | null, setMoveTarget?: (target: [number, number, number] | null) => void, obstacles?: Array<{ position: [number, number, number]; radius: number }>, getGroundY?: (x: number, z: number) => number }) => {
+/** An otter floating on its back near the shore, bobbing and paddling its paws. */
+const SeaOtter = ({ angle }: { angle: number }) => {
+    const root = useRef<THREE.Group>(null);
+    const paws = useRef<THREE.Mesh[]>([]);
+    useFrame(({ clock }) => {
+        if (!root.current) return;
+        const t = clock.elapsedTime;
+        const a = angle + Math.sin(t * 0.05) * 0.12;
+        const r = ISLAND_RADIUS + 2.6;
+        root.current.position.set(Math.cos(a) * r, -0.5 + Math.sin(t * 1.3) * 0.04, Math.sin(a) * r);
+        root.current.rotation.set(0, -a + Math.sin(t * 0.3) * 0.4, Math.sin(t * 1.3) * 0.08);
+        paws.current.forEach((p, i) => { p.position.y = 0.12 + Math.abs(Math.sin(t * 3 + i)) * 0.04; });
+    });
+    return <group ref={root}>
+        <mesh scale={[0.18, 0.12, 0.38]}><sphereGeometry args={[1, 14, 10]} /><meshStandardMaterial color="#7a5638" /></mesh>
+        <mesh position={[0, 0.06, 0.05]} scale={[0.13, 0.06, 0.22]}><sphereGeometry args={[1, 12, 8]} /><meshStandardMaterial color="#c9a581" /></mesh>
+        <mesh position={[0, 0.06, 0.42]}><sphereGeometry args={[0.13, 14, 10]} /><meshStandardMaterial color="#8a6646" /></mesh>
+        <mesh position={[0, 0.12, 0.48]} scale={[1, 0.7, 0.8]}><sphereGeometry args={[0.07, 10, 8]} /><meshStandardMaterial color="#e3cdb0" /></mesh>
+        {[-0.05, 0.05].map(x => <mesh key={x} position={[x, 0.17, 0.44]}><sphereGeometry args={[0.016, 6, 4]} /><meshBasicMaterial color="#1b1410" /></mesh>)}
+        <mesh position={[0, 0.16, 0.53]}><sphereGeometry args={[0.018, 6, 4]} /><meshBasicMaterial color="#2b1d15" /></mesh>
+        {[-0.08, 0.08].map((x, i) => <mesh key={x} ref={el => { if (el) paws.current[i] = el; }} position={[x, 0.12, 0.24]}><sphereGeometry args={[0.04, 8, 6]} /><meshStandardMaterial color="#6a4a30" /></mesh>)}
+        <mesh position={[0, 0.15, 0.2]} rotation={[-0.4, 0, 0]} scale={[1, 0.4, 1]}><sphereGeometry args={[0.06, 10, 6]} /><meshStandardMaterial color="#f2c9c0" /></mesh>
+        <mesh position={[0, 0, -0.45]} scale={[0.06, 0.04, 0.2]}><sphereGeometry args={[1, 8, 6]} /><meshStandardMaterial color="#6a4a30" /></mesh>
+    </group>;
+};
+
+/** Two dolphins leaping in long arcs far offshore. */
+const Dolphins = () => {
+    const pods = useRef<THREE.Group[]>([]);
+    useFrame(({ clock }) => {
+        const t = clock.elapsedTime;
+        pods.current.forEach((d, i) => {
+            const cycle = 6 + i * 1.5;
+            const local = (t + i * 0.6) % cycle;
+            const leap = local < 1.6 ? local / 1.6 : -1;
+            d.visible = leap >= 0;
+            if (leap < 0) return;
+            const base = 2.2 + Math.floor((t + i * 0.6) / cycle) * 0.5 + i * 0.25;
+            const a = base + leap * 0.08;
+            const r = 38 + i * 1.5;
+            d.position.set(Math.cos(a) * r, -0.6 + Math.sin(leap * Math.PI) * 2.2, Math.sin(a) * r);
+            d.rotation.set(0, -a, 0);
+            d.rotateZ((0.5 - leap) * 2.2);
+        });
+    });
+    return <group>{[0, 1].map(i => <group key={i} ref={el => { if (el) pods.current[i] = el; }} scale={1.6}>
+        <mesh rotation={[0, 0, Math.PI / 2]} scale={[0.22, 0.75, 0.22]}><sphereGeometry args={[1, 16, 10]} /><meshStandardMaterial color="#6f8fa6" /></mesh>
+        <mesh position={[0, -0.08, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.17, 0.6, 0.18]}><sphereGeometry args={[1, 12, 8]} /><meshStandardMaterial color="#dfe8ee" /></mesh>
+        <mesh position={[0.78, -0.02, 0]} rotation={[0, 0, -Math.PI / 2]}><coneGeometry args={[0.07, 0.22, 8]} /><meshStandardMaterial color="#6f8fa6" /></mesh>
+        <mesh position={[0.05, 0.27, 0]} rotation={[0, 0, -0.5]}><coneGeometry args={[0.09, 0.3, 4]} /><meshStandardMaterial color="#5f7f96" /></mesh>
+        <mesh position={[-0.78, 0, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.12, 0.35, 0.04]}><sphereGeometry args={[1, 8, 6]} /><meshStandardMaterial color="#5f7f96" /></mesh>
+    </group>)}</group>;
+};
+
+const SHELL_RESPAWN_MS = 90_000;
+const BEACH_SHELL_SLOTS = Array.from({ length: 7 }, (_, i) => {
+    const a = i * 0.9 + 0.3;
+    const r = ISLAND_RADIUS - 1.6 - (i % 3) * 0.5;
+    return { id: `s${i}`, kind: i % 3, position: [Math.cos(a) * r, 0.03, Math.sin(a) * r] as [number, number, number], rot: i * 1.3 };
+});
+
+/** Conches, scallops and spiral shells on the sand; tap one to pick up a 🐚 shell piece. */
+const BeachShells = ({ taken, disabled, onCollect }: { taken?: Record<string, number>; disabled: boolean; onCollect: (slot: string) => void }) => {
+    const [now, setNow] = useState(Date.now());
+    useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 5000); return () => window.clearInterval(timer); }, []);
+    return <group>{BEACH_SHELL_SLOTS.filter(s => !taken?.[s.id] || now - taken[s.id] > SHELL_RESPAWN_MS).map(s => <group key={s.id} position={getGroundedPosition(s.position)} rotation={[0, s.rot, 0]}
+        onClick={e => { if (disabled) return; e.stopPropagation(); onCollect(s.id); }}
+        onPointerOver={() => { if (!disabled) document.body.style.cursor = 'pointer'; }} onPointerOut={() => { document.body.style.cursor = ''; }}>
+        {/* Generous invisible hit area so small shells are easy to tap. */}
+        <mesh visible={false}><sphereGeometry args={[0.45, 8, 6]} /></mesh>
+        {s.kind === 0 && <group rotation={[0, 0, Math.PI / 2.4]}>
+            <mesh><coneGeometry args={[0.1, 0.3, 10]} /><meshStandardMaterial color="#f6c9a8" /></mesh>
+            <mesh position={[0, -0.14, 0]}><sphereGeometry args={[0.1, 10, 8]} /><meshStandardMaterial color="#f9e0cc" /></mesh>
+        </group>}
+        {s.kind === 1 && <mesh rotation={[-Math.PI / 2 + 0.2, 0, 0]} scale={[1, 1, 0.35]}><sphereGeometry args={[0.13, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#ffb7b0" side={THREE.DoubleSide} /></mesh>}
+        {s.kind === 2 && <group>
+            <mesh position={[0, 0.06, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.08, 0.04, 8, 16]} /><meshStandardMaterial color="#e9d6f0" /></mesh>
+            <mesh position={[0, 0.06, 0]}><sphereGeometry args={[0.05, 8, 6]} /><meshStandardMaterial color="#f4e8f7" /></mesh>
+        </group>}
+    </group>)}</group>;
+};
+
+type FishSpecies = 'clown' | 'tang' | 'yellow';
+/** Small stylised reef fish built from primitives. Faces +x. */
+const ReefFish = ({ species }: { species: FishSpecies }) => {
+    if (species === 'clown') return <group>
+        <mesh scale={[0.2, 0.11, 0.07]}><sphereGeometry args={[1, 12, 8]} /><meshStandardMaterial color="#ff7a1a" /></mesh>
+        {[0.1, -0.02, -0.13].map(x => <mesh key={x} position={[x, 0, 0]} scale={[0.025, 0.105, 0.072]}><sphereGeometry args={[1, 8, 6]} /><meshStandardMaterial color="#ffffff" /></mesh>)}
+        <mesh position={[-0.21, 0, 0]} rotation={[0, 0, Math.PI / 2]}><coneGeometry args={[0.08, 0.1, 4]} /><meshStandardMaterial color="#ff7a1a" /></mesh>
+        <mesh position={[0.15, 0.03, 0.05]}><sphereGeometry args={[0.014, 6, 4]} /><meshBasicMaterial color="#111" /></mesh>
+    </group>;
+    if (species === 'tang') return <group>
+        <mesh scale={[0.22, 0.14, 0.06]}><sphereGeometry args={[1, 12, 8]} /><meshStandardMaterial color="#2f6fe0" /></mesh>
+        <mesh position={[0.02, 0.03, 0]} scale={[0.15, 0.05, 0.062]}><sphereGeometry args={[1, 10, 6]} /><meshStandardMaterial color="#14295e" /></mesh>
+        <mesh position={[-0.24, 0, 0]} rotation={[0, 0, Math.PI / 2]}><coneGeometry args={[0.09, 0.1, 4]} /><meshStandardMaterial color="#ffd23f" /></mesh>
+        <mesh position={[0.17, 0.03, 0.045]}><sphereGeometry args={[0.014, 6, 4]} /><meshBasicMaterial color="#111" /></mesh>
+    </group>;
+    return <group>
+        <mesh scale={[0.14, 0.12, 0.05]}><sphereGeometry args={[1, 12, 8]} /><meshStandardMaterial color="#ffe14d" /></mesh>
+        <mesh position={[-0.16, 0, 0]} rotation={[0, 0, Math.PI / 2]}><coneGeometry args={[0.07, 0.08, 4]} /><meshStandardMaterial color="#ffe14d" /></mesh>
+        <mesh position={[0.1, 0.03, 0.04]}><sphereGeometry args={[0.012, 6, 4]} /><meshBasicMaterial color="#111" /></mesh>
+    </group>;
+};
+
+/** Schools of reef fish circling the island just under the clear lagoon surface. */
+const TropicalFishSchools = () => {
+    const schools = useMemo(() => [
+        { species: 'clown' as FishSpecies, radius: 24.2, speed: 0.06, phase: 0.2, depth: -0.85, count: 4 },
+        { species: 'tang' as FishSpecies, radius: 25.6, speed: -0.05, phase: 2.1, depth: -0.95, count: 5 },
+        { species: 'yellow' as FishSpecies, radius: 27, speed: 0.04, phase: 4, depth: -0.9, count: 6 },
+        { species: 'clown' as FishSpecies, radius: 26.2, speed: -0.07, phase: 5.2, depth: -0.8, count: 3 },
+    ], []);
+    const fish = useRef<THREE.Group[][]>([]);
+    useFrame(({ clock }) => {
+        const t = clock.elapsedTime;
+        schools.forEach((sc, si) => {
+            (fish.current[si] ?? []).forEach((g, i) => {
+                if (!g) return;
+                const a = t * sc.speed + sc.phase - Math.sign(sc.speed) * i * 0.035;
+                const r = sc.radius + Math.sin(t * 0.5 + i * 1.7) * 0.5 + (i % 2 ? 0.35 : -0.25);
+                g.position.set(Math.cos(a) * r, sc.depth + Math.sin(t * 1.1 + i) * 0.06 + (i % 3) * 0.05, Math.sin(a) * r);
+                // Point the +x nose along the travel tangent and wiggle the tail.
+                g.rotation.set(0, -a + (sc.speed > 0 ? -Math.PI / 2 : Math.PI / 2), 0);
+                g.rotateY(Math.sin(t * 9 + i) * 0.15);
+            });
+        });
+    });
+    return <group>{schools.map((sc, si) => Array.from({ length: sc.count }, (_, i) => <group key={`${si}-${i}`} scale={1.2} ref={el => { if (!fish.current[si]) fish.current[si] = []; if (el) fish.current[si][i] = el; }}>
+        <ReefFish species={sc.species} />
+    </group>))}</group>;
+};
+
+/** Sandy lagoon floor so the clearer water shows a shallow, emerald shelf around the island. */
+const Seabed = () => (
+    <group>
+        <mesh position={[0, -1.15, 0]} receiveShadow>
+            <cylinderGeometry args={[ISLAND_RADIUS * 0.86, ISLAND_RADIUS + 10, 1.1, 72, 1, true]} />
+            <meshStandardMaterial color="#f1e2b8" roughness={1} side={THREE.DoubleSide} />
+        </mesh>
+        <mesh position={[0, -1.7, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[ISLAND_RADIUS + 9.5, 80, 72]} />
+            <meshStandardMaterial color="#9fd9c7" roughness={1} />
+        </mesh>
+    </group>
+);
+
+/** A sea turtle gliding just under the surface. Orbits the island, or follows `followRef` when given. */
+const SeaTurtle = ({ orbit, followRef, scale = 1 }: { orbit: { radius: number; speed: number; phase: number }; followRef?: React.RefObject<THREE.Group>; scale?: number }) => {
+    const root = useRef<THREE.Group>(null);
+    const flippers = useRef<THREE.Mesh[]>([]);
+    useFrame(({ clock }) => {
+        if (!root.current) return;
+        const t = clock.elapsedTime;
+        const a = t * orbit.speed + orbit.phase;
+        const cx = followRef?.current?.position.x ?? 0;
+        const cz = followRef?.current?.position.z ?? 0;
+        root.current.position.set(cx + Math.cos(a) * orbit.radius, -0.82 + Math.sin(t * 0.7) * 0.06, cz + Math.sin(a) * orbit.radius);
+        // Face along the direction of travel (counter-clockwise tangent).
+        root.current.rotation.set(0, Math.atan2(-Math.sin(a), Math.cos(a)) + (orbit.speed > 0 ? 0 : Math.PI), Math.sin(t * 0.7) * 0.06);
+        const stroke = Math.sin(t * 2.2);
+        flippers.current.forEach((f, i) => {
+            const front = i < 2;
+            const side = i % 2 ? -1 : 1;
+            f.rotation.set(0, side * (front ? 0.5 + stroke * 0.45 : 0.3 - stroke * 0.25), side * stroke * 0.25);
+        });
+    });
+    const flipperDefs: Array<[number, number, number, number[]]> = [
+        [0.3, 0, 0.22, [0.32, 0.04, 0.13]], [-0.3, 0, 0.22, [0.32, 0.04, 0.13]],
+        [0.2, 0, -0.28, [0.16, 0.04, 0.1]], [-0.2, 0, -0.28, [0.16, 0.04, 0.1]],
+    ];
+    return <group ref={root} scale={scale}>
+        <mesh scale={[0.38, 0.13, 0.48]}><sphereGeometry args={[1, 18, 12]} /><meshStandardMaterial color="#5d7a3a" roughness={0.7} /></mesh>
+        {[[0, 0.1, 0.12], [0.15, 0.08, -0.05], [-0.15, 0.08, -0.05], [0, 0.1, -0.2]].map((p, i) => <mesh key={i} position={p as [number, number, number]} scale={[0.12, 0.04, 0.12]}><sphereGeometry args={[1, 6, 4]} /><meshStandardMaterial color="#8b9e4f" /></mesh>)}
+        <mesh position={[0, -0.02, 0.56]} scale={[0.12, 0.1, 0.14]}><sphereGeometry args={[1, 12, 8]} /><meshStandardMaterial color="#a3b47a" /></mesh>
+        {[-0.05, 0.05].map(x => <mesh key={x} position={[x, 0.03, 0.66]}><sphereGeometry args={[0.018, 6, 4]} /><meshBasicMaterial color="#1d241b" /></mesh>)}
+        {flipperDefs.map(([x, y, z, size], i) => <mesh key={i} ref={el => { if (el) flippers.current[i] = el; }} position={[x, y, z]}>
+            <boxGeometry args={[size[0], size[1], size[2]]} /><meshStandardMaterial color="#a3b47a" />
+        </mesh>)}
+    </group>;
+};
+
+/** Ripples, snorkel bubbles and a few leaping fish around the snorkelling avatar. */
+const SnorkelEffects = ({ playerRef, snorkel = true }: { playerRef: React.RefObject<THREE.Group>; snorkel?: boolean }) => {
+    const root = useRef<THREE.Group>(null);
+    const ripples = useRef<THREE.Mesh[]>([]);
+    const bubbles = useRef<THREE.Mesh[]>([]);
+    const fish = useRef<THREE.Group[]>([]);
+    useFrame(({ clock }) => {
+        if (!root.current || !playerRef.current) return;
+        const p = playerRef.current.position;
+        root.current.position.set(p.x, -0.48, p.z);
+        const t = clock.elapsedTime;
+        ripples.current.forEach((m, i) => {
+            const phase = (t * 0.45 + i / 3) % 1;
+            m.scale.setScalar(0.5 + phase * 1.6);
+            (m.material as THREE.MeshBasicMaterial).opacity = (1 - phase) * 0.55;
+        });
+        // Snorkel tip sits behind the head, which points along the swimming direction.
+        const yaw = playerRef.current.rotation.y;
+        const tipX = Math.sin(yaw) * 0.55, tipZ = Math.cos(yaw) * 0.55;
+        bubbles.current.forEach((m, i) => {
+            const phase = (t * 0.8 + i / 5) % 1;
+            m.position.set(tipX + Math.sin(i * 3 + t) * 0.05, 0.2 + phase * 0.5, tipZ + Math.cos(i * 2 + t) * 0.05);
+            m.scale.setScalar(0.03 + phase * 0.03);
+            (m.material as THREE.MeshBasicMaterial).opacity = (1 - phase) * 0.8;
+        });
+        fish.current.forEach((g, i) => {
+            const cycle = 3.2 + i * 0.7;
+            const phase = ((t + i * 1.3) % cycle) / cycle;
+            const leap = phase < 0.35 ? phase / 0.35 : -1;
+            const angle = i * 2.1 + Math.floor((t + i * 1.3) / cycle) * 1.7;
+            const r = 1.4 + i * 0.35;
+            g.visible = leap >= 0;
+            if (leap < 0) return;
+            g.position.set(Math.cos(angle) * r + leap * 0.6 * Math.cos(angle + 1.57), Math.sin(leap * Math.PI) * 0.45, Math.sin(angle) * r + leap * 0.6 * Math.sin(angle + 1.57));
+            g.rotation.set(0, -angle, (0.5 - leap) * 1.6);
+        });
+    });
+    const fishColors = ['#ff8f4a', '#ffd84a', '#5ec8e0'];
+    return <group ref={root}>
+        {[0, 1, 2].map(i => <mesh key={`r${i}`} ref={el => { if (el) ripples.current[i] = el; }} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.55, 0.62, 32]} /><meshBasicMaterial color="#ffffff" transparent depthWrite={false} /></mesh>)}
+        {snorkel && [0, 1, 2, 3, 4].map(i => <mesh key={`b${i}`} ref={el => { if (el) bubbles.current[i] = el; }}><sphereGeometry args={[1, 8, 6]} /><meshBasicMaterial color="#e8fbff" transparent depthWrite={false} /></mesh>)}
+        {fishColors.map((c, i) => <group key={`f${i}`} ref={el => { if (el) fish.current[i] = el; }}>
+            <mesh scale={[0.16, 0.09, 0.05]}><sphereGeometry args={[1, 10, 8]} /><meshStandardMaterial color={c} /></mesh>
+            <mesh position={[-0.18, 0, 0]} rotation={[0, 0, Math.PI / 2]}><coneGeometry args={[0.07, 0.1, 4]} /><meshStandardMaterial color={c} /></mesh>
+        </group>)}
+    </group>;
+};
+
+/** Thin scarf wrapped once around the neck, tied at the front-left with two tails hanging down. */
+const ThinScarf = ({ color }: { color: string }) => (
+    <group>
+        <mesh rotation={[Math.PI / 2, 0, 0]} scale={[1.18, 0.95, 1]}><torusGeometry args={[0.125, 0.026, 10, 28]} /><meshToonMaterial color={color} /></mesh>
+        <mesh position={[0.06, -0.01, 0.13]} scale={[1.1, 0.9, 0.8]}><sphereGeometry args={[0.03, 10, 8]} /><meshToonMaterial color={color} /></mesh>
+        <mesh position={[0.075, -0.16, 0.135]} rotation={[0.08, 0, 0.12]}><boxGeometry args={[0.05, 0.27, 0.012]} /><meshToonMaterial color={color} /></mesh>
+        <mesh position={[0.025, -0.12, 0.145]} rotation={[0.1, 0, -0.1]}><boxGeometry args={[0.045, 0.2, 0.012]} /><meshToonMaterial color={color} /></mesh>
+        {[0.06, 0.075, 0.09].map(x => <mesh key={x} position={[x + 0.02, -0.3, 0.147]}><boxGeometry args={[0.006, 0.025, 0.004]} /><meshToonMaterial color={color} /></mesh>)}
+    </group>
+);
+
+/** Marshmallow that turns from white to golden brown the longer it is held over the fire. */
+const RoastedMarshmallow = ({ position }: { position: [number, number, number] }) => {
+    const mat = useRef<THREE.MeshStandardMaterial>(null);
+    const start = useRef(performance.now());
+    const raw = useMemo(() => new THREE.Color('#fffaf0'), []);
+    const done = useMemo(() => new THREE.Color('#c98a3d'), []);
+    useFrame(() => {
+        const k = Math.min(1, (performance.now() - start.current) / 9000);
+        mat.current?.color.copy(raw).lerp(done, k);
+    });
+    return <mesh position={position}><cylinderGeometry args={[0.035, 0.035, 0.06, 12]} /><meshStandardMaterial ref={mat} color="#fffaf0" roughness={0.6} /></mesh>;
+};
+
+/** "z z Z" drifting up from a sleeping head. */
+const SleepyZs = () => {
+    const zs = useRef<THREE.Group[]>([]);
+    useFrame(({ clock }) => {
+        zs.current.forEach((g, i) => {
+            if (!g) return;
+            const phase = (clock.elapsedTime * 0.35 + i / 3) % 1;
+            g.position.set(0.18 + phase * 0.15, 0.3 + phase * 0.45, 0);
+            g.scale.setScalar(0.6 + phase * 0.6);
+            g.visible = phase < 0.9;
+        });
+    });
+    return <group>{[0, 1, 2].map(i => <group key={i} ref={el => { if (el) zs.current[i] = el; }}><Billboard><Text fontSize={0.12} color="#7aa7d8" outlineWidth={0.01} outlineColor="#ffffff" fontWeight={800}>z</Text></Billboard></group>)}</group>;
+};
+
+/**
+ * Takes a real photo at the photo zone: just before the job ends, renders the scene once from the
+ * booth's tripod camera, crops it to a 4:5 polaroid with a caption, and hands back a small JPEG.
+ * Rendering and reading the canvas happen in the same frame, so the player's view never flickers.
+ */
+const PhotoCapture = ({ job, booth, onCapture, onFlash }: { job: { startedAt: number; finishAt: number }; booth: GameItem; onCapture: (src: string) => void; onFlash: () => void }) => {
+    const { gl, scene, size } = useThree();
+    const done = useRef<number | null>(null);
+    const cam = useMemo(() => new THREE.PerspectiveCamera(38, 1, 0.1, 200), []);
+    useFrame(() => {
+        if (done.current === job.startedAt || Date.now() < job.finishAt - 450) return;
+        done.current = job.startedAt;
+        const a = booth.rotation[1];
+        const fx = Math.sin(a), fz = Math.cos(a);
+        const ground = getIslandSurfaceY(booth.position[0], booth.position[2]);
+        cam.aspect = size.width / size.height;
+        cam.position.set(booth.position[0] + fx * 3, ground + 1.15, booth.position[2] + fz * 3);
+        cam.lookAt(booth.position[0] + fx * 0.35, ground + 0.95, booth.position[2] + fz * 0.35);
+        cam.updateProjectionMatrix();
+        gl.render(scene, cam);
+        try {
+            const src = gl.domElement;
+            const W = 360, H = 450, pad = 18, bottom = 70;
+            const out = document.createElement('canvas');
+            out.width = W; out.height = H;
+            const ctx = out.getContext('2d')!;
+            ctx.fillStyle = '#fffdf6'; ctx.fillRect(0, 0, W, H);
+            // Centre-crop the render into the polaroid window.
+            const winW = W - pad * 2, winH = H - pad - bottom;
+            const scale = Math.max(winW / src.width, winH / src.height);
+            const sw = winW / scale, sh = winH / scale;
+            ctx.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, pad, pad, winW, winH);
+            ctx.fillStyle = '#c0392b'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(booth.itemId === 'photo_zone' ? 'Merry Christmas' : "Zoey's camp", W / 2, H - 38);
+            ctx.fillStyle = '#7f8c8d'; ctx.font = '13px sans-serif';
+            ctx.fillText(`Zoey's camp · ${new Date().toLocaleDateString('ko-KR')}`, W / 2, H - 16);
+            onCapture(out.toDataURL('image/jpeg', 0.82));
+        } catch (error) { console.error('Photo capture failed', error); }
+        onFlash();
+    });
+    return null;
+};
+
+/** Water falling over the player from the shower head. */
+const ShowerDrops = ({ playerRef }: { playerRef: React.RefObject<THREE.Group> }) => {
+    const root = useRef<THREE.Group>(null);
+    const drops = useRef<THREE.Mesh[]>([]);
+    const seeds = useMemo(() => Array.from({ length: 26 }, (_, i) => ({ x: Math.cos(i * 2.4) * 0.22 * ((i % 5) / 5 + 0.2), z: Math.sin(i * 2.4) * 0.22 * ((i % 5) / 5 + 0.2), s: 1.6 + (i % 3) * 0.3, o: i / 26 })), []);
+    useFrame(({ clock }) => {
+        if (!root.current || !playerRef.current) return;
+        root.current.position.copy(playerRef.current.position);
+        drops.current.forEach((m, i) => { if (!m) return; const d = seeds[i]; const p = (clock.elapsedTime * d.s + d.o) % 1; m.position.set(d.x, 2.1 - p * 2.1, d.z); });
+    });
+    return <group ref={root}>{seeds.map((_, i) => <mesh key={i} ref={el => { if (el) drops.current[i] = el; }}><cylinderGeometry args={[0.006, 0.006, 0.09, 4]} /><meshBasicMaterial color="#bfe9ff" transparent opacity={0.8} /></mesh>)}</group>;
+};
+
+/** Three hatchlings crawling from the player's feet toward the sea, over and over. */
+const BabyTurtles = ({ playerRef }: { playerRef: React.RefObject<THREE.Group> }) => {
+    const babies = useRef<THREE.Group[]>([]);
+    useFrame(({ clock }) => {
+        const p = playerRef.current;
+        if (!p) return;
+        const len = Math.hypot(p.position.x, p.position.z) || 1;
+        const ox = p.position.x / len, oz = p.position.z / len;
+        babies.current.forEach((g, i) => {
+            if (!g) return;
+            const t = ((clock.elapsedTime * 0.18) + i / 3) % 1;
+            const side = (i - 1) * 0.35;
+            g.position.set(p.position.x + ox * (0.4 + t * 3) - oz * side, getIslandSurfaceY(p.position.x, p.position.z) + 0.03 - Math.max(0, t - 0.8) * 2, p.position.z + oz * (0.4 + t * 3) + ox * side);
+            g.rotation.y = Math.atan2(ox, oz);
+            g.children.forEach((c, k) => { if (k > 1) c.rotation.y = Math.sin(clock.elapsedTime * 10 + k) * 0.5; });
+            g.visible = t < 0.95;
+        });
+    });
+    return <group>{[0, 1, 2].map(i => <group key={i} ref={el => { if (el) babies.current[i] = el; }} scale={0.35}>
+        <mesh position={[0, 0.08, 0]} scale={[1, 0.5, 1.2]}><sphereGeometry args={[0.18, 12, 8]} /><meshStandardMaterial color="#5f7a3e" /></mesh>
+        <mesh position={[0, 0.07, 0.25]}><sphereGeometry args={[0.07, 10, 8]} /><meshStandardMaterial color="#8a9a5a" /></mesh>
+        {[[0.16, 0.12], [-0.16, 0.12], [0.13, -0.15], [-0.13, -0.15]].map(([x, z], k) => <mesh key={k} position={[x, 0.04, z]} scale={[1.6, 0.3, 0.7]}><sphereGeometry args={[0.05, 6, 4]} /><meshStandardMaterial color="#8a9a5a" /></mesh>)}
+    </group>)}</group>;
+};
+
+/** ♪ ♫ notes drifting up from the player while music plays. */
+const MusicNotes = ({ playerRef }: { playerRef: React.RefObject<THREE.Group> }) => {
+    const root = useRef<THREE.Group>(null);
+    const notes = useRef<THREE.Group[]>([]);
+    useFrame(({ clock }) => {
+        if (!root.current || !playerRef.current) return;
+        root.current.position.copy(playerRef.current.position);
+        notes.current.forEach((g, i) => {
+            if (!g) return;
+            const p = (clock.elapsedTime * 0.4 + i / 4) % 1;
+            g.position.set(Math.sin(i * 2.3 + p * 4) * 0.45, 1.3 + p * 1.0, Math.cos(i * 1.7) * 0.3);
+            g.scale.setScalar(0.7 + p * 0.5);
+            g.visible = p < 0.92;
+        });
+    });
+    return <group ref={root}>{[0, 1, 2, 3].map(i => <group key={i} ref={el => { if (el) notes.current[i] = el; }}><Billboard><Text fontSize={0.16} color={['#ff7aa2', '#5ab4ff', '#ffb347', '#7dd87d'][i]} outlineWidth={0.012} outlineColor="#ffffff">{i % 2 ? '♫' : '♪'}</Text></Billboard></group>)}</group>;
+};
+
+/** Ukulele voicings (G4 C4 E4 A4 tuning) as MIDI note numbers. */
+const CHORD_NOTES: Record<string, number[]> = {
+    C: [67, 60, 64, 72], G: [67, 62, 71, 74], Am: [69, 60, 64, 69], F: [69, 60, 65, 69], D: [69, 62, 66, 74], Em: [71, 64, 67, 71],
+};
+
+/** Strums the song's chord progression with a small Web Audio plucked-string synth while mounted. */
+const UkuleleAudio = ({ songId }: { songId: string }) => {
+    useEffect(() => {
+        const song = UKE_SONGS.find(s => s.id === songId);
+        const AC = window.AudioContext || (window as any).webkitAudioContext;
+        if (!song || !AC) return;
+        const ctx: AudioContext = new AC();
+        const master = ctx.createGain();
+        master.gain.value = 0.18;
+        const tone = ctx.createBiquadFilter();
+        tone.type = 'lowpass'; tone.frequency.value = 2600;
+        tone.connect(master); master.connect(ctx.destination);
+        const pluck = (midi: number, at: number, vel: number) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+            g.gain.setValueAtTime(0, at);
+            g.gain.linearRampToValueAtTime(vel, at + 0.005);
+            g.gain.exponentialRampToValueAtTime(0.0008, at + 0.9);
+            osc.connect(g); g.connect(tone);
+            osc.start(at); osc.stop(at + 1);
+        };
+        // Island strum: down, down-up, up-down-up per bar (8 eighth-note slots; 1 = down, -1 = up).
+        const pattern = [1, 0, 1, -1, 0, -1, 1, -1];
+        const eighth = 60 / song.bpm / 2;
+        let step = 0;
+        let next = ctx.currentTime + 0.05;
+        const timer = window.setInterval(() => {
+            while (next < ctx.currentTime + 0.25) {
+                const dir = pattern[step % 8];
+                if (dir) {
+                    const chord = CHORD_NOTES[song.chords[Math.floor(step / 8) % song.chords.length]];
+                    (dir > 0 ? chord : [...chord].reverse()).forEach((n, i) => pluck(n, next + i * 0.012, dir > 0 ? 0.5 : 0.32));
+                }
+                next += eighth;
+                step++;
+            }
+        }, 60);
+        return () => { window.clearInterval(timer); ctx.close().catch(() => {}); };
+    }, [songId]);
+    return null;
+};
+
+/** World anchor at the tip of the fishing rod held by the player. */
+const ROD_TIP: { current: THREE.Object3D | null } = { current: null };
+
+/** Fishing line from the rod tip to a bobbing float, in world space around the player. */
+const FishingLine = ({ playerRef }: { playerRef: React.RefObject<THREE.Group> }) => {
+    const line = useRef<THREE.Mesh>(null);
+    const bobber = useRef<THREE.Group>(null);
+    const a = useMemo(() => new THREE.Vector3(), []);
+    const b = useMemo(() => new THREE.Vector3(), []);
+    const up = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+    useFrame(({ clock }) => {
+        const p = playerRef.current;
+        if (!p || !line.current || !bobber.current) return;
+        const yaw = p.rotation.y;
+        const fx = Math.sin(yaw), fz = Math.cos(yaw);
+        const t = clock.elapsedTime;
+        const bite = Math.sin(t * 0.7) > 0.93 ? -0.08 : 0;
+        // Start exactly at the rod tip held in the hand (falls back to an estimate on the first frame).
+        if (ROD_TIP.current) ROD_TIP.current.getWorldPosition(a);
+        else a.set(p.position.x + fx * 1.15, p.position.y + 1.5, p.position.z + fz * 1.15);
+        b.set(p.position.x + fx * 2.3, -0.48 + Math.sin(t * 2) * 0.02 + bite, p.position.z + fz * 2.3);
+        bobber.current.position.copy(b);
+        const dir = b.clone().sub(a);
+        line.current.position.copy(a).addScaledVector(dir, 0.5);
+        line.current.scale.set(1, dir.length(), 1);
+        line.current.quaternion.setFromUnitVectors(up, dir.normalize());
+    });
+    return <group>
+        <mesh ref={line}><cylinderGeometry args={[0.003, 0.003, 1, 4]} /><meshBasicMaterial color="#f4f4f4" /></mesh>
+        <group ref={bobber}>
+            <mesh position={[0, 0.03, 0]}><sphereGeometry args={[0.04, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#ff4a3d" /></mesh>
+            <mesh><sphereGeometry args={[0.04, 10, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshStandardMaterial color="#ffffff" /></mesh>
+        </group>
+    </group>;
+};
+
+type SocialKind = 'wave' | 'highfive' | 'chat' | 'dance' | 'hug' | 'photo';
+const SOCIAL_OPTIONS: Array<{ kind: SocialKind; label: string }> = [
+    { kind: 'wave', label: '인사하기' },
+    { kind: 'highfive', label: '하이파이브' },
+    { kind: 'chat', label: '수다 떨기' },
+    { kind: 'dance', label: '같이 춤추기' },
+    { kind: 'hug', label: '꼭 안아주기' },
+    { kind: 'photo', label: '같이 사진 찍기' },
+];
+const SOCIAL_LINES: Record<SocialKind, string[]> = {
+    wave: ['안녕! 오늘 날씨 좋다 ☀️', '왔구나! 반가워 👋', '오늘은 뭐 하고 놀까?'],
+    highfive: ['짝! 🙌 오늘도 파이팅!', '나이스 하이파이브!', '우리 호흡 최고야!'],
+    chat: ['여기선 메일 생각 금지야 😌', '어제 노을 봤어? 진짜 예뻤어', '다음엔 같이 스노클링 가자!', '칵테일 바에 새 메뉴 나왔대!'],
+    dance: ['둠칫둠칫 🎶', '스텝 맞춰봐! 💃', '노래 한 곡 더!'],
+    hug: ['포근하다… 🤗', '언제나 네 편이야', '오늘 고생 많았어'],
+    photo: ['김치~ 📸', '찰칵! 인생샷 건졌다', '이건 추억 앨범에 저장!'],
+};
+
+/** A cocktail glass whose drink level drops slowly while it is being sipped. */
+const SippedGlass = ({ gradient }: { gradient: string[] }) => {
+    const level = useRef<THREE.Group>(null);
+    const start = useRef(performance.now());
+    useFrame(() => {
+        if (!level.current) return;
+        level.current.scale.y = Math.max(0.25, 1 - (performance.now() - start.current) / 10000);
+    });
+    return <group scale={0.9}><GradientGlass gradient={gradient} position={[0, 0, 0]} liquidRef={level} noStraw /></group>;
+};
+
+type PetCareKind = 'feed' | 'treat' | 'pat';
+const PET_CARE: Record<PetCareKind, { cost: number; love: number; lines: string[] }> = {
+    feed: { cost: 1, love: 2, lines: ['냠냠! 배불러 💕', '맛있다! 고마워 🐾', '아삭아삭 오도독!'] },
+    treat: { cost: 2, love: 3, lines: ['간식이다!! 🦴✨', '최고의 하루야 💕', '한 개만 더…?'] },
+    pat: { cost: 0, love: 1, lines: ['헤헤 좋아 🐾', '거기거기 시원해~', '골골골… 💕'] },
+};
+/** A pet is hungry again 20 minutes after its last meal (or if it has never been fed). */
+const isPetHungry = (pet: PetState) => !pet.fedAt || Date.now() - pet.fedAt > 20 * 60 * 1000;
+
+/** Food bowl in front of a pet while it eats; a little bobbing bone above hungry pets. */
+const PetBowl = ({ kind }: { kind: 'feed' | 'treat' }) => (
+    <group position={[0, 0, 0.42]}>
+        <mesh position={[0, 0.04, 0]}><cylinderGeometry args={[0.12, 0.09, 0.08, 18]} /><meshStandardMaterial color="#e85d75" /></mesh>
+        <mesh position={[0, 0.081, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.1, 16]} /><meshStandardMaterial color="#8a5a35" /></mesh>
+        {kind === 'treat' && <mesh position={[0, 0.1, 0]} rotation={[0, 0, Math.PI / 2]}><capsuleGeometry args={[0.015, 0.08, 4, 8]} /><meshStandardMaterial color="#f4ead2" /></mesh>}
+    </group>
+);
+const HungryHint = () => {
+    const ref = useRef<THREE.Group>(null);
+    useFrame(({ clock }) => { if (ref.current) { ref.current.position.y = 0.85 + Math.sin(clock.elapsedTime * 3) * 0.05; ref.current.rotation.y = clock.elapsedTime; } });
+    return <group ref={ref}>
+        <mesh rotation={[0, 0, Math.PI / 2]}><capsuleGeometry args={[0.02, 0.12, 4, 8]} /><meshStandardMaterial color="#fffaf0" /></mesh>
+        {[-1, 1].map(s => [-1, 1].map(t => <mesh key={`${s}${t}`} position={[s * 0.08, t * 0.022, 0]}><sphereGeometry args={[0.03, 8, 6]} /><meshStandardMaterial color="#fffaf0" /></mesh>))}
+    </group>;
+};
+
+/** Reading rhythm: eyes on the book, then a short "aha!" moment every cycle. */
+const READ_AHA_CYCLE = 4.5;
+const readAha = (t: number) => {
+    const phase = (t % READ_AHA_CYCLE) / READ_AHA_CYCLE;
+    return phase > 0.78 ? Math.sin(((phase - 0.78) / 0.22) * Math.PI) : 0;
+};
+
+/** "!" with little spark lines that pops above the head during the aha moment. */
+const ReadingAha = () => {
+    const root = useRef<THREE.Group>(null);
+    useFrame(({ clock }) => {
+        if (!root.current) return;
+        const k = readAha(clock.elapsedTime);
+        root.current.visible = k > 0.02;
+        root.current.scale.setScalar(0.6 + k * 0.6);
+        root.current.position.y = 0.42 + k * 0.08;
+    });
+    return <group ref={root} position={[0.2, 0.42, 0]}>
+        <Billboard>
+            <Text fontSize={0.22} color="#ff9f1c" outlineWidth={0.018} outlineColor="#ffffff" anchorX="center" anchorY="middle" fontWeight={800}>!</Text>
+            {[-0.9, -0.3, 0.3, 0.9].map(a => <mesh key={a} position={[Math.sin(a) * 0.17, Math.cos(a) * 0.17, 0]} rotation={[0, 0, -a]}>
+                <planeGeometry args={[0.022, 0.07]} /><meshBasicMaterial color="#ffd23f" />
+            </mesh>)}
+        </Billboard>
+    </group>;
+};
+
+const READ_ARM_PITCH = -1.2;
+const READ_ARM_ROLL = 0.15;
+
+/** Open book held between both hands; one page flips every few seconds. */
+const ReadingBook = ({ position, halfWidth = 0.2 }: { position: [number, number, number]; halfWidth?: number }) => {
+    const page = useRef<THREE.Group>(null);
+    useFrame(({ clock }) => {
+        if (!page.current) return;
+        const cycle = (clock.elapsedTime % 4) / 4;
+        page.current.rotation.y = cycle > 0.8 ? -((cycle - 0.8) / 0.2) * Math.PI : 0;
+    });
+    return <group position={position} rotation={[-1.25, 0, 0]}>
+        {[-1, 1].map(side => <group key={side} rotation={[0, side * -0.2, 0]}>
+            <mesh position={[side * halfWidth / 2, 0, -0.005]}><boxGeometry args={[halfWidth, 0.26, 0.012]} /><meshStandardMaterial color="#c0614a" /></mesh>
+            <mesh position={[side * (halfWidth / 2 - 0.006), 0, 0.004]}><boxGeometry args={[halfWidth - 0.02, 0.24, 0.012]} /><meshStandardMaterial color="#fffaf0" /></mesh>
+        </group>)}
+        <group ref={page} position={[0, 0, 0.012]} rotation={[0, 0, 0]}>
+            <mesh position={[halfWidth / 2 - 0.006, 0, 0]}><boxGeometry args={[halfWidth - 0.02, 0.24, 0.004]} /><meshStandardMaterial color="#fff4dc" side={THREE.DoubleSide} /></mesh>
+        </group>
+    </group>;
+};
+
+const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarget, obstacles = [], getGroundY, cookingRecipe, mealId, socialKind, eyeMood }: { cookingRecipe?: string; mealId?: string; socialKind?: SocialKind; eyeMood?: 'bliss' | 'sleep'; avatar: AvatarState, playerRef: React.RefObject<THREE.Group>, isPartner?: boolean, moveTarget?: [number, number, number] | null, setMoveTarget?: (target: [number, number, number] | null) => void, obstacles?: Array<{ position: [number, number, number]; radius: number }>, getGroundY?: (x: number, z: number) => number }) => {
   const bikeMoving = useRef(false);
   const leftLeg = useRef<THREE.Group>(null);
   const rightLeg = useRef<THREE.Group>(null);
   const leftArm = useRef<THREE.Group>(null);
   const rightArm = useRef<THREE.Group>(null);
   const groupRef = useRef<THREE.Group>(null);
+  const headRef = useRef<THREE.Group>(null);
   const avoidVec = useMemo(() => new THREE.Vector3(), []);
   const steerVec = useMemo(() => new THREE.Vector3(), []);
   const nextPos = useMemo(() => new THREE.Vector3(), []);
@@ -2215,6 +2586,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   const velocityY = useRef(0);
   const isJumping = useRef(false);
   const [isBlinking, setIsBlinking] = useState(false);
+  const openEyesRef = useRef<THREE.Group>(null);
+  const closedEyesRef = useRef<THREE.Group>(null);
 
   // Blinking Logic
   useEffect(() => {
@@ -2381,6 +2754,152 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
     }
 
     bikeMoving.current = isMoving;
+    groupRef.current.rotation.order = avatar.pose === 'SNORKEL' || avatar.pose === 'NAP' ? 'YXZ' : 'XYZ';
+    {
+        // Bliss: every ~6s the eyes slowly close for a few seconds, with a flush on the cheeks.
+        const t = state.clock.elapsedTime;
+        const closed = eyeMood === 'sleep' || (eyeMood === 'bliss' && (t % 6) / 6 > 0.4 && (t % 6) / 6 < 0.85);
+        if (openEyesRef.current) openEyesRef.current.visible = !closed;
+        if (closedEyesRef.current) closedEyesRef.current.visible = closed;
+    }
+    if (headRef.current) headRef.current.rotation.set(0, 0, 0);
+    const seatLegs = () => {
+        if (leftLeg.current) leftLeg.current.rotation.set(-Math.PI / 2, 0, 0.05);
+        if (rightLeg.current) rightLeg.current.rotation.set(-Math.PI / 2, 0, -0.05);
+    };
+    if (socialKind) {
+        // Friend interactions: both characters play the same little routine facing each other.
+        const t = state.clock.elapsedTime;
+        if (!isPartner) groupRef.current.rotation.set(0, avatar.rotation[1], 0);
+        else { groupRef.current.rotation.x = 0; groupRef.current.rotation.z = 0; }
+        groupRef.current.position.y = groundY + (socialKind === 'dance' ? Math.abs(Math.sin(t * 6)) * 0.08 : 0);
+        if (leftLeg.current) leftLeg.current.rotation.set(socialKind === 'dance' ? Math.sin(t * 6) * 0.3 : 0, 0, 0);
+        if (rightLeg.current) rightLeg.current.rotation.set(socialKind === 'dance' ? -Math.sin(t * 6) * 0.3 : 0, 0, 0);
+        const L = leftArm.current, R = rightArm.current;
+        if (socialKind === 'wave') { L?.rotation.set(0, 0, -0.1); R?.rotation.set(0, 0, 2.6 + Math.sin(t * 9) * 0.35); }
+        else if (socialKind === 'highfive') { const hit = Math.sin(t * 3) > 0.6 ? 0.25 : 0; L?.rotation.set(0, 0, -0.1); R?.rotation.set(-2.5 - hit, 0, -0.25); }
+        else if (socialKind === 'chat') { L?.rotation.set(-0.5 + Math.sin(t * 3) * 0.3, 0, -0.2); R?.rotation.set(-0.5 + Math.sin(t * 3 + 1.5) * 0.3, 0, 0.2); if (headRef.current) headRef.current.rotation.set(Math.sin(t * 4) * 0.08, 0, Math.sin(t * 1.5) * 0.08); }
+        else if (socialKind === 'dance') { L?.rotation.set(0, 0, -1.6 - Math.sin(t * 6) * 0.7); R?.rotation.set(0, 0, 1.6 - Math.sin(t * 6) * 0.7); if (headRef.current) headRef.current.rotation.set(0, 0, Math.sin(t * 6) * 0.15); }
+        else if (socialKind === 'hug') { L?.rotation.set(-1.35, 0, 0.45); R?.rotation.set(-1.35, 0, -0.45); if (headRef.current) headRef.current.rotation.set(0, 0, 0.18); }
+        else if (socialKind === 'photo') { L?.rotation.set(0.15, 0, -0.45); R?.rotation.set(-2.5, 0, 0.3); if (headRef.current) headRef.current.rotation.set(0, 0, 0.2); }
+        return;
+    }
+    if (avatar.pose === 'NAP') {
+        // Lying in the hammock, rocking gently side to side.
+        const t = state.clock.elapsedTime;
+        groupRef.current.position.y = groundY + (avatar.position[1] ?? 0) + Math.sin(t * 0.9) * 0.02;
+        // Head end raised 0.2 rad so the body follows the hammock's curve instead of cutting through it.
+        groupRef.current.rotation.set(-Math.PI / 2 + 0.2, avatar.rotation[1], Math.sin(t * 0.9) * 0.08);
+        if (leftLeg.current) leftLeg.current.rotation.set(0, 0, 0.04);
+        if (rightLeg.current) rightLeg.current.rotation.set(0, 0, -0.04);
+        // Hands resting on the tummy so the arms stay inside the cradle.
+        if (leftArm.current) leftArm.current.rotation.set(-0.55, 0, 0.35);
+        if (rightArm.current) rightArm.current.rotation.set(-0.55, 0, -0.35);
+        if (headRef.current) headRef.current.rotation.set(0, 0, 0.15);
+        return;
+    }
+    if (avatar.pose === 'ROAST' || avatar.pose === 'FISH' || avatar.pose === 'WEAVE') {
+        const t = state.clock.elapsedTime;
+        groupRef.current.rotation.set(0, avatar.rotation[1], 0);
+        groupRef.current.position.y = groundY + (avatar.position[1] ?? 0);
+        seatLegs();
+        if (avatar.pose === 'ROAST') {
+            // Holding the stick out over the fire, turning it slowly.
+            if (leftArm.current) leftArm.current.rotation.set(-1.0, 0, 0.25);
+            if (rightArm.current) rightArm.current.rotation.set(-1.2, Math.sin(t * 1.5) * 0.25, -0.1);
+        } else if (avatar.pose === 'FISH') {
+            // Both hands on the rod; a little tug every so often.
+            const tug = Math.sin(t * 0.7) > 0.93 ? 0.25 : 0;
+            if (leftArm.current) leftArm.current.rotation.set(-0.9 - tug, 0, 0.3);
+            if (rightArm.current) rightArm.current.rotation.set(-0.95 - tug, 0, -0.15);
+        } else {
+            // Threading flowers: hands together in front, small alternating motions.
+            if (leftArm.current) leftArm.current.rotation.set(READ_ARM_PITCH + Math.sin(t * 3) * 0.06, 0, READ_ARM_ROLL);
+            if (rightArm.current) rightArm.current.rotation.set(READ_ARM_PITCH - Math.sin(t * 3) * 0.06, 0, -READ_ARM_ROLL);
+            if (headRef.current) headRef.current.rotation.set(0.25, 0, 0);
+        }
+        return;
+    }
+    if (avatar.pose === 'SURF') {
+        // Sideways stance on the board, gliding along the wave and leaning into the swell.
+        const t = state.clock.elapsedTime;
+        const yaw = avatar.rotation[1];
+        const glide = Math.sin(t * 0.35) * 3;
+        const along = [Math.cos(yaw), -Math.sin(yaw)];
+        groupRef.current.position.set(avatar.position[0] + along[0] * glide, -0.42 + Math.sin(t * 1.3) * 0.08, avatar.position[2] + along[1] * glide);
+        groupRef.current.rotation.set(Math.sin(t * 1.3) * 0.06, yaw + (Math.cos(t * 0.35) > 0 ? 0 : Math.PI), Math.sin(t * 0.9) * 0.08);
+        if (leftLeg.current) leftLeg.current.rotation.set(-0.35, 0, 0.25);
+        if (rightLeg.current) rightLeg.current.rotation.set(0.35, 0, -0.25);
+        if (leftArm.current) leftArm.current.rotation.set(0, 0, -1.2 - Math.sin(t * 1.3) * 0.15);
+        if (rightArm.current) rightArm.current.rotation.set(0, 0, 1.2 - Math.sin(t * 1.3) * 0.15);
+        return;
+    }
+    if (avatar.pose === 'WRITE') {
+        // Standing at the mailbox: paper in the left hand, pen moving in small loops.
+        const t = state.clock.elapsedTime;
+        groupRef.current.rotation.set(0, avatar.rotation[1], 0);
+        groupRef.current.position.y = groundY;
+        if (leftLeg.current) leftLeg.current.rotation.set(0, 0, 0);
+        if (rightLeg.current) rightLeg.current.rotation.set(0, 0, 0);
+        if (leftArm.current) leftArm.current.rotation.set(-1.05, 0, 0.3);
+        if (rightArm.current) rightArm.current.rotation.set(-1.0 + Math.sin(t * 6) * 0.05, Math.cos(t * 6) * 0.08, -0.2);
+        if (headRef.current) headRef.current.rotation.set(0.3, 0, 0);
+        return;
+    }
+    if (avatar.pose === 'MEDITATE') {
+        // Cross-legged on the ground, hands resting on the knees, slow breathing.
+        const t = state.clock.elapsedTime;
+        groupRef.current.rotation.set(0, avatar.rotation[1], 0);
+        groupRef.current.position.y = groundY - 0.26 + Math.sin(t * 0.8) * 0.008;
+        if (leftLeg.current) leftLeg.current.rotation.set(-Math.PI / 2, 0, 0.9);
+        if (rightLeg.current) rightLeg.current.rotation.set(-Math.PI / 2, 0, -0.9);
+        if (leftArm.current) leftArm.current.rotation.set(-0.55, 0, -0.35);
+        if (rightArm.current) rightArm.current.rotation.set(-0.55, 0, 0.35);
+        if (headRef.current) headRef.current.rotation.set(0.12 + Math.sin(t * 0.8) * 0.04, 0, 0);
+        return;
+    }
+    if (avatar.pose === 'FLOAT') {
+        // Sitting in a swim ring at the surface: slow drift, gentle spin, kicking feet.
+        const t = state.clock.elapsedTime;
+        const drift = t * 0.2;
+        groupRef.current.position.set(avatar.position[0] + Math.cos(drift) * 0.7, -0.93 + Math.sin(t * 1.5) * 0.05, avatar.position[2] + Math.sin(drift) * 0.7);
+        groupRef.current.rotation.set(-0.12 + Math.sin(t * 1.5) * 0.04, avatar.rotation[1] + t * 0.15, Math.sin(t * 1.1) * 0.06);
+        const kick = Math.sin(t * 5) * 0.4;
+        if (leftLeg.current) leftLeg.current.rotation.set(-0.9 + kick, 0, 0.1);
+        if (rightLeg.current) rightLeg.current.rotation.set(-0.9 - kick, 0, -0.1);
+        if (leftArm.current) leftArm.current.rotation.set(-0.25, 0, -1.15 - Math.sin(t * 1.5) * 0.05);
+        if (rightArm.current) rightArm.current.rotation.set(-0.25, 0, 1.15 + Math.sin(t * 1.5) * 0.05);
+        return;
+    }
+    if (avatar.pose === 'MIX') {
+        // Behind the bar shaking a cocktail shaker at chest height.
+        const t = state.clock.elapsedTime;
+        groupRef.current.rotation.set(0, avatar.rotation[1], 0);
+        groupRef.current.position.y = groundY;
+        const shake = Math.sin(t * 16) * 0.22;
+        if (leftArm.current) leftArm.current.rotation.set(-1.55 + shake, 0, 0.4);
+        if (rightArm.current) rightArm.current.rotation.set(-1.75 + shake, 0, -0.3);
+        if (leftLeg.current) leftLeg.current.rotation.set(0, 0, 0);
+        if (rightLeg.current) rightLeg.current.rotation.set(0, 0, 0);
+        return;
+    }
+    if (avatar.pose === 'SNORKEL') {
+        // Float face-down at the sea surface and drift in a slow loop around the swim spot.
+        const t = state.clock.elapsedTime;
+        const loop = t * 0.28;
+        const cx = avatar.position[0];
+        const cz = avatar.position[2];
+        groupRef.current.position.set(cx + Math.cos(loop) * 1.1, -0.62 + Math.sin(t * 1.6) * 0.03, cz + Math.sin(loop) * 1.1);
+        groupRef.current.rotation.set(Math.PI / 2 - 0.12 + Math.sin(t * 1.6) * 0.03, Math.atan2(-Math.sin(loop), Math.cos(loop)), Math.sin(t * 0.9) * 0.08);
+        const kick = Math.sin(t * 7) * 0.35;
+        if (leftLeg.current) leftLeg.current.rotation.set(kick, 0, 0.05);
+        if (rightLeg.current) rightLeg.current.rotation.set(-kick, 0, -0.05);
+        // Slow breaststroke: arms reach forward, then sweep out to the sides.
+        const stroke = (Math.sin(t * 1.4) + 1) / 2;
+        if (leftArm.current) leftArm.current.rotation.set(-2.9 + stroke * 1.4, 0, -0.15 - stroke * 0.9);
+        if (rightArm.current) rightArm.current.rotation.set(-2.9 + stroke * 1.4, 0, 0.15 + stroke * 0.9);
+        return;
+    }
     if (avatar.pose === 'RIDE') {
         groupRef.current.rotation.x = 0;
         groupRef.current.rotation.z = 0;
@@ -2393,13 +2912,209 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         return;
     }
     if (avatar.pose === 'YOGA') {
-        const breath = (Math.sin(state.clock.elapsedTime * 0.8) + 1) / 2;
-        groupRef.current.rotation.set(0, avatar.rotation[1], Math.sin(state.clock.elapsedTime * 0.4) * 0.07);
+        // Three poses, each held ~3.3s and blended smoothly: tree, warrior, forward fold.
+        const t = state.clock.elapsedTime;
+        const step = Math.floor(t / 3.3) % 3;
+        const k = 0.08;
+        const lerpRot = (obj: THREE.Object3D | null, x: number, z: number) => {
+            if (!obj) return;
+            obj.rotation.x = THREE.MathUtils.lerp(obj.rotation.x, x, k);
+            obj.rotation.y = THREE.MathUtils.lerp(obj.rotation.y, 0, k);
+            obj.rotation.z = THREE.MathUtils.lerp(obj.rotation.z, z, k);
+        };
+        const breath = Math.sin(t * 1.2) * 0.04;
+        groupRef.current.rotation.y = avatar.rotation[1];
         groupRef.current.position.y = groundY + 0.035;
-        if (leftArm.current) leftArm.current.rotation.set(-0.1, 0, 0.35 + breath * 2.1);
-        if (rightArm.current) rightArm.current.rotation.set(-0.1, 0, -0.35 - breath * 2.1);
-        if (leftLeg.current) leftLeg.current.rotation.set(0, 0, 0.1);
-        if (rightLeg.current) rightLeg.current.rotation.set(0, 0, -0.1);
+        if (step === 0) {
+            // Tree pose: palms together overhead, right foot resting on the left knee.
+            groupRef.current.rotation.x = THREE.MathUtils.lerp(groupRef.current.rotation.x, 0, k);
+            groupRef.current.rotation.z = THREE.MathUtils.lerp(groupRef.current.rotation.z, Math.sin(t * 0.8) * 0.03, k);
+            lerpRot(leftArm.current, 0, -3.05 - breath);
+            lerpRot(rightArm.current, 0, 3.05 + breath);
+            lerpRot(leftLeg.current, 0, 0);
+            lerpRot(rightLeg.current, -0.9, -1.0);
+        } else if (step === 1) {
+            // Warrior: wide stance, arms stretched out to the sides.
+            groupRef.current.rotation.x = THREE.MathUtils.lerp(groupRef.current.rotation.x, 0, k);
+            groupRef.current.rotation.z = THREE.MathUtils.lerp(groupRef.current.rotation.z, 0, k);
+            lerpRot(leftArm.current, 0, -1.55 - breath);
+            lerpRot(rightArm.current, 0, 1.55 + breath);
+            lerpRot(leftLeg.current, -0.55, 0.25);
+            lerpRot(rightLeg.current, 0.55, -0.25);
+        } else {
+            // Forward fold: hinge at the hips, arms hanging toward the mat.
+            groupRef.current.rotation.x = THREE.MathUtils.lerp(groupRef.current.rotation.x, 0.75 + breath, k);
+            groupRef.current.rotation.z = THREE.MathUtils.lerp(groupRef.current.rotation.z, 0, k);
+            lerpRot(leftArm.current, -0.9, 0.08);
+            lerpRot(rightArm.current, -0.9, -0.08);
+            lerpRot(leftLeg.current, -0.7, 0.05);
+            lerpRot(rightLeg.current, -0.7, -0.05);
+        }
+        return;
+    }
+    if (avatar.pose === 'LOYLY') {
+        // Seated facing the stove: scoop water, lift the ladle over the stones, pour, rest.
+        const t = state.clock.elapsedTime;
+        groupRef.current.rotation.set(0, avatar.rotation[1], 0);
+        groupRef.current.position.y = groundY + (avatar.position[1] ?? 0);
+        if (leftLeg.current) leftLeg.current.rotation.set(-Math.PI / 2, 0, 0.05);
+        if (rightLeg.current) rightLeg.current.rotation.set(-Math.PI / 2, 0, -0.05);
+        const phase = (t % 3) / 3;
+        const lift = phase < 0.35 ? phase / 0.35 : phase < 0.6 ? 1 : Math.max(0, 1 - (phase - 0.6) / 0.25);
+        const pour = phase > 0.35 && phase < 0.6 ? Math.sin(((phase - 0.35) / 0.25) * Math.PI) : 0;
+        if (leftArm.current) leftArm.current.rotation.set(-0.35, 0, -0.1);
+        if (rightArm.current) rightArm.current.rotation.set(-0.5 - lift * 1.0, 0, -0.1 - pour * 0.4);
+        if (headRef.current) headRef.current.rotation.set(-0.1 * lift, 0, 0);
+        return;
+    }
+    if (avatar.pose === 'EAT' && mealId?.startsWith('snack:')) {
+        // Snack in the right hand: blow on it, then bite. Seated by the fire, standing at the stall.
+        const t = state.clock.elapsedTime;
+        const seated = (avatar.position[1] ?? 0) < -0.1;
+        groupRef.current.rotation.set(0, avatar.rotation[1], 0);
+        groupRef.current.position.y = groundY + (avatar.position[1] ?? 0);
+        if (seated) seatLegs();
+        else { leftLeg.current?.rotation.set(0, 0, 0); rightLeg.current?.rotation.set(0, 0, 0); }
+        const bite = (Math.sin(t * 2.4) + 1) / 2;
+        if (leftArm.current) leftArm.current.rotation.set(-0.5, 0, -0.15);
+        if (rightArm.current) rightArm.current.rotation.set(-1.25 - bite * 0.9, 0, -0.2 - bite * 0.15);
+        if (headRef.current) headRef.current.rotation.set(-0.05 * bite, 0, 0.08);
+        return;
+    }
+    if (avatar.pose === 'ACT') {
+        // Short prop interactions; `mealId` carries the kind (act:<kind>).
+        const t = state.clock.elapsedTime;
+        const kind = mealId?.split(':')[1];
+        const L = leftArm.current, R = rightArm.current, LL = leftLeg.current, RL = rightLeg.current, H = headRef.current;
+        groupRef.current.rotation.set(0, avatar.rotation[1], 0);
+        groupRef.current.position.y = groundY + (avatar.position[1] ?? 0);
+        LL?.rotation.set(0, 0, 0); RL?.rotation.set(0, 0, 0);
+        const wave = Math.sin(t * 6);
+        switch (kind) {
+            case 'shower': L?.rotation.set(-0.25, 0, -3.05 - wave * 0.08); R?.rotation.set(-0.25, 0, 3.05 + wave * 0.08); H?.rotation.set(-0.35, 0, wave * 0.08); break;
+            case 'look': L?.rotation.set(0, 0, -0.1); R?.rotation.set(-2.3, 0, -0.25); H?.rotation.set(-0.1, Math.sin(t * 0.6) * 0.5, 0); break;
+            case 'hug': L?.rotation.set(-1.4, 0, 0.45); R?.rotation.set(-1.4, 0, -0.45); H?.rotation.set(0.1, 0, 0.2 + Math.sin(t * 2) * 0.05); groupRef.current.rotation.z = Math.sin(t * 2) * 0.05; break;
+            case 'crouch': case 'pet': case 'open':
+                groupRef.current.position.y = groundY - 0.18;
+                LL?.rotation.set(-1.2, 0, 0.15); RL?.rotation.set(-1.2, 0, -0.15);
+                groupRef.current.rotation.x = 0.35;
+                L?.rotation.set(-1.0 + (kind === 'open' ? 0 : wave * 0.2), 0, 0.2); R?.rotation.set(-1.0 - (kind === 'pet' ? Math.abs(wave) * 0.4 : wave * 0.2), 0, -0.2);
+                break;
+            case 'throw': { const p = (t % 1.6) / 1.6; R?.rotation.set(p < 0.6 ? -0.5 - p * 4 : -2.9 + (p - 0.6) * 5, 0, 0.2); L?.rotation.set(-0.8, 0, 0.2); groupRef.current.rotation.y = avatar.rotation[1] + (p < 0.6 ? -0.4 : 0.2); break; }
+            case 'dance': groupRef.current.position.y += Math.abs(Math.sin(t * 6)) * 0.07; L?.rotation.set(0, 0, -1.5 - wave * 0.8); R?.rotation.set(0, 0, 1.5 - wave * 0.8); LL?.rotation.set(wave * 0.3, 0, 0); RL?.rotation.set(-wave * 0.3, 0, 0); H?.rotation.set(0, 0, wave * 0.15); groupRef.current.rotation.y = avatar.rotation[1] + Math.sin(t * 3) * 0.4; break;
+            case 'game': seatLegs(); L?.rotation.set(-1.15, 0, 0.3); R?.rotation.set(-1.15 + Math.sin(t * 12) * 0.05, 0, -0.3); H?.rotation.set(0.2, 0, Math.sin(t * 1.5) * 0.1); break;
+            case 'drink': case 'eat': { const sip = (Math.sin(t * 2.2) + 1) / 2; L?.rotation.set(-0.3, 0, -0.1); R?.rotation.set(-1.2 - sip * 0.95, 0, -0.25 - sip * 0.1); H?.rotation.set(-0.05 * sip, 0, 0.06); break; }
+            case 'decorate': L?.rotation.set(-2.4, 0, -0.2); R?.rotation.set(-2.2 + wave * 0.15, 0, 0.3); H?.rotation.set(-0.3, 0, 0); break;
+            case 'shake': L?.rotation.set(-1.3 + wave * 0.25, 0, 0.35); R?.rotation.set(-1.3 + wave * 0.25, 0, -0.35); H?.rotation.set(0.2, 0, 0); break;
+            default: L?.rotation.set(0, 0, -0.05); R?.rotation.set(0, 0, 0.05);
+        }
+        return;
+    }
+    if (avatar.pose === 'FOOTBATH') {
+        // On the bench edge, lower legs angled down into the warm water, hands resting behind, face to the sky.
+        const t = state.clock.elapsedTime;
+        groupRef.current.rotation.set(-0.08, avatar.rotation[1], 0);
+        groupRef.current.position.y = groundY + (avatar.position[1] ?? 0);
+        const swish = Math.sin(t * 1.1) * 0.12;
+        if (leftLeg.current) leftLeg.current.rotation.set(-1.0 + swish, 0, 0.05);
+        if (rightLeg.current) rightLeg.current.rotation.set(-1.0 - swish, 0, -0.05);
+        if (leftArm.current) leftArm.current.rotation.set(0.55, 0, -0.25);
+        if (rightArm.current) rightArm.current.rotation.set(0.55, 0, 0.25);
+        if (headRef.current) headRef.current.rotation.set(-0.15, 0, 0.08);
+        return;
+    }
+    if (avatar.pose === 'UKE') {
+        // Seated strumming: right hand strums across the sound hole, left hand on the neck, head bobs to the beat.
+        const t = state.clock.elapsedTime;
+        const bpm = UKE_SONGS.find(s => `uke:${s.id}` === mealId)?.bpm ?? 100;
+        const beat = t * (bpm / 60) * Math.PI;
+        groupRef.current.rotation.set(0, avatar.rotation[1], 0);
+        groupRef.current.position.y = groundY + (avatar.position[1] ?? 0);
+        seatLegs();
+        if (rightLeg.current) rightLeg.current.rotation.x = -Math.PI / 2 + Math.max(0, Math.sin(beat)) * 0.15;
+        if (leftArm.current) leftArm.current.rotation.set(-1.25, 0, -0.75);
+        if (rightArm.current) rightArm.current.rotation.set(-0.85 + Math.sin(beat * 2) * 0.18, 0, -0.35);
+        if (headRef.current) headRef.current.rotation.set(Math.abs(Math.sin(beat)) * 0.1, 0, Math.sin(beat / 2) * 0.12);
+        return;
+    }
+    if (avatar.pose === 'PHOTO') {
+        // Photo poses, held facing the tripod camera.
+        const t = state.clock.elapsedTime;
+        const kind = mealId?.split(':')[1];
+        groupRef.current.rotation.set(0, avatar.rotation[1], 0);
+        const hop = kind === 'jump' ? Math.abs(Math.sin(t * 3.2)) : 0;
+        groupRef.current.position.y = groundY + hop * 0.35;
+        leftLeg.current?.rotation.set(kind === 'jump' ? -0.6 * hop : 0, 0, kind === 'jump' ? 0.25 * hop : 0);
+        rightLeg.current?.rotation.set(kind === 'jump' ? -0.6 * hop : 0, 0, kind === 'jump' ? -0.25 * hop : 0);
+        const L = leftArm.current, R = rightArm.current;
+        if (kind === 'v') { L?.rotation.set(0.1, 0, -0.45); R?.rotation.set(-2.6, 0, 0.3); headRef.current?.rotation.set(0, 0, 0.15); }
+        else if (kind === 'heart') { L?.rotation.set(-0.15, 0, -2.95); R?.rotation.set(-0.15, 0, 2.95); headRef.current?.rotation.set(0, 0, -0.1); }
+        else if (kind === 'jump') { L?.rotation.set(0, 0, -1.8 - hop * 0.8); R?.rotation.set(0, 0, 1.8 + hop * 0.8); }
+        else { L?.rotation.set(0.1, 0, -0.45); R?.rotation.set(-2.35, 0, 0.55); headRef.current?.rotation.set(0, 0, 0.22); }
+        return;
+    }
+    if (avatar.pose === 'GRILL') {
+        // Behind the stall: pour batter with the left hand, flip molds with the right.
+        const t = state.clock.elapsedTime;
+        groupRef.current.rotation.set(0.08, avatar.rotation[1], 0);
+        groupRef.current.position.y = groundY;
+        leftLeg.current?.rotation.set(0, 0, 0); rightLeg.current?.rotation.set(0, 0, 0);
+        const flip = Math.max(0, Math.sin(t * 2.6));
+        if (leftArm.current) leftArm.current.rotation.set(-1.1 + Math.sin(t * 1.3) * 0.15, 0, 0.2);
+        if (rightArm.current) rightArm.current.rotation.set(-0.9 - flip * 0.7, 0, -0.15);
+        if (headRef.current) headRef.current.rotation.set(0.3, 0, 0);
+        return;
+    }
+    if (avatar.pose === 'EAT' && mealId?.startsWith('cocktail:')) {
+        // Glass stays on the counter; hands cup it and the head dips to sip through the straw.
+        const t = state.clock.elapsedTime;
+        const phase = (t % 3.2) / 3.2;
+        const sip = phase < 0.45 ? Math.sin((phase / 0.45) * Math.PI) : 0;
+        groupRef.current.rotation.set(0.06 + sip * 0.06, avatar.rotation[1], 0);
+        groupRef.current.position.y = groundY + (avatar.position[1] ?? 0);
+        seatLegs();
+        if (leftArm.current) leftArm.current.rotation.set(-1.09, 0, 0.28);
+        if (rightArm.current) rightArm.current.rotation.set(-1.09, 0, -0.28);
+        if (headRef.current) headRef.current.rotation.set(0.12 + sip * 0.25, 0, 0);
+        return;
+    }
+    if (avatar.pose === 'EAT') {
+        // Seated at the table: left hand steadies the dish, right hand brings the spoon (or cup) up.
+        const t = state.clock.elapsedTime;
+        groupRef.current.rotation.set(0, avatar.rotation[1], 0);
+        groupRef.current.position.y = groundY + (avatar.position[1] ?? 0);
+        if (leftLeg.current) leftLeg.current.rotation.set(-Math.PI / 2, 0, 0.05);
+        if (rightLeg.current) rightLeg.current.rotation.set(-Math.PI / 2, 0, -0.05);
+        const bite = (Math.sin(t * 2.2) + 1) / 2;
+        if (leftArm.current) leftArm.current.rotation.set(-0.95, 0, 0.2);
+        if (rightArm.current) rightArm.current.rotation.set(-0.95 - bite * 1.05, 0, -0.12 - bite * 0.15);
+        return;
+    }
+    if (avatar.pose === 'WORK') {
+        // Seated at the desk, hands on the keyboard, typing in short bursts.
+        const t = state.clock.elapsedTime;
+        groupRef.current.rotation.set(0.08, avatar.rotation[1], 0);
+        groupRef.current.position.y = groundY + (avatar.position[1] ?? 0);
+        if (leftLeg.current) leftLeg.current.rotation.set(-Math.PI / 2, 0, 0.05);
+        if (rightLeg.current) rightLeg.current.rotation.set(-Math.PI / 2, 0, -0.05);
+        const burst = Math.sin(t * 0.9) > -0.3 ? 1 : 0.15;
+        if (leftArm.current) leftArm.current.rotation.set(-1.25 + Math.sin(t * 14) * 0.06 * burst, 0, 0.18);
+        if (rightArm.current) rightArm.current.rotation.set(-1.25 + Math.sin(t * 14 + 1.7) * 0.06 * burst, 0, -0.18);
+        return;
+    }
+    if (avatar.pose === 'READ') {
+        // Seated with a book in both hands; a gentle nod and the odd page turn.
+        const t = state.clock.elapsedTime;
+        groupRef.current.rotation.set(0, avatar.rotation[1], 0);
+        groupRef.current.position.y = groundY + (avatar.position[1] ?? 0);
+        if (leftLeg.current) leftLeg.current.rotation.set(-Math.PI / 2, 0, 0.05);
+        if (rightLeg.current) rightLeg.current.rotation.set(-Math.PI / 2, 0, -0.05);
+        // Look down at the book, then lift the head with a little tilt for the "aha!".
+        const aha = readAha(t);
+        if (headRef.current) headRef.current.rotation.set(0.28 - aha * 0.45, 0, aha * 0.12);
+        // Arms angled so both hands meet the book's outer edges.
+        if (leftArm.current) leftArm.current.rotation.set(READ_ARM_PITCH, 0, READ_ARM_ROLL);
+        if (rightArm.current) rightArm.current.rotation.set(READ_ARM_PITCH, 0, -READ_ARM_ROLL);
         return;
     }
     if (leftLeg.current) leftLeg.current.rotation.z = 0;
@@ -2411,7 +3126,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         groupRef.current.rotation.set(0, avatar.rotation[1], 0);
         groupRef.current.position.y = groundY;
         if (leftArm.current) leftArm.current.rotation.set(-0.9 + Math.sin(state.clock.elapsedTime * 4) * 0.12, 0, 0.12);
-        if (rightArm.current) rightArm.current.rotation.set(cookingRecipe === 'drip' ? -1.4 + Math.sin(state.clock.elapsedTime * 2) * 0.08 : -1.05 + Math.sin(state.clock.elapsedTime * 6) * 0.22, Math.sin(state.clock.elapsedTime * 3) * 0.15, cookingRecipe === 'riceball' ? -0.45 : -0.12);
+        if (rightArm.current) rightArm.current.rotation.set(CUP_RECIPES.includes(cookingRecipe ?? '') ? -1.4 + Math.sin(state.clock.elapsedTime * 2) * 0.08 : -1.05 + Math.sin(state.clock.elapsedTime * 6) * 0.22, Math.sin(state.clock.elapsedTime * 3) * 0.15, cookingRecipe === 'riceball' ? -0.45 : -0.12);
         if (leftLeg.current) leftLeg.current.rotation.x = 0;
         if (rightLeg.current) rightLeg.current.rotation.x = 0;
         return;
@@ -2443,8 +3158,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         }
         if(leftLeg.current) leftLeg.current.rotation.x = 0;
         if(rightLeg.current) rightLeg.current.rotation.x = 0;
-        if (leftArm.current) leftArm.current.rotation.set(0.08, 0, 0.12);
-        if (rightArm.current) rightArm.current.rotation.set(0.08, 0, -0.12);
+        if (leftArm.current) leftArm.current.rotation.set(0.08, 0, -0.12);
+        if (rightArm.current) rightArm.current.rotation.set(0.08, 0, 0.12);
         return;
     } else {
         // IDLE / STAND
@@ -2528,14 +3243,52 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
     return tex;
   }, []);
 
+  const neonGradientTexture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 8; canvas.height = 64;
+    const ctx = canvas.getContext('2d')!;
+    const grad = ctx.createLinearGradient(0, 0, 0, 64);
+    grad.addColorStop(0, '#ff3fa4');
+    grad.addColorStop(0.5, '#f6ff3b');
+    grad.addColorStop(1, '#3bf0a0');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 8, 64);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+  }, []);
+
+  const floralTexture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128; canvas.height = 128;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#ffd54a'; ctx.fillRect(0, 0, 128, 128);
+    const flower = (x: number, y: number, petal: string, r: number) => {
+        ctx.fillStyle = petal;
+        for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.8, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = '#e8892b'; ctx.beginPath(); ctx.arc(x, y, r * 0.6, 0, Math.PI * 2); ctx.fill();
+    };
+    [[18, 20, '#ffffff'], [70, 14, '#ff9fb0'], [108, 40, '#ffffff'], [44, 58, '#ffffff'], [96, 88, '#ff9fb0'], [20, 100, '#ff9fb0'], [64, 110, '#ffffff']].forEach(([x, y, c]) => flower(x as number, y as number, c as string, 6));
+    ctx.fillStyle = '#7cc35a';
+    [[40, 30], [90, 60], [30, 80], [110, 116]].forEach(([x, y]) => { ctx.beginPath(); ctx.ellipse(x, y, 5, 2.5, 0.6, 0, Math.PI * 2); ctx.fill(); });
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 1.5);
+    tex.needsUpdate = true;
+    return tex;
+  }, []);
+
   const getLegColor = () => {
     switch(avatar.outfit) {
+        case 'GPP_HOODIE': return '#3b5b8a';
+        case 'WHITE_LONG_DRESS': case 'OFFSHOULDER_SKIRT': case 'GREEN_TANK_FLORAL': return skinColor;
+        case 'NEON_ONEPIECE': return skinColor;
         case 'WHITE_SPA_ROBE': case 'WHITE_TOWEL_WRAP': return skinColor;
         case 'JEANS_BLOUSE': return '#3498db'; 
         case 'YELLOW_SHORTS': return '#333'; 
         case 'GREEN_ONEPIECE': return skinColor;
         case 'BURGUNDY_SWEAT_JEAN_SKIRT': return '#7a1f2b';
-        case 'BLACK_CHIC': return '#2c3e50'; 
+        case 'BLACK_CHIC': return skinColor; 
         case 'BLACK_SUIT': return '#2d3436';
         case 'WHITE_SHIRT_JEANS': return '#3498db';
         case 'NAVY_HOODIE': return '#8d6e63'; 
@@ -2552,6 +3305,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   }
 
   const getBody = () => {
+    const legMode = legModeFor(avatar.pose);
+    const torsoHipY = -torsoH / 2;
     const shoulderWidth = torsoW;
     const torsoHeight = torsoH;
     const torsoDepth = torsoD;
@@ -2559,7 +3314,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
     switch(avatar.outfit) {
         case 'WHITE_SPA_ROBE':
         case 'WHITE_TOWEL_WRAP':
-            return <group position={[0, bodyCenterY, 0]}><SpaOutfit robe={avatar.outfit === 'WHITE_SPA_ROBE'} skin={skinColor} seated={avatar.pose === 'SIT'} /></group>;
+            return <group position={[0, bodyCenterY, 0]}><SpaOutfit robe={avatar.outfit === 'WHITE_SPA_ROBE'} skin={skinColor} legs={legMode} /></group>;
         case 'PINK_BIKINI':
             return (
                 <group position={[0, bodyCenterY, 0]}>
@@ -2584,16 +3339,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                         <SoftBoxGeometry args={[shoulderWidth + 0.02, 0.15, torsoDepth + 0.04]} />
                         <meshToonMaterial color="#7ecbff" />
                     </mesh>
-                    {/* Bikini Bottom */}
-                    <mesh position={[0, -0.25, 0]}>
-                        <SoftBoxGeometry args={[shoulderWidth + 0.01, 0.1, torsoDepth + 0.01]} />
-                        <meshToonMaterial color="#7ecbff" />
-                    </mesh>
-                    {/* Skirt (fitted) */}
-                    <mesh position={[0, -0.22, 0]}>
-                        <SoftBoxGeometry args={[shoulderWidth + 0.02, 0.16, torsoDepth + 0.04]} />
-                        <meshToonMaterial color="#7ecbff" />
-                    </mesh>
+                    {/* Skirt (fitted) — also covers the bikini bottom */}
+                    <Hem color="#7ecbff" width={shoulderWidth + 0.03} depth={torsoDepth + 0.05} topY={-0.14} hipY={torsoHipY} below={0.05} legLength={legH} mode={legMode} />
                 </group>
             );
         case 'PURPLE_BIKINI_GRADIENT_SKIRT':
@@ -2612,10 +3359,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                         <meshToonMaterial color="#5b2bd9" />
                     </mesh>
                     {/* Gradient Skirt (fitted) */}
-                    <mesh position={[0, -0.14, 0]}>
-                        <SoftBoxGeometry args={[shoulderWidth + 0.02, 0.24, torsoDepth + 0.04]} />
-                        <meshToonMaterial map={purpleGradientSkirtTexture} color="white" />
-                    </mesh>
+                    <Hem color="white" map={purpleGradientSkirtTexture} width={shoulderWidth + 0.03} depth={torsoDepth + 0.05} topY={-0.02} hipY={torsoHipY} below={0.06} legLength={legH} mode={legMode} />
                 </group>
             );
         case 'BLACK_ONEPIECE':
@@ -2668,9 +3412,9 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                         <SoftBoxGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} />
                         <meshToonMaterial color={skinColor} />
                     </mesh>
-                    {/* Dress bodice */}
-                    <mesh position={[0, 0.02, 0.01]}>
-                        <SoftBoxGeometry args={[shoulderWidth + 0.04, torsoHeight * 0.9, torsoDepth + 0.06]} />
+                    {/* Dress bodice: full torso height so no skin edge shows through */}
+                    <mesh position={[0, -0.005, 0]}>
+                        <SoftBoxGeometry args={[shoulderWidth + 0.04, torsoHeight - 0.01, torsoDepth + 0.06]} />
                         <meshToonMaterial color="#6fbf4b" />
                     </mesh>
                     {/* Thin straps */}
@@ -2683,10 +3427,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                         <meshToonMaterial color="#6fbf4b" />
                     </mesh>
                     {/* Fitted midi skirt */}
-                    <mesh position={[0, skirtTopY - skirtHeight / 2 + 0.02, 0]}>
-                        <SoftBoxGeometry args={[shoulderWidth + 0.02, skirtHeight, torsoDepth + 0.05]} />
-                        <meshToonMaterial color="#5aa63c" />
-                    </mesh>
+                    <Hem color="#5aa63c" width={shoulderWidth + 0.06} depth={torsoDepth + 0.08} topY={skirtTopY} hipY={torsoHipY} below={Math.max(0, torsoHipY - (skirtTopY - skirtHeight + 0.02))} legLength={legH} mode={legMode} />
                 </group>
             );
         }
@@ -2734,20 +3475,85 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     >
                         ★
                     </Text>
-                    {/* Denim ankle-length skirt */}
-                    <mesh position={[0, -torsoHeight / 2 - skirtHeight / 2 + 0.04, 0]}>
-                        <cylinderGeometry args={[shoulderWidth * 0.5, shoulderWidth * 0.68, skirtHeight, 32]} />
-                        <meshToonMaterial color="#2f4f7b" />
-                    </mesh>
+                    {/* Denim long skirt: flared when standing, draped over the lap when seated */}
+                    {legMode === 'standing'
+                        ? <mesh position={[0, -torsoHeight / 2 - skirtHeight / 2 + 0.04, 0]}>
+                            <cylinderGeometry args={[shoulderWidth * 0.5, shoulderWidth * 0.68, skirtHeight, 32]} />
+                            <meshToonMaterial color="#2f4f7b" />
+                        </mesh>
+                        : <Hem color="#2f4f7b" width={shoulderWidth + 0.06} depth={torsoDepth + 0.08} topY={torsoHipY + 0.04} hipY={torsoHipY} below={skirtHeight - 0.04} legLength={legH} mode={legMode} />}
                 </group>
             );
         }
         case 'BLACK_CHIC':
+             // All-black dress: fitted bodice, thin straps, satin waist sash and a midi A-line skirt.
              return (
                 <group position={[0, bodyCenterY, 0]}>
-                    <mesh><SoftBoxGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color="#2d3436" /></mesh>
+                    <mesh><SoftBoxGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
+                    <mesh position={[0, -0.02, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.04, torsoHeight - 0.04, torsoDepth + 0.06]} /><meshToonMaterial color="#1e1f24" /></mesh>
+                    {[-1, 1].map(side => <mesh key={side} position={[side * (shoulderWidth / 2 - 0.055), torsoHeight / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.028, 0.07, torsoDepth + 0.07]} /><meshToonMaterial color="#1e1f24" /></mesh>)}
+                    <mesh position={[0, -0.06, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.06, 0.04, torsoDepth + 0.08]} /><meshToonMaterial color="#3a3c44" polygonOffset polygonOffsetFactor={-1} /></mesh>
+                    <Hem color="#1e1f24" width={shoulderWidth + 0.08} depth={torsoDepth + 0.1} topY={-0.08} hipY={torsoHipY} below={0.22} legLength={legH} mode={legMode} />
                 </group>
              );
+        case 'WHITE_LONG_DRESS':
+            // Flowy white maxi dress: thin straps, a smocked bodice, ribbon at the waist and a lace-trimmed hem.
+            return (
+                <group position={[0, bodyCenterY, 0]}>
+                    <mesh><SoftBoxGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
+                    <mesh position={[0, -0.03, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.04, torsoHeight - 0.06, torsoDepth + 0.06]} /><meshToonMaterial color="#fffdf8" /></mesh>
+                    {[-1, 1].map(side => <mesh key={side} position={[side * (shoulderWidth / 2 - 0.06), torsoHeight / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.022, 0.07, torsoDepth + 0.07]} /><meshToonMaterial color="#fffdf8" /></mesh>)}
+                    {[0.12, 0.07, 0.02].map(y => <mesh key={y} position={[0, y, torsoDepth / 2 + 0.031]}><boxGeometry args={[shoulderWidth - 0.04, 0.006, 0.004]} /><meshToonMaterial color="#efe6d6" /></mesh>)}
+                    <mesh position={[0, -0.07, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.06, 0.03, torsoDepth + 0.08]} /><meshToonMaterial color="#f2d7c9" polygonOffset polygonOffsetFactor={-1} /></mesh>
+                    <Hem color="#fffdf8" width={shoulderWidth + 0.1} depth={torsoDepth + 0.12} topY={-0.08} hipY={torsoHipY} below={0.3} legLength={legH} mode={legMode} />
+                </group>
+            );
+        case 'OFFSHOULDER_SKIRT':
+            // Off-shoulder ruffled blouse (bare shoulders) with a rose pleated midi skirt.
+            return (
+                <group position={[0, bodyCenterY, 0]}>
+                    <mesh><SoftBoxGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
+                    <mesh position={[0, -0.06, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.04, torsoHeight - 0.14, torsoDepth + 0.06]} /><meshToonMaterial color="#fff3e6" /></mesh>
+                    {/* Ruffled neckline band sitting across the upper arms */}
+                    <mesh position={[0, 0.15, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.16, 0.07, torsoDepth + 0.08]} /><meshToonMaterial color="#fff3e6" /></mesh>
+                    {Array.from({ length: 9 }, (_, i) => <mesh key={i} position={[-0.2 + i * 0.05, 0.11, torsoDepth / 2 + 0.045]} scale={[1, 0.7, 0.45]}><sphereGeometry args={[0.03, 8, 6]} /><meshToonMaterial color="#fff8ef" /></mesh>)}
+                    <Hem color="#e7a9b6" width={shoulderWidth + 0.06} depth={torsoDepth + 0.09} topY={-0.12} hipY={torsoHipY} below={0.17} legLength={legH} mode={legMode} />
+                </group>
+            );
+        case 'GREEN_TANK_FLORAL':
+            // Grass-green ribbed tank top with a yellow floral midi skirt.
+            return (
+                <group position={[0, bodyCenterY, 0]}>
+                    <mesh><SoftBoxGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
+                    <mesh position={[0, -0.02, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.03, torsoHeight - 0.06, torsoDepth + 0.04]} /><meshToonMaterial color="#7cc35a" /></mesh>
+                    {[-1, 1].map(side => <mesh key={side} position={[side * (shoulderWidth / 2 - 0.07), torsoHeight / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.05, 0.07, torsoDepth + 0.05]} /><meshToonMaterial color="#7cc35a" /></mesh>)}
+                    {[-0.08, -0.04, 0, 0.04, 0.08].map(x => <mesh key={x} position={[x, 0.02, torsoDepth / 2 + 0.021]}><boxGeometry args={[0.004, torsoHeight - 0.14, 0.003]} /><meshToonMaterial color="#6aae4a" /></mesh>)}
+                    <Hem color="white" map={floralTexture} width={shoulderWidth + 0.08} depth={torsoDepth + 0.1} topY={-0.1} hipY={torsoHipY} below={0.2} legLength={legH} mode={legMode} />
+                </group>
+            );
+        case 'GPP_HOODIE':
+            // Heather-grey oversized hoodie with an arched "gpp" logo, ribbed hem and a hood.
+            return (
+                <group position={[0, bodyCenterY, 0]}>
+                    <mesh position={[0, -0.01, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.05, torsoHeight + 0.02, torsoDepth + 0.06]} /><meshToonMaterial color="#b9bec4" /></mesh>
+                    <mesh position={[0, -torsoHeight / 2 - 0.01, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.04, 0.05, torsoDepth + 0.05]} /><meshToonMaterial color="#a6acb3" polygonOffset polygonOffsetFactor={-1} /></mesh>
+                    {/* Hood resting on the back and the neckline */}
+                    <mesh position={[0, torsoHeight / 2 - 0.01, -0.09]} rotation={[0.35, 0, 0]} scale={[1, 0.75, 0.9]}><sphereGeometry args={[0.14, 16, 12, 0, Math.PI * 2, 0, Math.PI / 1.6]} /><meshToonMaterial color="#b0b5bb" side={THREE.DoubleSide} /></mesh>
+                    <mesh position={[0, torsoHeight / 2 - 0.005, 0.02]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.1, 0.022, 8, 20]} /><meshToonMaterial color="#a6acb3" /></mesh>
+                    {/* Arched logo */}
+                    {['g', 'p', 'p'].map((ch, i) => <Text key={i} position={[(i - 1) * 0.07, 0.07 + (i === 1 ? 0.012 : 0), torsoDepth / 2 + 0.034]} rotation={[0, 0, (1 - i) * 0.12]} fontSize={0.085} color="#1f2d55" anchorX="center" anchorY="middle" fontWeight={900} outlineWidth={0.004} outlineColor="#ffffff">{ch}</Text>)}
+                </group>
+            );
+        case 'NEON_ONEPIECE':
+            // One-piece swimsuit with a neon pink → lemon → lime gradient and high-cut legs.
+            return (
+                <group position={[0, bodyCenterY, 0]}>
+                    <mesh><SoftBoxGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
+                    <mesh position={[0, -0.02, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.02, torsoHeight - 0.06, torsoDepth + 0.03]} /><meshToonMaterial map={neonGradientTexture} color="white" /></mesh>
+                    {[-1, 1].map(side => <mesh key={side} position={[side * (shoulderWidth / 2 - 0.06), torsoHeight / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.03, 0.07, torsoDepth + 0.04]} /><meshToonMaterial color="#ff3fa4" /></mesh>)}
+                    <mesh position={[0, -0.25, 0]}><SoftBoxGeometry args={[shoulderWidth - 0.04, 0.08, torsoDepth + 0.025]} /><meshToonMaterial color="#3bf0a0" /></mesh>
+                </group>
+            );
         case 'BLACK_SUIT':
             return (
                 <group position={[0, bodyCenterY, 0]}>
@@ -2780,17 +3586,14 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     {/* Long raincoat to knee */}
-                    <mesh position={[0, -0.14, 0]}>
-                        <SoftBoxGeometry args={[0.42, 0.7, 0.28]} />
-                        <meshToonMaterial color="#f1c40f" />
-                    </mesh>
-                    {/* Front placket */}
-                    <mesh position={[0, -0.14, 0.15]}>
-                        <SoftBoxGeometry args={[0.1, 0.7, 0.02]} />
+                    <Hem color="#f1c40f" width={0.42} depth={0.28} topY={0.21} hipY={torsoHipY} below={0.24} legLength={legH} mode={legMode} />
+                    {/* Front placket (stops at the hip when the coat drapes over the lap) */}
+                    <mesh position={[0, legMode === 'standing' ? -0.14 : -0.02, 0.15]}>
+                        <SoftBoxGeometry args={[0.1, legMode === 'standing' ? 0.7 : 0.46, 0.02]} />
                         <meshToonMaterial color="#f6c453" />
                     </mesh>
                     {/* Snap buttons */}
-                    {[-0.32, -0.12, 0.08, 0.28].map((y, i) => (
+                    {[-0.32, -0.12, 0.08, 0.28].filter(y => legMode === 'standing' || y > torsoHipY).map((y, i) => (
                         <mesh key={`rain-btn-${i}`} position={[0, y, 0.165]}>
                             <cylinderGeometry args={[0.018, 0.018, 0.015, 12]} />
                             <meshStandardMaterial color="#dfe6e9" />
@@ -2806,7 +3609,9 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
              return (
                 <group position={[0, bodyCenterY - 0.05, 0]}>
                     <mesh position={[0, 0.15, 0]}><SoftBoxGeometry args={[0.3, 0.3, 0.2]} /><meshToonMaterial color="#FFB7B2" /></mesh>
-                    <mesh position={[0, -0.2, 0]}><coneGeometry args={[0.28, 0.6, 32]} /><meshToonMaterial color="#FFB7B2" /></mesh>
+                    {legMode === 'standing'
+                        ? <mesh position={[0, -0.2, 0]}><coneGeometry args={[0.28, 0.6, 32]} /><meshToonMaterial color="#FFB7B2" /></mesh>
+                        : <Hem color="#FFB7B2" width={0.4} depth={0.3} topY={-0.05} hipY={-0.2} below={0.25} legLength={legH} mode={legMode} />}
                 </group>
             );
     }
@@ -2839,12 +3644,16 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   const shoulderY = bodyCenterY + torsoH / 2;
   const headY = bodyCenterY + torsoH / 2 + 0.24;
   const legX = 0.1;
-  const armX = torsoW / 2 + shoulderW / 2 - 0.018;
+  // Pivot the arms a little below and inside the torso's top corner, so the rounded
+  // shoulder ball (below) bridges arm and torso at any arm angle.
+  const armX = torsoW / 2 + shoulderW / 2 - 0.03;
+  const armPivotY = shoulderY - 0.045;
+  const shoulderBallR = Math.max(shoulderW, shoulderD) * 0.62;
   const footY = -legH + footH / 2;
   const bootY = -legH + bootH / 2;
   const bareFootY = -legH + bareFootH / 2;
   const sandalY = -legH + footH / 4;
-  const shoeCoverH = avatar.shoes === 'BLACK_BOOTS' ? bootH
+  const shoeCoverH = avatar.shoes === 'COGNAC_KNEE_BOOTS' ? 0.28 : avatar.shoes === 'CREAM_FLUFFY_BOOTS' ? 0.16 : avatar.shoes === 'BLACK_BOOTS' ? bootH
       : avatar.shoes === 'BAREFOOT' ? bareFootH
       : avatar.shoes === 'BLACK_SANDALS' ? footH / 2 : footH;
   // End the leg inside the shoe collar; shared sole faces flicker when seated.
@@ -2859,7 +3668,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         case 'YELLOW_SHORTS': case 'YELLOW_RAINCOAT': return '#f1c40f';
         case 'GREEN_ONEPIECE': return skinColor;
         case 'BURGUNDY_SWEAT_JEAN_SKIRT': return '#7a1f2b';
-        case 'BLACK_CHIC': case 'BLACK_SUIT': case 'BLACK_RASHGUARD': return '#2d3436';
+        case 'BLACK_SUIT': case 'BLACK_RASHGUARD': return '#2d3436';
+        case 'GPP_HOODIE': return '#b9bec4';
         case 'NAVY_HOODIE': return '#1a237e';
         case 'GREY_HOODIE': return '#bdc3c7';
         default: return skinColor;
@@ -2897,6 +3707,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
               {avatar.shoes === 'GREEN_SNEAKERS' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#2ecc71" /></mesh>}
               {avatar.shoes === 'BLACK_BOOTS' && <mesh position={[0, bootY, 0.025]}><SoftBoxGeometry args={[footW, bootH, footD]} /><meshToonMaterial color="#2d3436" /></mesh>}
               {avatar.shoes === 'BLACK_SANDALS' && <mesh position={[0, sandalY, 0.025]}><SoftBoxGeometry args={[footW, footH * 0.5, footD]} /><meshStandardMaterial color="#2d3436" /></mesh>}
+              {(avatar.shoes === 'COGNAC_KNEE_BOOTS' || avatar.shoes === 'CREAM_FLUFFY_BOOTS') && <FancyBoot kind={avatar.shoes} legLength={legH} legW={legW} legD={legD} footW={footW} footD={footD} />}
               {avatar.shoes === 'GREY_SNEAKERS' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#95a5a6" /></mesh>}
               {avatar.shoes === 'BLACK_SNEAKERS_M' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#2d3436" /></mesh>}
               {avatar.shoes === 'BAREFOOT' && (
@@ -2915,6 +3726,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
               {avatar.shoes === 'GREEN_SNEAKERS' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#2ecc71" /></mesh>}
               {avatar.shoes === 'BLACK_BOOTS' && <mesh position={[0, bootY, 0.025]}><SoftBoxGeometry args={[footW, bootH, footD]} /><meshToonMaterial color="#2d3436" /></mesh>}
               {avatar.shoes === 'BLACK_SANDALS' && <mesh position={[0, sandalY, 0.025]}><SoftBoxGeometry args={[footW, footH * 0.5, footD]} /><meshStandardMaterial color="#2d3436" /></mesh>}
+              {(avatar.shoes === 'COGNAC_KNEE_BOOTS' || avatar.shoes === 'CREAM_FLUFFY_BOOTS') && <FancyBoot kind={avatar.shoes} legLength={legH} legW={legW} legD={legD} footW={footW} footD={footD} />}
               {avatar.shoes === 'GREY_SNEAKERS' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#95a5a6" /></mesh>}
               {avatar.shoes === 'BLACK_SNEAKERS_M' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#2d3436" /></mesh>}
               {avatar.shoes === 'BAREFOOT' && (
@@ -2926,6 +3738,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
            </group>
         </group>
         {getBody()}
+        <group position={[0, bodyCenterY, 0]}><OutfitDetails outfit={avatar.outfit} legs={legModeFor(avatar.pose)} /></group>
         <mesh position={[0, shoulderY + 0.035, 0]}>
            <capsuleGeometry args={[0.065, 0.065, 6, 16]} />
            <meshToonMaterial color={skinColor} />
@@ -2933,8 +3746,13 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         
         {avatar.accessories.includes('FLOWER_LEI') && <group position={[0, shoulderY, 0]}><FlowerLei halfWidth={necklaceHalfWidth + 0.018} halfDepth={necklaceHalfDepth + 0.018} /></group>}
         {avatar.accessories.includes('SHELL_NECKLACE') && <group position={[0, shoulderY, 0]}><ShellNecklace halfWidth={necklaceHalfWidth} halfDepth={necklaceHalfDepth} /></group>}
+        {(avatar.accessories.includes('SCARF_WHITE') || avatar.accessories.includes('SCARF_BLACK')) && <group position={[0, shoulderY + 0.025, 0]}><ThinScarf color={avatar.accessories.includes('SCARF_BLACK') ? '#26262b' : '#f8f6f0'} /></group>}
         {/* Arms - Blocky and connected */}
-        <group position={[0, shoulderY, 0]}> 
+        <group position={[0, armPivotY, 0]}> 
+           {/* Body-fixed shoulder joints: stay put while the arms rotate, so there is never a gap. */}
+           {[-1, 1].map(side => <mesh key={`shoulder${side}`} position={[side * (armX - 0.012), 0.045 - shoulderBallR * 0.92 - 0.004, 0]} scale={[1, 0.92, 0.95]}>
+               <sphereGeometry args={[shoulderBallR, 18, 14]} /><meshToonMaterial color={getArmColor()} />
+           </mesh>)}
            {/* Left Arm Pivot */}
            <group ref={leftArm} position={[-armX, 0, 0]} rotation={[0, 0, 0]}>
               <mesh position={[shoulderInset, -0.025, 0]} scale={[1, 0.95, 0.9]}><sphereGeometry args={[0.052, 16, 12]} /><meshToonMaterial color={getArmColor()} /></mesh>
@@ -2989,9 +3807,51 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                   <SoftBoxGeometry args={[handW, handHUsed, handD]} />
                   <meshToonMaterial color={skinColor} />
               </mesh>
-              {avatar.pose === 'COOK' && cookingRecipe === 'drip' && <mesh position={[0, -(taperH + armHUsed), 0.08]}><cylinderGeometry args={[0.05, 0.07, 0.1, 12]} /><meshStandardMaterial color="#a9b4b0" /></mesh>}
+              {avatar.pose === 'EAT' && !CUP_RECIPES.includes(mealId ?? '') && !mealId?.startsWith('cocktail:') && !mealId?.startsWith('snack:') && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.04]} rotation={[0.6, 0, 0]}>
+                  <mesh><cylinderGeometry args={[0.008, 0.008, 0.18, 6]} /><meshStandardMaterial color="#c9ced2" metalness={0.7} roughness={0.3} /></mesh>
+                  <mesh position={[0, -0.1, 0]} scale={[1, 0.4, 1.3]}><sphereGeometry args={[0.03, 8, 6]} /><meshStandardMaterial color="#c9ced2" metalness={0.7} roughness={0.3} /></mesh>
+              </group>}
+              {avatar.pose === 'EAT' && CUP_RECIPES.includes(mealId ?? '') && <group position={[0, -(taperH + armHUsed), 0.07]}>
+                  <mesh><cylinderGeometry args={[0.045, 0.04, 0.09, 12]} /><meshStandardMaterial color="#ffffff" /></mesh>
+                  <mesh position={[0, -0.046, 0]} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[0.04, 12]} /><meshStandardMaterial color={TEA_COLORS[mealId ?? 'drip']} side={THREE.DoubleSide} /></mesh>
+              </group>}
+              {avatar.pose === 'ACT' && (mealId === 'act:drink' || mealId === 'act:eat') && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.05]}>
+                  {mealId === 'act:drink'
+                      ? <><mesh><cylinderGeometry args={[0.045, 0.04, 0.1, 12]} /><meshStandardMaterial color="#ffffff" /></mesh><mesh position={[0, -0.051, 0]} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[0.04, 12]} /><meshStandardMaterial color="#8a5a35" side={THREE.DoubleSide} /></mesh></>
+                      : <mesh position={[0, -0.04, 0]}><sphereGeometry args={[0.045, 12, 10]} /><meshStandardMaterial color="#e8a54a" /></mesh>}
+              </group>}
+              {avatar.pose === 'ACT' && mealId === 'act:throw' && <mesh position={[0, -(taperH + armHUsed + handHUsed / 2) - 0.03, 0.02]}><sphereGeometry args={[0.05, 12, 10]} /><meshStandardMaterial color="#ffffff" /></mesh>}
+              {avatar.pose === 'ACT' && mealId === 'act:game' && <mesh position={[0, -(taperH + armHUsed + handHUsed / 2) - 0.01, 0.05]} rotation={[0.4, 0, 0]}><boxGeometry args={[0.16, 0.03, 0.07]} /><meshStandardMaterial color="#3fb7e0" /></mesh>}
+              {avatar.pose === 'EAT' && mealId === 'snack:marshmallow' && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.02]} rotation={[0.3, 0, 0]}>
+                  <mesh position={[0, -0.12, 0]}><cylinderGeometry args={[0.007, 0.009, 0.26, 6]} /><meshStandardMaterial color="#a77b4f" /></mesh>
+                  <mesh position={[0, -0.27, 0]}><cylinderGeometry args={[0.035, 0.035, 0.06, 12]} /><meshStandardMaterial color="#d49a4e" roughness={0.5} /></mesh>
+              </group>}
+              {avatar.pose === 'EAT' && mealId?.startsWith('snack:bung') && <group position={[0, -(taperH + armHUsed + handHUsed / 2) - 0.03, 0.05]} rotation={[0, Math.PI / 2, Math.PI / 2]}><FishBread scale={1.1} /></group>}
+              {avatar.pose === 'ROAST' && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.02]}>
+                  <mesh position={[0, -0.3, 0]}><cylinderGeometry args={[0.008, 0.01, 0.62, 6]} /><meshStandardMaterial color="#a77b4f" /></mesh>
+                  <RoastedMarshmallow position={[0, -0.63, 0]} />
+              </group>}
+              {avatar.pose === 'FISH' && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.02]} rotation={[Math.PI / 2 - 0.15, 0, 0]}>
+                  <mesh position={[0, 0.6, 0]}><cylinderGeometry args={[0.006, 0.016, 1.25, 6]} /><meshStandardMaterial color="#3b2a1d" /></mesh>
+                  <group ref={el => { ROD_TIP.current = el; }} position={[0, 1.22, 0]} />
+                  <mesh position={[0, 0.08, 0.03]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.035, 0.035, 0.03, 12]} /><meshStandardMaterial color="#c9ced2" metalness={0.6} /></mesh>
+              </group>}
+              {avatar.pose === 'WRITE' && <mesh position={[0, -(taperH + armHUsed + handHUsed / 2) - 0.04, 0.03]} rotation={[0.4, 0, 0]}><cylinderGeometry args={[0.007, 0.007, 0.13, 6]} /><meshStandardMaterial color="#2c5aa0" /></mesh>}
+              {avatar.pose === 'LOYLY' && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.03]}>
+                  <mesh position={[0, -0.05, 0.12]} rotation={[1.3, 0, 0]}><cylinderGeometry args={[0.012, 0.014, 0.32, 6]} /><meshStandardMaterial color="#b98a55" /></mesh>
+                  <mesh position={[0, -0.09, 0.28]}><sphereGeometry args={[0.05, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshStandardMaterial color="#a8794a" side={THREE.DoubleSide} /></mesh>
+              </group>}
+              {avatar.pose === 'MIX' && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.05]} rotation={[-Math.PI / 2, 0, 0]}>
+                  {/* Cobbler shaker held upright in the hand (arm's local +z points up while shaking) */}
+                  <mesh position={[0, -0.02, 0]}><cylinderGeometry args={[0.058, 0.045, 0.17, 20]} /><meshStandardMaterial color="#e3e7ea" metalness={0.9} roughness={0.18} /></mesh>
+                  <mesh position={[0, -0.11, 0]}><cylinderGeometry args={[0.06, 0.06, 0.018, 20]} /><meshStandardMaterial color="#c9ced2" metalness={0.9} roughness={0.2} /></mesh>
+                  <mesh position={[0, -0.155, 0]}><cylinderGeometry args={[0.032, 0.056, 0.075, 20]} /><meshStandardMaterial color="#e3e7ea" metalness={0.9} roughness={0.18} /></mesh>
+                  <mesh position={[0, -0.205, 0]}><cylinderGeometry args={[0.028, 0.032, 0.035, 16]} /><meshStandardMaterial color="#d4d9dc" metalness={0.9} roughness={0.2} /></mesh>
+                  <mesh position={[0, 0.07, 0]}><cylinderGeometry args={[0.046, 0.046, 0.01, 20]} /><meshStandardMaterial color="#b9bfc3" metalness={0.9} roughness={0.25} /></mesh>
+              </group>}
+              {avatar.pose === 'COOK' && CUP_RECIPES.includes(cookingRecipe ?? '') && <mesh position={[0, -(taperH + armHUsed), 0.08]}><cylinderGeometry args={[0.05, 0.07, 0.1, 12]} /><meshStandardMaterial color="#a9b4b0" /></mesh>}
               {avatar.pose === 'COOK' && cookingRecipe === 'riceball' && <mesh position={[0, -(taperH + armHUsed), 0.06]}><sphereGeometry args={[0.045, 10, 8]} /><meshStandardMaterial color="#fff5da" /></mesh>}
-              {avatar.pose === 'COOK' && cookingRecipe !== 'drip' && cookingRecipe !== 'riceball' && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.04]}>
+              {avatar.pose === 'COOK' && !CUP_RECIPES.includes(cookingRecipe ?? '') && cookingRecipe !== 'riceball' && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.04]}>
                   <mesh rotation={[0.5, 0, 0]}><cylinderGeometry args={[0.009, 0.009, 0.24, 8]} /><meshStandardMaterial color="#9e7951" /></mesh>
                   <mesh position={[0, -0.11, -0.05]} scale={[0.6, 1, 0.3]}><sphereGeometry args={[0.04, 10, 8]} /><meshStandardMaterial color="#9e7951" /></mesh>
               </group>}
@@ -3008,7 +3868,60 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
            </group>
         </group>
 
-        <group position={[0, headY, 0]} rotation={[0, 0, 0]}>
+        {avatar.pose === 'FLOAT' && <group position={[0, legH + 0.12, 0]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.34, 0.13, 12, 32]} /><meshStandardMaterial color="#ff8fb1" /></mesh>
+            {[0, 1, 2, 3].map(i => <mesh key={i} position={[Math.cos(i * Math.PI / 2 + 0.4) * 0.34, 0, Math.sin(i * Math.PI / 2 + 0.4) * 0.34]} rotation={[0, -(i * Math.PI / 2 + 0.4), 0]} scale={[0.4, 1.02, 1.02]}><sphereGeometry args={[0.135, 10, 8]} /><meshStandardMaterial color="#ffffff" /></mesh>)}
+        </group>}
+        {avatar.pose === 'EAT' && mealId?.startsWith('cocktail:') && (() => {
+            const drink = COCKTAILS.find(c => `cocktail:${c.id}` === mealId);
+            if (!drink?.gradient) return null;
+            // Glass on the counter in front; a long straw runs from the glass up to the lips.
+            const glassTop: [number, number, number] = [0, 0.67, 0.45];
+            const lips: [number, number, number] = [0, headY - 0.14, 0.2];
+            const dy = lips[1] - glassTop[1], dz = lips[2] - glassTop[2];
+            const len = Math.hypot(dy, dz);
+            return <group>
+                <group position={[0, 0.46, 0.45]}><SippedGlass gradient={drink.gradient} /></group>
+                <mesh position={[0.01, (glassTop[1] + lips[1]) / 2 - 0.04, (glassTop[2] + lips[2]) / 2]} rotation={[Math.atan2(dz, dy), 0, 0]}>
+                    <cylinderGeometry args={[0.008, 0.008, len + 0.12, 8]} /><meshStandardMaterial color="#ff6f91" />
+                </mesh>
+            </group>;
+        })()}
+        {avatar.pose === 'EAT' && !mealId?.startsWith('cocktail:') && mealId && !CUP_RECIPES.includes(mealId) && !mealId.startsWith('snack:') && <group position={[0, legH + 0.23, 0.42]}><FoodModel meal={mealId} /></group>}
+        {/* Ukulele held across the body, neck toward the left hand */}
+        {avatar.pose === 'UKE' && <group position={[0.02, legH + 0.22, 0.2]} rotation={[0, 0, 1.0]}><UkuleleModel scale={1.15} /></group>}
+        {avatar.pose === 'WRITE' && <mesh position={[-0.05, armPivotY - 0.2, 0.36]} rotation={[-1.05, 0, 0.2]}><planeGeometry args={[0.2, 0.26]} /><meshStandardMaterial color="#fffaf0" side={THREE.DoubleSide} /></mesh>}
+        {avatar.pose === 'SURF' && <group position={[0, 0.02, 0]}>
+            <mesh scale={[1.05, 0.045, 0.28]}><sphereGeometry args={[1, 20, 10]} /><meshStandardMaterial color="#ffffff" /></mesh>
+            <mesh position={[0, 0.03, 0]} scale={[1.0, 0.02, 0.06]}><sphereGeometry args={[1, 16, 6]} /><meshStandardMaterial color="#ff7a59" /></mesh>
+        </group>}
+        {avatar.pose === 'WEAVE' && (() => {
+            const reach = taperH + armHUsed + handHUsed / 2;
+            const y = armPivotY - reach * Math.cos(READ_ARM_ROLL) * Math.cos(READ_ARM_PITCH);
+            const z = -reach * Math.cos(READ_ARM_ROLL) * Math.sin(READ_ARM_PITCH);
+            return <group position={[0, y - 0.04, z]} rotation={[-0.6, 0, 0]}>
+                <mesh><torusGeometry args={[0.13, 0.012, 6, 24]} /><meshStandardMaterial color="#5a8f3e" /></mesh>
+                {Array.from({ length: 9 }, (_, i) => { const a = Math.PI * 0.15 + i * 0.3; return <mesh key={i} position={[Math.cos(a) * 0.13, Math.sin(a) * 0.13, 0]}><sphereGeometry args={[0.026, 8, 6]} /><meshStandardMaterial color={['#ffffff', '#ffd6e8', '#ffe27a'][i % 3]} /></mesh>; })}
+            </group>;
+        })()}
+        {avatar.pose === 'READ' && (() => {
+            // Hand centre = arm pivot rotated by (pitch, roll): keep the book exactly between the hands.
+            const reach = taperH + armHUsed + handHUsed / 2;
+            const handY = armPivotY - reach * Math.cos(READ_ARM_ROLL) * Math.cos(READ_ARM_PITCH);
+            const handZ = -reach * Math.cos(READ_ARM_ROLL) * Math.sin(READ_ARM_PITCH);
+            const handX = armX - reach * Math.sin(READ_ARM_ROLL);
+            return <ReadingBook position={[0, handY + 0.02, handZ + 0.02]} halfWidth={handX + 0.03} />;
+        })()}
+        <group ref={headRef} position={[0, headY, 0]} rotation={[0, 0, 0]}>
+            {avatar.pose === 'READ' && <ReadingAha />}
+            {avatar.pose === 'NAP' && <SleepyZs />}
+            {avatar.pose === 'SNORKEL' && <group>
+                <mesh position={[0, 0.03, 0.2]}><boxGeometry args={[0.3, 0.13, 0.08]} /><meshStandardMaterial color="#9fe3f0" transparent opacity={0.6} roughness={0.1} /></mesh>
+                <mesh position={[0, 0.03, 0.155]}><boxGeometry args={[0.33, 0.16, 0.03]} /><meshStandardMaterial color="#2f7f93" /></mesh>
+                <mesh position={[0, 0.03, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.225, 0.015, 6, 28]} /><meshStandardMaterial color="#2f7f93" /></mesh>
+                <mesh position={[0.2, 0.05, -0.2]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.022, 0.022, 0.42, 8]} /><meshStandardMaterial color="#ffcf4a" /></mesh>
+                <mesh position={[0.2, 0.05, -0.43]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.03, 0.03, 0.06, 8]} /><meshStandardMaterial color="#f06b4f" /></mesh>
+            </group>}
             {/* Hood part of raincoat - visible behind head */}
             {avatar.outfit === 'YELLOW_RAINCOAT' && (
                 <group position={[0, -0.1, -0.15]} rotation={[0.2, 0, 0]}>
@@ -3029,37 +3942,44 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             </mesh>
             <group position={[0, 0, 0.20]}> 
                {/* Eyes with Blinking */}
-               <mesh position={[-0.08, 0.02, 0]} scale={[1, isBlinking ? 0.1 : 1, 1]}>
-                  <sphereGeometry args={[0.025]} />
-                  <meshBasicMaterial color="#111" />
-               </mesh>
-               <mesh position={[0.08, 0.02, 0]} scale={[1, isBlinking ? 0.1 : 1, 1]}>
-                  <sphereGeometry args={[0.025]} />
-                  <meshBasicMaterial color="#111" />
-               </mesh>
+               <group ref={openEyesRef}>
+                 <mesh position={[-0.08, 0.02, 0]} scale={[1, isBlinking ? 0.1 : 1, 1]}>
+                    <sphereGeometry args={[0.025]} />
+                    <meshBasicMaterial color="#111" />
+                 </mesh>
+                 <mesh position={[0.08, 0.02, 0]} scale={[1, isBlinking ? 0.1 : 1, 1]}>
+                    <sphereGeometry args={[0.025]} />
+                    <meshBasicMaterial color="#111" />
+                 </mesh>
+               </group>
+               {/* Contentedly closed eyes "︶ ︶" with a warm flush, shown while soaking or asleep */}
+               <group ref={closedEyesRef} visible={false}>
+                 {[-0.08, 0.08].map(x => <mesh key={x} position={[x, 0.025, 0.004]} rotation={[0, 0, Math.PI]}>
+                    <torusGeometry args={[0.024, 0.006, 6, 14, Math.PI]} />
+                    <meshBasicMaterial color="#111" />
+                 </mesh>)}
+                 {[-0.11, 0.11].map(x => <mesh key={`f${x}`} position={[x, -0.025, -0.005]} scale={[1.4, 0.7, 0.4]}>
+                    <sphereGeometry args={[0.025, 10, 8]} />
+                    <meshBasicMaterial color="#ff9fb0" transparent opacity={0.55} />
+                 </mesh>)}
+               </group>
                {avatar.blush !== 'NONE' && (
-                 <>
-                   <mesh position={[0.12, -0.02, -0.015]} rotation={[0, -0.2, 0]}>
-                      <circleGeometry args={[0.04]} />
+                 // Blush painted on the cheek curvature (a thin spherical patch just outside the head),
+                 // so it never gets cut by the head like a flat disc did.
+                 <group position={[0, 0, -0.20]}>
+                   {[2.15, 0.991].map(phi => <mesh key={phi} renderOrder={2}>
+                      <sphereGeometry args={[0.2235, 14, 10, phi - 0.3, 0.6, 1.662 - 0.22, 0.44]} />
                       <meshBasicMaterial
                         map={blushTexture}
                         color={avatar.blush === 'HOT_PINK' ? '#ff69b4' : (avatar.blush === 'ORANGE' ? '#ffa502' : '#ffb7b2')}
                         transparent
-                        opacity={1}
+                        opacity={0.85}
                         depthWrite={false}
+                        polygonOffset
+                        polygonOffsetFactor={-2}
                       />
-                   </mesh>
-                   <mesh position={[-0.12, -0.02, -0.015]} rotation={[0, 0.2, 0]}>
-                      <circleGeometry args={[0.04]} />
-                      <meshBasicMaterial
-                        map={blushTexture}
-                        color={avatar.blush === 'HOT_PINK' ? '#ff69b4' : (avatar.blush === 'ORANGE' ? '#ffa502' : '#ffb7b2')}
-                        transparent
-                        opacity={1}
-                        depthWrite={false}
-                      />
-                   </mesh>
-                 </>
+                   </mesh>)}
+                 </group>
                )}
                {avatar.accessories.includes('GLASSES') && (
                    <group position={[0, 0.03, 0.05]}>
@@ -3368,7 +4288,7 @@ const DraggableObject = ({ id, position, rotation, isSelected, onSelect, onMove,
     );
 };
 
-const Pet = ({ pet, position, isSelected, onSelect, onMove, isEditMode, onInteract, greetingText, onCloseGreeting }: any) => {
+const Pet = ({ pet, position, isSelected, onSelect, onMove, isEditMode, onInteract, greetingText, onCloseGreeting, hungry, feeding }: any) => {
     return (
         <DraggableObject
             id={pet.id}
@@ -3382,11 +4302,11 @@ const Pet = ({ pet, position, isSelected, onSelect, onMove, isEditMode, onIntera
             greetingText={greetingText}
             onCloseGreeting={onCloseGreeting}
         >
+            {feeding && <PetBowl kind={feeding} />}
+            {hungry && !feeding && !isEditMode && <HungryHint />}
             {pet.type === 'Maltese' && <Maltese />}
-            {pet.type === 'Poodle' && <QuadrupedAnimal color="white" ears="POINTY" tail="SHORT" />}
-            {pet.type === 'Bichon' && <QuadrupedAnimal color="white" ears="ROUND" tail="CURLY" />}
-            {pet.type === 'Shiba' && <QuadrupedAnimal color="#e67e22" ears="POINTY" tail="CURLY" />}
-            {pet.type === 'CheeseCat' && <CatModel base="#f1c40f" spot="#e67e22" spots={false} />}
+            {DOG_KINDS.includes(pet.type) && <DogModel kind={pet.type} />}
+            {pet.type === 'CheeseCat' && <CatModel base="#f2a54a" spot="#d9822b" spots={false} />}
             {pet.type === 'SpottedCat' && <CatModel base="#bdc3c7" spot="#7f8c8d" spots />}
             {pet.type === 'Koala' && <KoalaModel />}
             {pet.type === 'Quokka' && <QuokkaModel />}
@@ -3589,7 +4509,7 @@ const GameCanvas = ({
     const [bubble, setBubble] = useState<{ id: string; text: string; source: 'auto' | 'click' } | null>(null);
     const [actionMenu, setActionMenu] = useState<{
         id: string;
-        type: 'sunbed' | 'picnic' | 'tent' | 'shelter';
+        type: 'sunbed' | 'picnic' | 'tent' | 'shelter' | 'friend' | 'pet';
         position: [number, number, number];
         rotation?: [number, number, number];
     } | null>(null);
@@ -3694,15 +4614,96 @@ const GameCanvas = ({
         }
     }, [isEditMode, moveTarget, clearBubble]);
 
+    const [flash, setFlash] = useState(false);
+
+    // --- Friends: tap a friend to choose a little interaction, played out by both characters.
+    const [social, setSocial] = useState<{ partnerId: string; kind: SocialKind } | null>(null);
+    const socialTimer = useRef<number | null>(null);
+    useEffect(() => () => { if (socialTimer.current) window.clearTimeout(socialTimer.current); }, []);
+    useEffect(() => { if (gameState.avatar.pose !== 'SOCIAL' && social) setSocial(null); }, [gameState.avatar.pose, social]);
+
+    const startSocial = useCallback((partnerId: string, kind: SocialKind) => {
+        const partner = gameState.partners.find(p => p.id === partnerId);
+        if (!partner || isBusy(gameState)) return;
+        setActionMenu(null);
+        setMoveTarget(null);
+        const me = playerRef.current?.position;
+        const px = partner.position[0], pz = partner.position[2];
+        let dx = (me?.x ?? px + 1) - px, dz = (me?.z ?? pz) - pz;
+        const len = Math.hypot(dx, dz) || 1;
+        dx /= len; dz /= len;
+        const dist = kind === 'hug' ? 0.45 : kind === 'highfive' ? 0.7 : 0.95;
+        const mine: [number, number, number] = [px + dx * dist, 0, pz + dz * dist];
+        const faceMe = Math.atan2(-dx, -dz);
+        const faceFriend = Math.atan2(dx, dz);
+        setGameState((prev: GameState) => ({
+            ...prev,
+            cameraMode: 'ISLAND',
+            avatar: { ...prev.avatar, pose: 'SOCIAL', position: mine, rotation: [0, faceMe, 0] },
+            partners: prev.partners.map(p => p.id === partnerId ? { ...p, rotation: [0, faceFriend, 0] } : p),
+            friendship: { ...prev.friendship, [partnerId]: (prev.friendship?.[partnerId] ?? 0) + 1 },
+            stats: { ...getStats(prev), rest: Math.min(100, currentRest(prev) + 5), restAt: Date.now() },
+        }));
+        setSocial({ partnerId, kind });
+        const lines = SOCIAL_LINES[kind];
+        showBubble(partnerId, lines[Math.floor(Math.random() * lines.length)], 3800, 'click');
+        if (socialTimer.current) window.clearTimeout(socialTimer.current);
+        socialTimer.current = window.setTimeout(() => {
+            setSocial(null);
+            setGameState((prev: GameState) => prev.avatar.pose === 'SOCIAL' ? { ...prev, avatar: { ...prev.avatar, pose: 'IDLE' } } : prev);
+        }, 4000);
+    }, [gameState, setGameState, showBubble]);
+
     const handlePartnerInteract = useCallback((partnerId: string) => {
         lastUserInteractRef.current = Date.now();
-        setActionMenu(null);
-        const text = GREETINGS[Math.floor(Math.random() * GREETINGS.length)];
-        showBubble(partnerId, text, 3000, 'click');
-    }, [showBubble]);
+        const partner = gameState.partners.find(p => p.id === partnerId);
+        if (!partner || isBusy(gameState)) {
+            showBubble(partnerId, GREETINGS[Math.floor(Math.random() * GREETINGS.length)], 3000, 'click');
+            return;
+        }
+        clearBubble();
+        setSelectedItemId(null);
+        setActionMenu({ id: partnerId, type: 'friend', position: partner.position });
+    }, [gameState, showBubble, clearBubble, setSelectedItemId]);
 
-    const handlePetInteract = useCallback(async (pet: PetState) => {
-        lastUserInteractRef.current = Date.now();
+    // --- Pet care: feed, treat, pet. The player crouches beside the pet for a few seconds.
+    const [petCare, setPetCare] = useState<{ petId: string; kind: PetCareKind } | null>(null);
+    const petCareTimer = useRef<number | null>(null);
+    useEffect(() => () => { if (petCareTimer.current) window.clearTimeout(petCareTimer.current); }, []);
+    useEffect(() => { if (gameState.avatar.pose !== 'ACT' && petCare && !gameState.activityJob) setPetCare(null); }, [gameState.avatar.pose, gameState.activityJob, petCare]);
+
+    const startPetCare = useCallback((petId: string, kind: PetCareKind) => {
+        const pet = gameState.pets.find(p => p.id === petId);
+        if (!pet || isBusy(gameState)) return;
+        const cost = PET_CARE[kind].cost;
+        if ((gameState.shells ?? 6) < cost) { showBubble(petId, '조개조각이 부족해요 🐚', 2500, 'click'); setActionMenu(null); return; }
+        setActionMenu(null); setMoveTarget(null);
+        const me = playerRef.current?.position;
+        const px = pet.position[0], pz = pet.position[2];
+        let dx = (me?.x ?? px + 1) - px, dz = (me?.z ?? pz) - pz;
+        const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
+        setGameState((prev: GameState) => ({
+            ...prev,
+            shells: (prev.shells ?? 6) - cost,
+            avatar: { ...prev.avatar, pose: 'ACT', position: [px + dx * 0.7, 0, pz + dz * 0.7], rotation: [0, Math.atan2(-dx, -dz), 0] },
+            pets: prev.pets.map(p => p.id === petId ? { ...p, rotation: [0, Math.atan2(dx, dz), 0] } : p),
+        }));
+        setPetCare({ petId, kind });
+        if (petCareTimer.current) window.clearTimeout(petCareTimer.current);
+        petCareTimer.current = window.setTimeout(() => {
+            setPetCare(null);
+            setGameState((prev: GameState) => ({
+                ...prev,
+                avatar: prev.avatar.pose === 'ACT' ? { ...prev.avatar, pose: 'IDLE' } : prev.avatar,
+                pets: prev.pets.map(p => p.id === petId ? { ...p, love: (p.love ?? 0) + PET_CARE[kind].love, ...(kind !== 'pat' ? { fedAt: Date.now() } : {}) } : p),
+                stats: { ...getStats(prev), rest: Math.min(100, currentRest(prev) + 6), restAt: Date.now() },
+            }));
+            const lines = PET_CARE[kind].lines;
+            showBubble(petId, lines[Math.floor(Math.random() * lines.length)], 3500, 'click');
+        }, 4000);
+    }, [gameState, setGameState, showBubble]);
+
+    const talkToPet = useCallback(async (pet: PetState) => {
         setActionMenu(null);
         showBubble(pet.id, "…", 4000, 'click');
         try {
@@ -3712,6 +4713,13 @@ const GameCanvas = ({
             showBubble(pet.id, GREETINGS[Math.floor(Math.random() * GREETINGS.length)], 4000, 'click');
         }
     }, [gameState.weather, gameState.time, showBubble]);
+
+    const handlePetInteract = useCallback((pet: PetState) => {
+        lastUserInteractRef.current = Date.now();
+        clearBubble();
+        setSelectedItemId(null);
+        setActionMenu({ id: pet.id, type: 'pet', position: pet.position });
+    }, [clearBubble, setSelectedItemId]);
 
     useEffect(() => {
         if (isEditMode) return;
@@ -3765,7 +4773,7 @@ const GameCanvas = ({
     // Pet auto movement handled by PetAutoMover (smooth + frequent)
 
     const handleGroundTap = (e: any) => {
-        if (isEditMode || gameState.cookingJob) return;
+        if (isEditMode || isBusy(gameState)) return;
         e.stopPropagation();
         const point = e.point as THREE.Vector3;
         const target = new THREE.Vector3(point.x, 0, point.z);
@@ -3857,7 +4865,7 @@ const GameCanvas = ({
         }));
     };
 
-    const openActionMenu = useCallback((payload: { id: string; type: 'sunbed' | 'picnic' | 'tent' | 'shelter'; position: [number, number, number]; rotation?: [number, number, number] }) => {
+    const openActionMenu = useCallback((payload: { id: string; type: 'sunbed' | 'picnic' | 'tent' | 'shelter' | 'friend' | 'pet'; position: [number, number, number]; rotation?: [number, number, number] }) => {
         lastUserInteractRef.current = Date.now();
         setMoveTarget(null);
         setSelectedItemId(null);
@@ -3865,13 +4873,17 @@ const GameCanvas = ({
         setActionMenu(payload);
     }, [clearBubble, setSelectedItemId]);
 
+    const collectBeachShell = useCallback((slot: string) => {
+        setGameState((prev: GameState) => ({ ...prev, shells: (prev.shells ?? 6) + 1, beachShellsTakenAt: { ...prev.beachShellsTakenAt, [slot]: Date.now() } }));
+    }, [setGameState]);
+
     const stopMovementActivity = useCallback(() => {
         setMoveTarget(null);
         // Snapshot the live transform before React updates the riding pose.
         const pos = playerRef.current?.position.clone();
         const angle = playerRef.current?.rotation.y ?? 0;
         setGameState((prev: GameState) => {
-            if (!prev.activeBikeId && prev.avatar.pose !== 'RIDE' && prev.avatar.pose !== 'YOGA') return prev;
+            if (!prev.activeBikeId && prev.avatar.pose !== 'RIDE') return prev;
             const x = pos?.x ?? prev.avatar.position[0];
             const z = pos?.z ?? prev.avatar.position[2];
             const park = new THREE.Vector2(x + Math.cos(angle) * 0.85, z - Math.sin(angle) * 0.85);
@@ -3887,7 +4899,7 @@ const GameCanvas = ({
 
     useEffect(() => {
         const handleStop = (event: KeyboardEvent) => {
-            if (event.key === 'Escape' && (gameState.avatar.pose === 'RIDE' || gameState.avatar.pose === 'YOGA')) {
+            if (event.key === 'Escape' && gameState.avatar.pose === 'RIDE') {
                 event.preventDefault();
                 stopMovementActivity();
             }
@@ -3923,13 +4935,13 @@ const GameCanvas = ({
     }, [openActionMenu, toggleItemState, setGameState, onActivityInteract, stopMovementActivity]);
 
     const handleTentInteract = useCallback((tent: TentState) => {
-        if (gameState.cookingJob) return;
+        if (isBusy(gameState)) return;
         stopMovementActivity();
         openActionMenu({ id: tent.id, type: 'tent', position: tent.position });
-    }, [openActionMenu, gameState.cookingJob, stopMovementActivity]);
+    }, [openActionMenu, gameState.cookingJob, gameState.activityJob, stopMovementActivity]);
 
     const applyActionPose = useCallback((pose: 'IDLE' | 'SIT' | 'LIE', position: [number, number, number], opts?: { openTent?: boolean; tentId?: string }) => {
-        if (gameState.cookingJob) return;
+        if (isBusy(gameState)) return;
         lastUserInteractRef.current = Date.now();
         setMoveTarget(null);
         setActionMenu(null);
@@ -3958,7 +4970,7 @@ const GameCanvas = ({
                 }
             };
         });
-    }, [setGameState, setSelectedItemId, gameState.cookingJob]);
+    }, [setGameState, setSelectedItemId, gameState.cookingJob, gameState.activityJob]);
 
     const map = useMemo(()=>[
         { name: 'forward', keys: ['ArrowUp', 'KeyW'] },
@@ -3989,6 +5001,10 @@ const GameCanvas = ({
 
     // Keep the selected surface's pigment; lighting supplies the time-of-day tint.
     const getGroundColor = () => {
+        // Kaikōura: green coastal grassland inland (the grey shingle is drawn as a shore band).
+        if (gameState.islandTheme === KAIKOURA_THEME) return '#7fae5f';
+        // Bora Bora: powder-white coral sand.
+        if (gameState.islandTheme === BORA_THEME) return '#f4e7c8';
         switch (gameState.floor) {
             case FloorType.GRASS: return isSunset || isPink ? "#eccc68" : "#57a95d";
             case FloorType.SNOW: return "#e5edf2";
@@ -4004,21 +5020,21 @@ const GameCanvas = ({
     const waterStyle = useMemo(() => {
         if (waterTheme === WaterTheme.EMERALD) {
             return {
-                color: '#45d1bf',
-                roughness: 0.35,
-                metalness: 0.06,
-                bumpScale: 0.085,
+                color: '#5ee6cf',
+                roughness: 0.22,
+                metalness: 0.05,
+                bumpScale: 0.07,
                 displacementScale: 0.03,
-                opacity: 0.94
+                opacity: 0.68
             };
         }
         return {
-            color: '#3a9ed6',
-            roughness: 0.35,
-            metalness: 0.1,
-            bumpScale: 0.1,
+            color: '#3fc6d6',
+            roughness: 0.25,
+            metalness: 0.08,
+            bumpScale: 0.09,
             displacementScale: 0.04,
-            opacity: 0.96
+            opacity: 0.74
         };
     }, [waterTheme]);
     const obstacleData = useMemo(() => {
@@ -4036,6 +5052,23 @@ const GameCanvas = ({
             japanese_onsen: 1.5,
             outdoor_kitchen: 0.9,
             vegetable_patch: 0.9,
+            snorkel_spot: 0.7,
+            reading_nook: 0.9,
+            nomad_desk: 0.9,
+            photo_zone: 1.2, photo_zone_flower: 1.2,
+            ukulele_stool: 0.5,
+            zen_garden: 1.2, shishi_odoshi: 0.5, herb_planter: 0.4,
+            onsen_hinoki: 1.3, onsen_rock_pool: 2.0, onsen_milky: 1.4, onsen_yuzu: 1.1, onsen_foot: 1.2,
+            swim_ring_stand: 0.8,
+            blue_lagoon: 2.2,
+            star_blanket: 0.9,
+            fishing_spot: 0.9,
+            singing_bowl: 0.4,
+            bungeoppang_cart: 1.0,
+            xmas_tree: 1.0, xmas_gifts: 0.5, xmas_wreath: 0.4, candy_cane_lights: 0.7, xmas_reindeer: 0.6, xmas_sleigh: 0.9, gingerbread_house: 0.7, snow_globe: 0.4,
+            tree_twin_palm: 1.0, tree_banana: 0.8, tree_traveler: 0.8, tree_plumeria: 0.9, tree_hibiscus: 0.7, tree_monstera: 0.7, tree_bird_paradise: 0.6,
+            cocktail_bar: 1.0,
+            fruit_tree: 0.9,
             rain_shelter: 1.8,
             sunbed: 0.9,
             picnic_mat: 1.0,
@@ -4159,6 +5192,31 @@ const GameCanvas = ({
     }, []);
     const actionMenuConfig = useMemo(() => {
         if (!actionMenu) return null;
+        if (actionMenu.type === 'pet') {
+            const pet = gameState.pets.find(p => p.id === actionMenu.id);
+            if (!pet) return null;
+            const hungry = isPetHungry(pet);
+            return {
+                options: [
+                    { label: `${pet.name} · 애정 ${pet.love ?? 0}${hungry ? ' · 배고파요' : ''}`, onSelect: () => setActionMenu(null) },
+                    { label: `밥 주기 (조개 ${PET_CARE.feed.cost})`, onSelect: () => startPetCare(pet.id, 'feed') },
+                    { label: `간식 주기 (조개 ${PET_CARE.treat.cost})`, onSelect: () => startPetCare(pet.id, 'treat') },
+                    { label: '쓰다듬기', onSelect: () => startPetCare(pet.id, 'pat') },
+                    { label: '말 걸어보기', onSelect: () => talkToPet(pet) },
+                ],
+                yOffset: 1.1,
+            };
+        }
+        if (actionMenu.type === 'friend') {
+            const hearts = gameState.friendship?.[actionMenu.id] ?? 0;
+            return {
+                options: [
+                    ...SOCIAL_OPTIONS.map(o => ({ label: o.label, onSelect: () => startSocial(actionMenu.id, o.kind) })),
+                    { label: `${gameState.partners.find(p => p.id === actionMenu.id)?.name ?? '친구'} · 우정 ${hearts}`, onSelect: () => setActionMenu(null) },
+                ],
+                yOffset: 1.9,
+            };
+        }
         if (actionMenu.type === 'shelter') {
             const shelter = gameState.placedItems.find((item: GameItem) => item.id === actionMenu.id);
             const lit = !!shelter?.itemState?.isLit;
@@ -4309,6 +5367,15 @@ const GameCanvas = ({
                         opacity={waterStyle.opacity}
                     />
                     {!isNight && <WaterGlitter />}
+                    <Seabed />
+                    {gameState.islandTheme === KAIKOURA_THEME && <KaikouraScenery />}
+                    {gameState.islandTheme === ICELAND_THEME && <IcelandScenery night={isNight} />}
+                    {gameState.islandTheme === BORA_THEME && <BoraBoraScenery />}
+                    <TropicalFishSchools />
+                    <SeaTurtle orbit={{ radius: 27.5, speed: 0.045, phase: 0.6 }} />
+                    <SeaOtter angle={0.9} />
+                    <Dolphins />
+                    <BeachShells taken={gameState.beachShellsTakenAt} disabled={isEditMode} onCollect={collectBeachShell} />
 
                     {/* Grid only in edit mode */}
                     {isEditMode && (
@@ -4333,8 +5400,24 @@ const GameCanvas = ({
                     ))}
 
                     {gameState.cookingJob && <CookingBubble job={gameState.cookingJob} playerRef={playerRef} setGame={setGameState} />}
+                    {gameState.activityJob && <ActivityBubble job={gameState.activityJob} playerRef={playerRef} setGame={setGameState} />}
+                    {gameState.avatar.pose === 'SNORKEL' && <SnorkelEffects playerRef={playerRef} />}
+                    {(gameState.avatar.pose === 'FLOAT' || gameState.avatar.pose === 'SURF') && <SnorkelEffects playerRef={playerRef} snorkel={false} />}
+                    {gameState.avatar.pose === 'FISH' && <FishingLine playerRef={playerRef} />}
+                    {gameState.avatar.pose === 'UKE' && <MusicNotes playerRef={playerRef} />}
+                    {gameState.activityJob?.activityId === 'volunteer' && gameState.activityJob.courseId === 'turtles' && <BabyTurtles playerRef={playerRef} />}
+                    {gameState.activityJob?.activityId === 'quick' && gameState.activityJob.courseId === 'beach_shower' && <ShowerDrops playerRef={playerRef} />}
+                    {gameState.activityJob?.activityId === 'photo' && (() => {
+                        const booth = gameState.placedItems.find((i: GameItem) => i.id === gameState.activityJob?.stationId);
+                        return booth ? <PhotoCapture job={gameState.activityJob!} booth={booth} onFlash={() => { setFlash(true); window.setTimeout(() => setFlash(false), 350); }}
+                            onCapture={(src) => setGameState((prev: GameState) => ({ ...prev, photos: [{ src, at: Date.now(), pose: prev.activityJob?.courseId ?? '' }, ...(prev.photos ?? [])].slice(0, MAX_PHOTOS) }))} /> : null;
+                    })()}
+                    {gameState.avatar.pose === 'SNORKEL' && <SeaTurtle followRef={playerRef} orbit={{ radius: 1.7, speed: -0.32, phase: 2 }} scale={0.8} />}
                     <Player 
                         cookingRecipe={gameState.cookingJob?.recipeId}
+                        socialKind={gameState.avatar.pose === 'SOCIAL' ? social?.kind : undefined}
+                        eyeMood={gameState.activityJob?.activityId === 'soak' ? 'bliss' : gameState.avatar.pose === 'NAP' ? 'sleep' : undefined}
+                        mealId={petCare && !gameState.activityJob ? (petCare.kind === 'pat' ? 'act:pet' : 'act:crouch') : gameState.activityJob?.activityId === 'volunteer' ? `act:${VOLUNTEER_TASKS.find(v => v.id === gameState.activityJob!.courseId)?.kind ?? 'crouch'}` : gameState.activityJob?.activityId === 'quick' ? `act:${QUICK_ACTIONS[gameState.activityJob.courseId]?.kind ?? ''}` : gameState.activityJob?.activityId === 'uke' ? `uke:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'photo' ? `photo:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'eat' ? gameState.activityJob.courseId : gameState.activityJob?.activityId === 'sip' ? `cocktail:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'snack' ? `snack:${gameState.activityJob.courseId}` : undefined}
                         avatar={gameState.avatar} 
                         playerRef={playerRef}
                         moveTarget={isEditMode ? null : moveTarget}
@@ -4358,7 +5441,11 @@ const GameCanvas = ({
                             onCloseGreeting={clearBubble}
                         >
                             <Player 
-                                avatar={partner} 
+ 
+                                socialKind={social?.partnerId === partner.id ? social.kind : undefined}
+                                // The DraggableObject already places the friend; the inner Player stays at its origin
+                                // (passing the world position here drew friends at twice their real offset).
+                                avatar={{ ...partner, position: [0, 0, 0] }} 
                                 playerRef={{ current: null } as any} 
                                 isPartner={true} 
                                 getGroundY={getIslandSurfaceY}
@@ -4386,10 +5473,16 @@ const GameCanvas = ({
                             {item.itemId === 'tree_zelkova' && <Tree type={1} />}
                             {item.itemId === 'tree_round' && <Tree type={2} />}
                             {item.itemId === 'tree_birch' && <Tree type={3} />}
-                            {item.itemId === 'tree_palm' && <Tree type={4} />}
+                            {item.itemId === 'tree_palm' && (() => {
+                                // Each palm gets its own height and lean from its id, so groves look natural (Bali style).
+                                let h = 0; for (const ch of item.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+                                const k = (h % 1000) / 1000;
+                                return <PalmTree height={2.3 + k * 2.2} lean={0.18 + ((h >> 10) % 100) / 100 * 0.45} seed={h % 97} />;
+                            })()}
                             {item.itemId === 'tree_lemon' && <Tree type={5} />}
                             {item.itemId === 'tree_baobab' && <Tree type={6} />}
-                            {item.itemId === 'mini_tree' && <MiniTree />}
+
+                            {TROPICAL_PLANT_IDS.includes(item.itemId) && <TropicalPlant kind={item.itemId} />}
 
                             {/* Interactive EV */}
                             {item.itemId === 'ev_car' && (
@@ -4403,50 +5496,54 @@ const GameCanvas = ({
                             {item.itemId === 'radio' && <Radio />}
 
                             {/* New Decor */}
-                            {ACTIVITY_ITEMS.includes(item.itemId) && <RetreatModel item={item} cooking={gameState.cookingJob?.stationId === item.id} />}
+                            {ACTIVITY_ITEMS.includes(item.itemId) && <RetreatModel item={item} cooking={gameState.cookingJob?.stationId === item.id || gameState.activityJob?.stationId === item.id} recipe={gameState.cookingJob?.stationId === item.id ? gameState.cookingJob.recipeId : undefined} />}
                             {COASTAL_ITEM_IDS.includes(item.itemId) && <CoastalItem kind={item.itemId} lit={item.itemState?.isLit !== false} />}
                             {BALI_ITEM_IDS.includes(item.itemId) && <BaliItem kind={item.itemId} lit={item.itemState?.isLit !== false} />}
+                            {SCENIC_ITEM_IDS.includes(item.itemId) && <ScenicItem kind={item.itemId} />}
+                            {ONSEN_VARIANT_IDS.includes(item.itemId) && <OnsenVariant kind={item.itemId} />}
+                            {SMALL_LIGHT_IDS.includes(item.itemId) && <SmallLight kind={item.itemId} lit={item.itemState?.isLit !== false} />}
+                            {HEALING_DECOR_IDS.includes(item.itemId) && <HealingDecorItem kind={item.itemId} />}
                             {item.itemId === 'rain_shelter' && <RainShelter lit={!!item.itemState?.isLit} />}
                             {item.itemId === 'sunbed' && <Sunbed />}
-                            {item.itemId === 'picnic_mat' && <PicnicMat />}
-                            {item.itemId === 'orange_mat' && <OrangeMat />}
-                            {item.itemId === 'snowman' && <Snowman />}
-                            {item.itemId === 'snow_pile' && <SnowPile />}
-                            {item.itemId === 'coffee_cup' && <CoffeeCup />}
+                            
+                            
+                            {CHRISTMAS_ITEM_IDS.includes(item.itemId) && <ChristmasItem kind={item.itemId} />}
+                            {UPGRADED_PROP_IDS.includes(item.itemId) && <UpgradedProp kind={item.itemId} />}
+                            
 
                             {item.itemId === 'campfire' && <Campfire />}
-                            {item.itemId === 'lantern' && <CampingLantern />}
+                            
                             {item.itemId === 'wood_lamp' && <WoodenStreetLamp />}
                             {item.itemId === 'candle' && <Candle />}
                             {item.itemId === 'flashlight' && <Flashlight />}
-                            {item.itemId === 'camping_chair' && <CampingChair />}
-                            {item.itemId === 'camping_table' && <CampingTable />}
+                            
+                            
                             {item.itemId === 'picnic_table_small' && <SmallPicnicTable />}
-                            {item.itemId === 'teddy_bear' && <TeddyBear />}
+                            
                             {item.itemId === 'duck_float' && <DuckFloat />}
                             {item.itemId === 'duck_feet' && <DuckFeet />}
-                            {item.itemId === 'pond' && <Pond />}
+                            
                             {item.itemId === 'sandcastle' && <Sandcastle />}
                             {item.itemId === 'surfboard' && <Surfboard />}
                             {item.itemId === 'mailbox' && <Mailbox isOpen={!!item.itemState?.isOpen} />}
-                            {item.itemId === 'pot' && <CookingPot />}
+                            
                             {item.itemId === 'coffee_pot' && <CoffeePot />}
                             {item.itemId === 'camping_burner' && <CampingBurner />}
                             {item.itemId === 'ramen_pot' && <RamenPot />}
                             {item.itemId === 'spoon_chopsticks' && <SpoonChopsticksSet />}
                             {item.itemId === 'choco_cookie' && <ChocoCookie />}
-                            {item.itemId === 'marshmallow' && <Marshmallow />}
+                            
                             {item.itemId === 'tteokbokki' && <Tteokbokki />}
                             {item.itemId === 'pineapple_skewer' && <PineappleSkewer />}
                             {item.itemId === 'asparagus_skewer' && <AsparagusSkewer />}
                             {item.itemId === 'coconut_juice' && <CoconutJuice />}
-                            {item.itemId === 'camping_box' && <BoxItem />}
+                            
                             {item.itemId === 'laptop' && <Laptop />}
                             {item.itemId === 'suitcase' && <Suitcase />}
-                            {item.itemId === 'first_aid' && <FirstAid />}
+                            
                             {item.itemId === 'tangerine' && <Tangerine />}
-                            {item.itemId === 'books' && <BookStack />}
-                            {item.itemId === 'game_console' && <GameConsole />}
+                            
+                            
                         </DraggableObject>
                     ))}
 
@@ -4460,6 +5557,8 @@ const GameCanvas = ({
                             onMove={onMovePet} 
                             isEditMode={isEditMode}
                             onInteract={() => handlePetInteract(pet)}
+                            hungry={isPetHungry(pet)}
+                            feeding={petCare?.petId === pet.id && petCare.kind !== 'pat' ? petCare.kind : undefined}
                             greetingText={bubble?.id === pet.id ? bubble.text : null}
                             onCloseGreeting={clearBubble}
                         />
@@ -4491,8 +5590,14 @@ const GameCanvas = ({
                 </Canvas>
             </KeyboardControls>
             <MovementControls game={gameState} onStop={stopMovementActivity} />
+            {flash && <div className="photo-flash" aria-hidden="true" />}
+            {gameState.activityJob?.activityId === 'uke' && <UkuleleAudio songId={gameState.activityJob.courseId} />}
         </div>
     );
 };
 
 export default GameCanvas;
+
+// Exported for the #poselab debugging page.
+export { Player };
+export type { SocialKind };

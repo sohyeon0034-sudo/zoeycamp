@@ -3,11 +3,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import GameCanvas from './components/GameCanvas';
 import ControlPanel from './components/ControlPanel';
 import IslandJourney from './components/IslandJourney';
+import FriendInvite from './components/FriendInvite';
+import { decodeCard, extractCode, friendFromCard, islandFromCard } from './services/shareLinks';
 import RetreatActivities from './components/RetreatActivities';
+import { findActivity, findCourse, isBusy } from './services/timedActivities';
+import { createActivitySpots, createChristmasDecor, createHealingSpots, createHealingCorner, createOrchardItems, createPalmGroves, createTropicalPlaza, CHRISTMAS_PROP_IDS, STARTER_PANTRY, tidyHomeIsland } from './services/retreatActivities';
 import IslandStories from './components/IslandStories';
 import GameHUD from './components/GameHUD';
 import './ui.css';
-import { decorateFriendIsland, FRIEND_ISLAND_VERSION } from './services/friendIslands';
+import { decorateFriendIsland, isFriendIslandTheme } from './services/friendIslands';
 import { GameState, WeatherType, TimeOfDay, FloorType, WaterTheme, ItemCategory } from './types';
 import { Save, Check, Sun, Volume2, VolumeX } from 'lucide-react';
 
@@ -33,6 +37,9 @@ const normalizeOutfit = (outfit: any) => {
   if (outfit === 'PINK_DRESS') return 'JEANS_BLOUSE';
   if (outfit === 'YELLOW_MIDI_DRESS') return 'GREEN_ONEPIECE';
   if (outfit === 'WHITE_FLOWER_DRESS') return 'GREEN_ONEPIECE';
+  // Retired outfits.
+  if (outfit === 'WHITE_SPA_ROBE') return 'WHITE_TOWEL_WRAP';
+  if (outfit === 'YELLOW_RAINCOAT') return 'GPP_HOODIE';
   return outfit;
 };
 const normalizeHairstyle = (hairstyle: any) => {
@@ -129,8 +136,8 @@ const normalizeLoadedGameState = (parsed: any): GameState => {
     hairstyle: normalizeHairstyle(rawAvatar.hairstyle),
     position: [0, 0, 0],
     rotation: normalizeVector3(rawAvatar.rotation, fallback.avatar.rotation),
-    pose: next.cookingJob ? 'COOK' : 'IDLE',
-    ...(next.cookingJob ? { position: normalizeVector3(rawAvatar.position, [0, 0, 0]) } : {}),
+    pose: next.cookingJob ? 'COOK' : next.activityJob ? (findCourse(next.activityJob)?.pose ?? findActivity(next.activityJob.activityId)?.pose ?? 'IDLE') : 'IDLE',
+    ...(next.cookingJob || next.activityJob ? { position: normalizeVector3(rawAvatar.position, [0, 0, 0]) } : {}),
   };
 
   next.partners = Array.isArray(next.partners)
@@ -191,13 +198,53 @@ const normalizeLoadedGameState = (parsed: any): GameState => {
   return next as GameState;
 };
 
+/** One-time: plant the harvest orchard on islands that don't have it yet. */
+const seedOrchard = (state: GameState): GameState => {
+  let next = state;
+  const add = (flag: string, items: unknown[]) => {
+    if (next.storyEvents?.[flag]) return;
+    const existing = new Set(next.placedItems.map(i => i.id));
+    const fresh = (items as GameState['placedItems']).filter(i => !existing.has(i.id));
+    next = { ...next, placedItems: [...next.placedItems, ...fresh], storyEvents: { ...next.storyEvents, [flag]: true } };
+  };
+  add('orchardSeeded', createOrchardItems());
+  add('activitySpotsSeeded', createActivitySpots());
+  add('healingSpotsSeeded', createHealingSpots());
+  add('christmasSeeded', createChristmasDecor());
+  // Islands seeded before the photo zone existed get just the booth.
+  add('photoZoneSeeded', createChristmasDecor().filter(i => i.itemId === 'photo_zone'));
+  add('palmGrovesV1', createPalmGroves());
+  add('healingCornerV1', createHealingCorner());
+  add('volunteerSeeded', createChristmasDecor().filter(i => i.itemId === 'volunteer_hut'));
+  add('ukuleleSeeded', createChristmasDecor().filter(i => i.itemId === 'ukulele_stool'));
+  // Saves made before newer recipes lack their staples (beef, mushrooms, noodles…): add any missing ones.
+  if (next.pantry) {
+    const missing = Object.fromEntries(Object.entries(STARTER_PANTRY).filter(([k]) => next.pantry![k] === undefined));
+    if (Object.keys(missing).length) next = { ...next, pantry: { ...missing, ...next.pantry } };
+  }
+  // One-time tidy-up of the home layout (a backup of the previous layout is kept).
+  if (!next.storyEvents?.tidyV1 && next.placedItems.some(i => i.id === 'bali_home_21')) {
+    try { if (!localStorage.getItem('zoey-before-tidy-v1')) localStorage.setItem('zoey-before-tidy-v1', JSON.stringify(next)); } catch { /* backup is best effort */ }
+    next = { ...tidyHomeIsland(next), storyEvents: { ...next.storyEvents, tidyV1: true } };
+  }
+  // Season's end: pack away the Christmas props (backup kept) and dress the plaza for a tropical healing island.
+  if (!next.storyEvents?.xmasPackedV1) {
+    try { if (!localStorage.getItem('zoey-before-xmas-pack-v1')) localStorage.setItem('zoey-before-xmas-pack-v1', JSON.stringify(next)); } catch { /* backup is best effort */ }
+    next = { ...next, placedItems: next.placedItems.filter(i => !CHRISTMAS_PROP_IDS.includes(i.itemId)), storyEvents: { ...next.storyEvents, xmasPackedV1: true } };
+    add('tropicalPlazaV1', createTropicalPlaza());
+  }
+  // One-time gift requested by the player: top shells up to 300 for trying out recipes.
+  if (!next.storyEvents?.shellGift300) next = { ...next, shells: Math.max(next.shells ?? 0, 300), storyEvents: { ...next.storyEvents, shellGift300: true } };
+  return next;
+};
+
 const loadGameStateForUser = (username: string): GameState => {
   if (!canUseStorage()) return createDefaultGameState();
   const saved = localStorage.getItem(getUserSaveKey(username));
-  if (!saved) return createDefaultGameState();
+  if (!saved) return seedOrchard(createDefaultGameState());
 
   try {
-    return normalizeLoadedGameState(JSON.parse(saved));
+    return seedOrchard(normalizeLoadedGameState(JSON.parse(saved)));
   } catch (error) {
     console.error('Failed to load user save', error);
     return createDefaultGameState();
@@ -266,20 +313,30 @@ function App() {
 
 
   useEffect(() => {
+    latestSaveRef.current = { state: gameState, visiting, dirty: true };
+  }, [gameState, visiting]);
+
+  // Autosave: at most every 2 seconds while something changed, and on page exit. (A debounce never fired
+  // because pets keep updating the state more often than the debounce delay.)
+  const latestSaveRef = useRef<{ state: GameState; visiting: string | null; dirty: boolean } | null>(null);
+  useEffect(() => {
     const persist = () => {
+      const latest = latestSaveRef.current;
+      if (!latest?.dirty) return;
       try {
-        if (!visiting) saveGameStateForUser(DEFAULT_PROFILE_ID, gameState);
-        else localStorage.setItem(`zoey-visit:${visiting}`, JSON.stringify(gameState));
+        if (!latest.visiting) saveGameStateForUser(DEFAULT_PROFILE_ID, latest.state);
+        else localStorage.setItem(`zoey-visit:${latest.visiting}`, JSON.stringify(latest.state));
+        latest.dirty = false;
       } catch (error) { console.error('Auto save failed', error); }
     };
-    const timer = window.setTimeout(persist, 1500);
+    const timer = window.setInterval(persist, 2000);
     window.addEventListener('pagehide', persist);
-    return () => { window.clearTimeout(timer); window.removeEventListener('pagehide', persist); };
-  }, [gameState, visiting]);
+    return () => { window.clearInterval(timer); window.removeEventListener('pagehide', persist); persist(); };
+  }, []);
 
   const returnHome = () => {
     if (gameState.activeBikeId) { alert('먼저 자전거에서 내려주세요.'); return; }
-    if (gameState.cookingJob) { alert('요리를 마치거나 취소한 뒤 이동해 주세요.'); return; }
+    if (isBusy(gameState)) { alert('하고 있는 일을 마치거나 취소한 뒤 이동해 주세요.'); return; }
     if (!visiting || !homeRef.current) return;
     localStorage.setItem(`zoey-visit:${visiting}`, JSON.stringify(gameState));
     setGameState({ ...homeRef.current, activeBikeId: null, storyMemories: gameState.storyMemories, storyEvents: gameState.storyEvents, avatar: { ...gameState.avatar, position: [0, 0, 17], pose: 'IDLE' }, cameraMode: 'ISLAND' });
@@ -287,9 +344,62 @@ function App() {
     resetOverlayState();
   };
 
+  // --- Invite links (#island=… / #friend=…)
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 4000); return () => window.clearTimeout(t); }, [toast]);
+
+  const openShared = async (text: string) => {
+    const found = extractCode(text);
+    const card = found ? await decodeCard(found.code) : null;
+    if (!card) { setToast('링크를 읽지 못했어요. 링크 전체를 복사했는지 확인해 주세요.'); return; }
+    if (card.t === 'friend') {
+      const guest = friendFromCard(card, gameState.avatar);
+      const addGuest = (s: GameState): GameState => ({ ...s, partners: [...s.partners.filter(p => p.id !== guest.id), guest] });
+      if (visiting && homeRef.current) {
+        homeRef.current = addGuest(homeRef.current);
+        saveGameStateForUser(DEFAULT_PROFILE_ID, homeRef.current);
+        setToast(`🙋 ${card.n}님이 내 섬에 놀러 왔어요! 집에 돌아가면 만날 수 있어요.`);
+      } else {
+        setGameState(addGuest);
+        setToast(`🙋 ${card.n}님이 섬에 놀러 왔어요! 눌러서 인사해 보세요.`);
+      }
+      setInviteOpen(false);
+      return;
+    }
+    if (gameState.activeBikeId || isBusy(gameState)) { setToast('하고 있는 일을 마친 뒤 링크를 다시 열어 주세요.'); return; }
+    const name = `${card.n}의 섬`;
+    if (!visiting) {
+      homeRef.current = gameState;
+      saveGameStateForUser(DEFAULT_PROFILE_ID, gameState);
+    } else localStorage.setItem(`zoey-visit:${visiting}`, JSON.stringify(gameState));
+    const island = islandFromCard(card, createDefaultGameState(), gameState.avatar);
+    island.storyMemories = gameState.storyMemories;
+    island.storyEvents = { ...gameState.storyEvents, visited: true };
+    setGameState(island);
+    setVisiting(name);
+    resetOverlayState();
+    setInviteOpen(false);
+    setToast(`🏝️ ${name}에 도착했어요! ${card.n}님이 광장에서 기다려요.`);
+  };
+
+  // Links opened from outside: handle once on load, then whenever the hash changes.
+  useEffect(() => {
+    const handle = () => {
+      const hash = window.location.hash;
+      if (!/^#(island|friend)=/.test(hash)) return;
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      openShared(hash);
+    };
+    const timer = window.setTimeout(handle, 300);
+    window.addEventListener('hashchange', handle);
+    return () => { window.clearTimeout(timer); window.removeEventListener('hashchange', handle); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const travelTo = (name: string) => {
     if (gameState.activeBikeId) { alert('먼저 자전거에서 내려주세요.'); return; }
-    if (gameState.cookingJob) { alert('요리를 마치거나 취소한 뒤 이동해 주세요.'); return; }
+    if (isBusy(gameState)) { alert('하고 있는 일을 마치거나 취소한 뒤 이동해 주세요.'); return; }
     if (!visiting) {
       homeRef.current = gameState;
       saveGameStateForUser(DEFAULT_PROFILE_ID, gameState);
@@ -299,7 +409,7 @@ function App() {
     if (saved) {
       try {
         const previous = normalizeLoadedGameState(JSON.parse(saved));
-        if (previous.islandTheme === FRIEND_ISLAND_VERSION) island = previous;
+        if (isFriendIslandTheme(previous.islandTheme)) island = previous;
         else {
           // Refresh the old starter layout while preserving items the player added.
           island.placedItems.push(...previous.placedItems.filter(item => !item.id.startsWith('start_tree_') && item.id !== 'host-shelter'));
@@ -889,7 +999,7 @@ function App() {
 
   const handleEditButton = () => {
     if (gameState.activeBikeId) { alert('먼저 자전거에서 내려주세요.'); return; }
-    if (gameState.cookingJob) { alert('요리를 마치거나 취소한 뒤 편집해 주세요.'); return; }
+    if (isBusy(gameState)) { alert('하고 있는 일을 마치거나 취소한 뒤 편집해 주세요.'); return; }
     if (isEditMode) {
       exitEditMode();
     } else {
@@ -946,7 +1056,9 @@ function App() {
       {saveStatus === 'saved' && <div role="status" aria-live="polite" className="absolute top-20 left-1/2 -translate-x-1/2 z-50 bg-emerald-800 text-white px-5 py-3 rounded-full shadow-lg text-sm font-bold">✓ 저장 완료! 편안한 순간을 담았어요.</div>}
       <IslandStories game={gameState} setGame={setGameState} visiting={visiting} openRequest={storyRequest} hideTrigger />
       <RetreatActivities game={gameState} setGame={setGameState} selectedId={activityItemId} onClose={() => setActivityItemId(null)} />
-      <IslandJourney hideTriggers tutorialRequest={helpRequest} open={dockOpen} onClose={() => setDockOpen(false)} visiting={visiting} onTravel={travelTo} onHome={returnHome} onBoatChange={setBoatReady} />
+      <IslandJourney hideTriggers tutorialRequest={helpRequest} open={dockOpen} onClose={() => setDockOpen(false)} visiting={visiting} onTravel={travelTo} onHome={returnHome} onBoatChange={setBoatReady} onInvite={() => { setDockOpen(false); setInviteOpen(true); }} />
+      <FriendInvite open={inviteOpen} game={gameState} setGame={setGameState} onClose={() => setInviteOpen(false)} onOpenCode={openShared} visiting={visiting} />
+      {toast && <div role="status" aria-live="polite" className="absolute top-24 left-1/2 -translate-x-1/2 z-50 w-[min(90vw,380px)] bg-teal-900 text-white px-4 py-3 rounded-2xl shadow-xl text-sm">{toast}</div>}
       <GameHUD game={gameState} editing={isEditMode} weatherOpen={isWeatherPanelOpen} musicOpen={isBgmMenuOpen} musicOn={isBgmOn} saved={saveStatus === 'saved'} visiting={visiting}
         onLife={resetOverlayState}
         onBuild={() => { setActivityItemId(null); setIsBgmMenuOpen(false); if (!isEditMode) handleEditButton(); else setSelectedItemId(null); }}

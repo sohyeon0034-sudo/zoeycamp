@@ -34,7 +34,7 @@ export enum ItemCategory {
   VEHICLE = 'VEHICLE'
 }
 
-export type PoseType = 'IDLE' | 'SIT' | 'LIE' | 'COOK' | 'RIDE' | 'YOGA';
+export type PoseType = 'IDLE' | 'SIT' | 'LIE' | 'COOK' | 'RIDE' | 'YOGA' | 'SNORKEL' | 'READ' | 'WORK' | 'MIX' | 'FLOAT' | 'EAT' | 'LOYLY' | 'NAP' | 'ROAST' | 'FISH' | 'SURF' | 'WEAVE' | 'WRITE' | 'MEDITATE' | 'SOCIAL' | 'GRILL' | 'PHOTO' | 'UKE' | 'FOOTBATH' | 'ACT';
 
 export interface ItemBlueprint {
   id: string;
@@ -65,11 +65,13 @@ export interface TentState {
 
 export interface AvatarState {
   id: string; // Add ID to identify main vs partner
+  /** Display name (friends who arrived by invite link). */
+  name?: string;
   gender: 'MALE' | 'FEMALE'; // Added gender
   skinTone: 'TONE1' | 'TONE2' | 'TONE3' | 'TONE4';
   // Female & Male Options Combined for Type Safety
-  outfit: 'WHITE_SPA_ROBE' | 'WHITE_TOWEL_WRAP' | 'GREEN_ONEPIECE' | 'BURGUNDY_SWEAT_JEAN_SKIRT' | 'JEANS_BLOUSE' | 'YELLOW_SHORTS' | 'BLACK_CHIC' | 'BLACK_SUIT' | 'WHITE_SHIRT_JEANS' | 'NAVY_HOODIE' | 'GREY_HOODIE' | 'YELLOW_RAINCOAT' | 'PINK_BIKINI' | 'SKY_BIKINI_SKIRT' | 'PURPLE_BIKINI_GRADIENT_SKIRT' | 'BLACK_ONEPIECE' | 'BLACK_BOXERS' | 'BLACK_RASHGUARD';
-  shoes: 'RED_CANVAS' | 'BLACK_BOOTS' | 'GREEN_SNEAKERS' | 'BLACK_SANDALS' | 'GREY_SNEAKERS' | 'BLACK_SNEAKERS_M' | 'BAREFOOT';
+  outfit: 'WHITE_SPA_ROBE' | 'WHITE_TOWEL_WRAP' | 'GREEN_ONEPIECE' | 'BURGUNDY_SWEAT_JEAN_SKIRT' | 'JEANS_BLOUSE' | 'YELLOW_SHORTS' | 'BLACK_CHIC' | 'BLACK_SUIT' | 'WHITE_SHIRT_JEANS' | 'NAVY_HOODIE' | 'GREY_HOODIE' | 'YELLOW_RAINCOAT' | 'PINK_BIKINI' | 'SKY_BIKINI_SKIRT' | 'PURPLE_BIKINI_GRADIENT_SKIRT' | 'BLACK_ONEPIECE' | 'BLACK_BOXERS' | 'BLACK_RASHGUARD' | 'GPP_HOODIE' | 'NEON_ONEPIECE' | 'WHITE_LONG_DRESS' | 'OFFSHOULDER_SKIRT' | 'GREEN_TANK_FLORAL';
+  shoes: 'RED_CANVAS' | 'BLACK_BOOTS' | 'COGNAC_KNEE_BOOTS' | 'CREAM_FLUFFY_BOOTS' | 'GREEN_SNEAKERS' | 'BLACK_SANDALS' | 'GREY_SNEAKERS' | 'BLACK_SNEAKERS_M' | 'BAREFOOT';
   hairstyle: 'LONG' | 'SHORT' | 'PONYTAIL' | 'PONYTAIL_PINK' | 'BUN_GREEN' | 'HIPPIE';
   blush: 'NONE' | 'SOFT_PINK' | 'HOT_PINK' | 'ORANGE';
   accessories: string[]; 
@@ -87,6 +89,9 @@ export interface PetState {
   icon: string;
   position: [number, number, number];
   rotation: [number, number, number]; // Added rotation
+  /** Last meal time (hungry again after a while) and affection from care. */
+  fedAt?: number;
+  love?: number;
 }
 
 export interface CookingJob {
@@ -94,6 +99,22 @@ export interface CookingJob {
   stationId: string;
   startedAt: number;
   finishAt: number;
+}
+
+/** A Sims-style timed activity: the avatar performs a motion until finishAt, then a reward is granted. */
+export interface ActivityJob {
+  activityId: string;
+  courseId: string;
+  stationId: string;
+  startedAt: number;
+  finishAt: number;
+}
+
+/** Sims-like needs/skills. Rest drains over time (see currentRest); knowledge only grows. */
+export interface PlayerStats {
+  rest: number;
+  restAt: number;
+  knowledge: number;
 }
 
 export interface IslandMemory {
@@ -111,6 +132,31 @@ export interface GameState {
   pantry?: Record<string, number>;
   meals?: Record<string, number>;
   cookingJob?: CookingJob | null;
+  activityJob?: ActivityJob | null;
+  seaFinds?: Record<string, number>;
+  bookProgress?: Record<string, number>;
+  stats?: PlayerStats;
+  /** Shell pieces: the island currency earned by nomad work. */
+  shells?: number;
+  /** Chosen nomad-work role (see NOMAD_JOBS). */
+  nomadJob?: string;
+  /** Skill experience by activity (e.g. surf). */
+  skills?: Record<string, number>;
+  /** Text being written at the mailbox, and letters already sent off in bottles. */
+  letterDraft?: string;
+  letters?: Array<{ text: string; at: number }>;
+  /** Friendship points per partner id. */
+  friendship?: Record<string, number>;
+  /** Name shown on invite links. */
+  profileName?: string;
+  /** Hand-held snacks ready to eat (marshmallow, bungeoppang…). */
+  snacks?: Record<string, number>;
+  /** Photos taken at the photo zone (small JPEG data URLs, newest first). */
+  photos?: Array<{ src: string; at: number; pose: string }>;
+  /** Finished cocktails waiting to be enjoyed, by cocktail id. */
+  drinks?: Record<string, number>;
+  /** Beach shell slot -> time it was picked up (respawns later). */
+  beachShellsTakenAt?: Record<string, number>;
   weather: WeatherType;
   time: TimeOfDay;
   floor: FloorType; // Added Floor Type

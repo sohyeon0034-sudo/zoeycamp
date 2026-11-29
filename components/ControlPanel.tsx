@@ -181,10 +181,13 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
     setSelectedItemId(nextSelectedItemId);
   };
 
-  const addPet = (type: string, icon: string) => {
+  // Adoption: pick an animal, give it a name, then welcome it to the island.
+  const [adopting, setAdopting] = useState<string | null>(null);
+  const [petName, setPetName] = useState('');
+  const addPet = (type: string, icon: string, name?: string) => {
       const newPet: PetState = {
           id: Math.random().toString(36).substr(2, 9),
-          name: type,
+          name: name?.trim() || type,
           type: type,
           icon: icon,
           mood: 'Happy',
@@ -823,21 +826,22 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 
         {/* Searchable build catalog */}
         {activeTab === 'DECOR' && (() => {
-          const lights = [...COASTAL_LIGHT_IDS, 'stone_lantern','festoon_lights','bamboo_torch','lantern','wood_lamp','candle','flashlight','campfire'];
-          const healing = ['yoga_mat','bicycle','nordic_sauna','japanese_onsen','rain_shelter','bali_daybed','bali_parasol','flower_bowl','sunbed','bamboo_screen'];
+          const lights = [...COASTAL_LIGHT_IDS, 'fairy_jar','tea_lights','glow_mushrooms','solar_stake','paper_lantern_mini','shell_lamp', 'stone_lantern','festoon_lights','bamboo_torch','lantern','wood_lamp','candle','flashlight','campfire'];
+          const healing = ['photo_zone_flower','zen_garden','stepping_stones','shishi_odoshi','herb_planter','volunteer_hut','onsen_hinoki','onsen_rock_pool','onsen_milky','onsen_yuzu','onsen_foot','ukulele_stool','photo_zone','bungeoppang_cart','star_blanket','fishing_spot','singing_bowl','campfire','mailbox','blue_lagoon','palm_hammock','swim_ring_stand','cocktail_bar','fruit_tree','snorkel_spot','reading_nook','nomad_desk','yoga_mat','bicycle','nordic_sauna','japanese_onsen','rain_shelter','bali_daybed','bali_parasol','flower_bowl','sunbed','bamboo_screen'];
           const items = AVAILABLE_ITEMS.filter(item => item.category !== ItemCategory.PLANT).filter(item => {
             if (catalogFilter === 'COAST' && !COASTAL_ITEM_IDS.includes(item.id)) return false;
             if (catalogFilter === 'LIGHT' && !lights.includes(item.id)) return false;
             if (catalogFilter === 'HEAL' && !healing.includes(item.id)) return false;
             if (catalogFilter === 'COOK' && item.category !== ItemCategory.FOOD && item.id !== 'outdoor_kitchen') return false;
             if (catalogFilter === 'FURNITURE' && item.category !== ItemCategory.FURNITURE) return false;
-            const aliases = `${COASTAL_ITEM_IDS.includes(item.id) ? '시드니 해변 바닷가 서핑' : ''} ${lights.includes(item.id) ? '조명 불빛 전등' : ''} ${healing.includes(item.id) ? '힐링 휴식' : ''} ${item.category === ItemCategory.FOOD || item.id === 'outdoor_kitchen' ? '요리 음식 커피' : ''}`;
+            if (catalogFilter === 'XMAS' && !['photo_zone','xmas_tree','xmas_gifts','xmas_wreath','candy_cane_lights','xmas_reindeer','xmas_sleigh','gingerbread_house','snow_globe','snowman','snow_pile'].includes(item.id)) return false;
+            const aliases = `${COASTAL_ITEM_IDS.includes(item.id) ? '시드니 해변 바닷가 서핑' : ''} ${lights.includes(item.id) ? '조명 불빛 전등' : ''} ${healing.includes(item.id) ? '힐링 휴식' : ''} ${item.id === 'snorkel_spot' ? '스노클링 바다 수영 물고기 해변' : ''} ${item.id === 'reading_nook' ? '독서 책 읽기 지식 소설' : ''} ${item.id === 'nomad_desk' ? '노마드 일 노트북 조개 돈' : ''} ${item.id === 'swim_ring_stand' ? '튜브 수영 바다 물놀이' : ''} ${item.id === 'outrigger_canoe' || item.id === 'palm_hammock' ? '보라보라 해변 바닷가 휴양' : ''} ${item.id === 'cocktail_bar' ? '칵테일 음료 과일' : ''} ${item.id === 'fruit_tree' ? '과일 수확 레몬 라임 오렌지 체리' : ''} ${item.category === ItemCategory.FOOD || item.id === 'outdoor_kitchen' ? '요리 음식 커피' : ''}`;
             return `${item.name} ${item.id} ${aliases}`.toLowerCase().includes(catalogQuery.trim().toLowerCase());
           });
           return <div>
             <label htmlFor="catalog-search" className="sr-only">아이템 검색</label>
             <input id="catalog-search" className="catalog-search" placeholder="아이템 검색 · 조명, 사우나, 커피…" value={catalogQuery} onChange={e => setCatalogQuery(e.target.value)} />
-            <div className="catalog-filters" role="group" aria-label="아이템 분류">{[['ALL','전체'],['HEAL','힐링'],['COAST','해변'],['LIGHT','조명'],['COOK','요리'],['FURNITURE','가구']].map(([id,label]) => <button key={id} onClick={() => setCatalogFilter(id)} className={catalogFilter === id ? 'active' : ''} aria-pressed={catalogFilter === id}>{label}</button>)}</div>
+            <div className="catalog-filters" role="group" aria-label="아이템 분류">{[['ALL','전체'],['HEAL','힐링'],['XMAS','크리스마스'],['COAST','해변'],['LIGHT','조명'],['COOK','요리'],['FURNITURE','가구']].map(([id,label]) => <button key={id} onClick={() => setCatalogFilter(id)} className={catalogFilter === id ? 'active' : ''} aria-pressed={catalogFilter === id}>{label}</button>)}</div>
             <p className="text-[10px] text-slate-400 mb-3">{items.length}개 아이템 · 선택하면 섬에 추가돼요</p>
             <div className="grid grid-cols-3 gap-2">{items.map(item => <button key={item.id} onClick={() => addItem(item)} title={item.name} className="min-h-[88px] bg-white rounded-xl flex flex-col items-center justify-center gap-2 border border-slate-100 hover:border-emerald-400 hover:bg-emerald-50 transition-colors p-2"><span className="text-2xl">{item.icon}</span><span className="text-[10px] leading-4 text-slate-600 font-bold text-center">{item.name}</span></button>)}</div>
             {items.length === 0 && <div className="text-center py-8 text-sm text-slate-500">찾는 아이템이 없어요.<button className="block mx-auto mt-3 text-teal-700 underline" onClick={() => { setCatalogQuery(''); setCatalogFilter('ALL'); }}>검색과 분류 초기화</button></div>}
@@ -847,20 +851,34 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
         {/* PETS Controls */}
         {activeTab === 'PETS' && (
           <div className="space-y-4 animate-pop">
-             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">동물 친구들</h3>
-             <div className="grid grid-cols-3 gap-2">
-                {PET_TYPES.map(p => (
-                    <button
-                        key={p.type}
-                        onClick={() => addPet(p.type, p.icon)}
-                        className="aspect-square rounded-xl border-2 border-slate-100 bg-white flex flex-col items-center justify-center gap-1 transition-all hover:bg-orange-50 active:scale-95"
-                    >
-                        <span className="text-3xl">{p.icon}</span>
-                        <span className="text-[9px] font-bold text-slate-500">{p.type}</span>
-                    </button>
-                ))}
-            </div>
-            <p className="text-[10px] text-slate-400 text-center pt-2">Pets can be moved and rotated</p>
+             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">동물 입양하기</h3>
+             {(() => {
+                const pick = PET_TYPES.find(p => p.type === adopting);
+                if (pick) return <div className="rounded-2xl bg-orange-50 border border-orange-100 p-4 space-y-3">
+                    <div className="flex items-center gap-3"><span className="text-4xl">{pick.icon}</span><div><p className="text-sm font-black text-slate-700">{pick.label}</p><p className="text-[11px] text-slate-500">{pick.blurb}</p></div></div>
+                    <label htmlFor="pet-name" className="block text-xs font-bold text-slate-600">이름을 지어주세요</label>
+                    <input id="pet-name" autoFocus maxLength={10} value={petName} onChange={e => setPetName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && petName.trim()) { addPet(pick.type, pick.icon, petName); setAdopting(null); setPetName(''); } }} placeholder={pick.names[0]} className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm" />
+                    <div className="flex flex-wrap gap-1.5">{pick.names.map(n => <button key={n} onClick={() => setPetName(n)} className="rounded-full bg-white border border-orange-200 px-2.5 py-1 text-[11px] text-orange-700">{n}</button>)}</div>
+                    <div className="flex gap-2">
+                        <button onClick={() => { setAdopting(null); setPetName(''); }} className="flex-1 rounded-xl bg-white border border-slate-200 py-2 text-xs font-bold text-slate-500">다시 고르기</button>
+                        <button disabled={!petName.trim()} onClick={() => { addPet(pick.type, pick.icon, petName); setAdopting(null); setPetName(''); }} className="flex-[2] rounded-xl bg-orange-500 py-2 text-xs font-black text-white disabled:opacity-40">🏡 입양하기</button>
+                    </div>
+                </div>;
+                return <div className="grid grid-cols-3 gap-2">
+                    {PET_TYPES.map(p => (
+                        <button key={p.type} onClick={() => { setAdopting(p.type); setPetName(''); }}
+                            className="rounded-xl border-2 border-slate-100 bg-white flex flex-col items-center justify-center gap-1 py-2 transition-all hover:bg-orange-50 active:scale-95">
+                            <span className="text-3xl">{p.icon}</span>
+                            <span className="text-[10px] font-bold text-slate-600">{p.label}</span>
+                        </button>
+                    ))}
+                </div>;
+             })()}
+             {gameState.pets.length > 0 && <div>
+                <p className="text-[11px] font-bold text-slate-500 mb-1.5">우리 섬 가족 · {gameState.pets.length}</p>
+                <div className="flex flex-wrap gap-1.5">{gameState.pets.map(p => <button key={p.id} onClick={() => setSelectedItemId(p.id)} className="rounded-full bg-white border border-slate-200 px-2.5 py-1 text-[11px] text-slate-600">{p.icon} {p.name}</button>)}</div>
+             </div>}
+            <p className="text-[10px] text-slate-400 text-center pt-2">입양한 친구는 끌어서 옮기거나 돌릴 수 있어요</p>
           </div>
         )}
 

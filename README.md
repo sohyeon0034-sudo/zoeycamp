@@ -48,3 +48,20 @@ View your app in AI Studio: https://ai.studio/apps/drive/1NmuBlTRA56l4zZG-p9HBhv
 ### Seven-chapter retreat story
 
 Open the letter button to follow seven untimed chapters: first rest, drip coffee, a rainy shelter break with a pet, a friend's invitation, a homemade meal, a night garden with friends, and a sunset rest. Completed experiences unlock a claim button on the current letter. Claiming adds a written memory card (not a screenshot) and places a decorative gift on the home island. Gifts can be moved in edit mode. Previous experiences count, there is no daily deadline, and story progress follows the player between islands and persists with the browser save.
+
+### Sims-style timed activities
+
+Activities are defined in `services/timedActivities.ts`. When you start one from an item, the character moves into position and performs a motion. A small progress bubble follows above the character's head; × cancels it. When the time is up, the reward is applied. Timestamps are stored, so progress keeps counting while the game is closed.
+
+- **Snorkelling** (Snorkel Point): swim face-down offshore and log the sea creatures you meet in the sea guide. A sea turtle swims alongside.
+- **Swim ring** (Swim Ring Rack): float in a ring and kick your feet. Rest goes up.
+- **Reading** (Reading Chair and Bookshelf): read five books across different genres. Each session raises Knowledge, and reading a book five times gives a completion bonus. The character has an "aha!" moment while reading.
+- **Yoga** (Yoga Mat): 10 seconds alternating between tree pose, warrior pose and a forward fold.
+- **Onsen/sauna**: each soak refills Rest. In the sauna you can do löyly, pouring water on the hot stones.
+- **Nomad work** (Nomad Work Desk): pick an IT role (frontend, backend, designer, PM, data, AI). Each role has three tasks that earn 🐚 shell pieces and use up Rest.
+- **Cooking → eating**: carry a finished dish to the nearest table and eat it.
+- **Cocktail bar**: mix gradient cocktails from harvested fruit and crops with a shaker, then drink them on the guest stools.
+- **Harvesting**: vegetable patches (6 crops) and fruit trees (lemon, lime, orange, cherry).
+- **Status gauges**: Rest (drains slowly over time), Knowledge level and 🐚 shell pieces are shown at the top left. Shells come from the beach, work and water play, and can buy pantry staples.
+
+Friend islands: Kaikōura coast, Iceland snow mountains (aurora at night) and Bora's Bora Bora (overwater bungalows and a volcanic peak) are available from the dock.

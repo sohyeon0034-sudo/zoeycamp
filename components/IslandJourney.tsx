@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { FRIEND_ISLANDS, FRIEND_ISLAND_INFO } from '../services/friendIslands';
 
 const STEPS = [
   ['🧳', '오늘은, 퇴근 말고 섬으로', '끝없는 메일과 야근에 지친 당신. 잠시 업무 알림을 끄고 작은 섬에 도착했어요. 여기서는 아무것도 해내지 않아도 괜찮아요.'],
@@ -9,7 +10,8 @@ const STEPS = [
   ['💾', '쉼도 저장할 수 있어요', '상단 저장 버튼을 누르면 이 브라우저에 섬이 저장돼요. 자동 저장도 함께 작동해요. 이제, 당신의 속도로 쉬어가세요.'],
 ];
 
-export default function IslandJourney({ open, onClose, visiting, onTravel, onHome, onBoatChange, hideTriggers = false, tutorialRequest = 0 }: {
+export default function IslandJourney({ open, onClose, visiting, onTravel, onHome, onBoatChange, onInvite, hideTriggers = false, tutorialRequest = 0 }: {
+  onInvite?: () => void;
   hideTriggers?: boolean; tutorialRequest?: number;
   open: boolean; onClose: () => void; visiting: string | null; onTravel: (id: string) => void;
   onHome: () => void; onBoatChange: (ready: boolean) => void;
@@ -35,9 +37,10 @@ export default function IslandJourney({ open, onClose, visiting, onTravel, onHom
         <div className="flex justify-between items-center"><h2 className="font-black text-lg text-teal-800">⛵ 느긋한 선착장</h2><button aria-label="닫기" onClick={onClose}>✕</button></div>
         <p className="text-sm text-slate-500 my-4">{visiting ? `${visiting}에서 쉬는 중이에요.` : '파도 너머, 친구의 섬으로 놀러 가요.'}</p>
         <p className="text-xs text-slate-400 mb-4">게임 속 친구의 섬 방문 · 온라인 연결 없이 즐길 수 있어요.</p>
+        {onInvite && <button onClick={onInvite} className="w-full mb-3 rounded-2xl bg-pink-50 border border-pink-100 px-4 py-3 text-left"><span className="block text-sm font-bold text-pink-700">💌 진짜 친구 초대하기</span><span className="block text-[11px] text-pink-600/80">링크로 내 섬에 초대하거나, 친구 섬에 놀러 가요</span></button>}
         {boat !== 'READY' ? <button disabled={boat === 'COMING'} onClick={callBoat} className="w-full rounded-2xl bg-teal-700 text-white py-3 font-bold disabled:opacity-60">{boat === 'COMING' ? '배가 다가오고 있어요…' : '🔔 배 부르기'}</button> : <div className="space-y-2">
           <p role="status" className="text-sm text-teal-700 mb-3">배가 도착했어요! 어디로 갈까요?</p>
-          {['소라의 바다 정원', '유자의 숲속 쉼터'].map(name => <button key={name} onClick={() => { onTravel(name); onClose(); }} className="w-full text-left rounded-2xl bg-teal-50 px-4 py-3 text-sm font-bold text-teal-800">{name.startsWith('소라') ? '🐚' : '🌲'} {name} →</button>)}
+          {FRIEND_ISLANDS.map(name => <button key={name} onClick={() => { onTravel(name); onClose(); }} className="w-full text-left rounded-2xl bg-teal-50 px-4 py-3 text-sm font-bold text-teal-800">{FRIEND_ISLAND_INFO[name]?.icon ?? '🏝️'} {name} →{FRIEND_ISLAND_INFO[name]?.blurb && <span className="block text-[11px] font-normal text-teal-600 mt-0.5">{FRIEND_ISLAND_INFO[name].blurb}</span>}</button>)}
           {visiting && <button onClick={() => { onHome(); onClose(); }} className="w-full rounded-2xl bg-amber-50 py-3 text-sm font-bold">🏡 내 섬으로 돌아가기</button>}
         </div>}
       </section>

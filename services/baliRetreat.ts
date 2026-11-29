@@ -49,7 +49,7 @@ export function decorateBaliRetreat(base: GameState): GameState {
     cookingJob: null,
     tents: [{ id: 'bali_living_tent', type: 'WINDOW', size: 'LARGE', pattern: 'BOTANICAL', rug: 'ETHNIC', isLit: true, isDoorOpen: true, position: [5, 0, -6] }],
     placedItems: items,
-    avatar: { ...base.avatar, outfit: 'WHITE_SPA_ROBE', shoes: 'BAREFOOT', accessories: ['FLOWER_PIN'], position: [0,0,8], rotation: [0,0,0], pose: 'IDLE' },
+    avatar: { ...base.avatar, outfit: 'WHITE_TOWEL_WRAP', shoes: 'BAREFOOT', accessories: ['FLOWER_PIN'], position: [0,0,8], rotation: [0,0,0], pose: 'IDLE' },
     pets: base.pets.map((pet, i) => ({ ...pet, position: [-1 - i * 0.8, 0, 7] })),
     partners: base.partners.map((friend, i) => ({ ...friend, position: [3 + i, 0, 10], pose: 'IDLE' })),
   };

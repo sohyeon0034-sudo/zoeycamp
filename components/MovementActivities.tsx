@@ -38,7 +38,7 @@ export function YogaMat() {
 }
 
 export function MovementControls({ game, onStop }: { game: GameState; onStop: () => void }) {
-  if (!['RIDE', 'YOGA'].includes(game.avatar.pose)) return null;
+  if (game.avatar.pose !== 'RIDE') return null;
   const riding = game.avatar.pose === 'RIDE';
   return <div style={{position:'absolute',bottom:'calc(104px + env(safe-area-inset-bottom, 0px))',left:'50%',transform:'translateX(-50%)',zIndex:30,pointerEvents:'auto',whiteSpace:'nowrap'}}>
     <button type="button" className="bg-[#fffdf6] border border-white rounded-full shadow-lg px-4 py-3 text-xs font-bold text-teal-900"
