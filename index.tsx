@@ -15,3 +15,9 @@ root.render(
     {window.location.hash === '#poselab' ? <PoseLab /> : window.location.hash === '#proplab' ? <PropLab /> : <App />}
   </React.StrictMode>
 );
+// Offline cache for the installed app (production builds only; the dev server stays uncached).
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(error => console.error('Service worker registration failed', error));
+  });
+}

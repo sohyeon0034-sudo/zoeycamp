@@ -4,6 +4,9 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
+    // Anything in `define` is baked into the public JavaScript. Keep the Gemini key out of production
+    // builds (GitHub Pages is public); it is only used by the local dev server.
+    const geminiKey = mode === 'production' ? '' : env.GEMINI_API_KEY;
     return {
       base: '/zoeycamp/',
       server: {
@@ -12,8 +15,8 @@ export default defineConfig(({ mode }) => {
       },
       plugins: [react()],
       define: {
-        'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
+        'process.env.API_KEY': JSON.stringify(geminiKey),
+        'process.env.GEMINI_API_KEY': JSON.stringify(geminiKey)
       },
       resolve: {
         alias: {

@@ -1,10 +1,10 @@
 import { GoogleGenAI } from "@google/genai";
 import { WeatherType, TimeOfDay, PetState } from "../types";
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-
-// Helper to check if key exists
+// Helper to check if key exists (public builds ship without a key and use the local lines below).
 const isAiAvailable = () => !!process.env.API_KEY;
+let client: GoogleGenAI | null = null;
+const getAi = () => (client ??= new GoogleGenAI({ apiKey: process.env.API_KEY }));
 
 const pickOne = (items: string[]) => items[Math.floor(Math.random() * items.length)];
 
@@ -60,7 +60,7 @@ const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 async function generateContentWithRetry(prompt: string, retries = 2, delay = 2000) {
   for (let i = 0; i <= retries; i++) {
     try {
-      const response = await ai.models.generateContent({
+      const response = await getAi().models.generateContent({
         model: 'gemini-3-flash-preview',
         contents: prompt,
       });

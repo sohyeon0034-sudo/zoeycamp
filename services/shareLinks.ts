@@ -87,22 +87,30 @@ const pipe = async (bytes: Uint8Array, stream: { readable: ReadableStream<Uint8A
 
 /** "z…" = deflate-compressed, "p…" = plain (older browsers). */
 export async function encodeCard(card: ShareCard): Promise<string> {
-  const raw = new TextEncoder().encode(JSON.stringify(card));
+  return encodeJson(card);
+}
+
+async function encodeJson(value: unknown): Promise<string> {
+  const raw = new TextEncoder().encode(JSON.stringify(value));
   if (typeof CompressionStream !== 'undefined') {
     try { return 'z' + toB64Url(await pipe(raw, new CompressionStream('deflate-raw'))); } catch { /* fall through */ }
   }
   return 'p' + toB64Url(raw);
 }
 
+async function decodeJson(code: string): Promise<any | null> {
+  const kind = code[0];
+  let bytes = fromB64Url(code.slice(1));
+  if (kind === 'z') {
+    if (typeof DecompressionStream === 'undefined') return null;
+    bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
+  } else if (kind !== 'p') return null;
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
 export async function decodeCard(code: string): Promise<ShareCard | null> {
   try {
-    const kind = code[0];
-    let bytes = fromB64Url(code.slice(1));
-    if (kind === 'z') {
-      if (typeof DecompressionStream === 'undefined') return null;
-      bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
-    } else if (kind !== 'p') return null;
-    const card = JSON.parse(new TextDecoder().decode(bytes));
+    const card = await decodeJson(code);
     if (card?.v !== 1 || (card.t !== 'island' && card.t !== 'friend') || typeof card.n !== 'string' || !card.a) return null;
     return card as ShareCard;
   } catch {
@@ -110,13 +118,31 @@ export async function decodeCard(code: string): Promise<ShareCard | null> {
   }
 }
 
+// ------------------------------------------------------------------ moving a whole island to another device
+
+/** Full save for moving my own island to another device (photos are left out to keep the link small). */
+export async function encodeSave(game: GameState): Promise<string> {
+  const { photos, ...rest } = game;
+  return encodeJson({ v: 1, t: 'save', s: rest });
+}
+
+export async function decodeSave(code: string): Promise<Partial<GameState> | null> {
+  try {
+    const data = await decodeJson(code);
+    if (data?.v !== 1 || data.t !== 'save' || !data.s?.avatar || !Array.isArray(data.s.placedItems)) return null;
+    return data.s as Partial<GameState>;
+  } catch {
+    return null;
+  }
+}
+
 /** Link to this page with the card in the hash. */
-export const shareUrl = (code: string, kind: ShareCard['t']) => `${window.location.origin}${window.location.pathname}#${kind}=${code}`;
+export const shareUrl = (code: string, kind: ShareCard['t'] | 'save') => `${window.location.origin}${window.location.pathname}#${kind}=${code}`;
 
 /** Pull a card code out of a pasted link or a bare code. */
-export function extractCode(text: string): { kind: ShareCard['t'] | null; code: string } | null {
-  const m = text.trim().match(/#(island|friend)=([A-Za-z0-9_-]+)/);
-  if (m) return { kind: m[1] as ShareCard['t'], code: m[2] };
+export function extractCode(text: string): { kind: ShareCard['t'] | 'save' | null; code: string } | null {
+  const m = text.trim().match(/#(island|friend|save)=([A-Za-z0-9_-]+)/);
+  if (m) return { kind: m[1] as ShareCard['t'] | 'save', code: m[2] };
   const bare = text.trim();
   return /^[zp][A-Za-z0-9_-]{10,}$/.test(bare) ? { kind: null, code: bare } : null;
 }

@@ -5274,7 +5274,8 @@ const GameCanvas = ({
     return (
         <div className="w-full h-full relative">
             <KeyboardControls map={map}>
-                <Canvas shadows camera={{ position: [0, 8, 12], fov: 45 }} onPointerMissed={handleBackgroundClick}>
+                {/* Phones: cap the pixel ratio (3x screens would render 9x the pixels) and keep frame rate smooth */}
+                <Canvas shadows dpr={isMobile ? [1, 1.5] : [1, 2]} gl={{ powerPreference: 'high-performance', antialias: !isMobile }} camera={{ position: [0, 8, 12], fov: 45 }} onPointerMissed={handleBackgroundClick}>
                     <color attach="background" args={[bgColor]} />
                     {isPink && (
                         <mesh>
@@ -5302,7 +5303,7 @@ const GameCanvas = ({
                         intensity={dirInt} 
                         color={dirColor}
                         castShadow 
-                        shadow-mapSize={[2048, 2048]}
+                        shadow-mapSize={isMobile ? [1024, 1024] : [2048, 2048]}
                         shadow-bias={-0.0001}
                     >
                         <orthographicCamera attach="shadow-camera" args={[-20, 20, 20, -20]} />

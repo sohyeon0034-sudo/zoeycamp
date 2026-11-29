@@ -4,7 +4,7 @@ import GameCanvas from './components/GameCanvas';
 import ControlPanel from './components/ControlPanel';
 import IslandJourney from './components/IslandJourney';
 import FriendInvite from './components/FriendInvite';
-import { decodeCard, extractCode, friendFromCard, islandFromCard } from './services/shareLinks';
+import { decodeCard, decodeSave, extractCode, friendFromCard, islandFromCard } from './services/shareLinks';
 import RetreatActivities from './components/RetreatActivities';
 import { findActivity, findCourse, isBusy } from './services/timedActivities';
 import { createActivitySpots, createChristmasDecor, createHealingSpots, createHealingCorner, createOrchardItems, createPalmGroves, createTropicalPlaza, CHRISTMAS_PROP_IDS, STARTER_PANTRY, tidyHomeIsland } from './services/retreatActivities';
@@ -351,6 +351,21 @@ function App() {
 
   const openShared = async (text: string) => {
     const found = extractCode(text);
+    if (found?.kind === 'save') {
+      const saved = await decodeSave(found.code);
+      if (!saved) { setToast('섬 옮기기 링크를 읽지 못했어요. 링크 전체를 복사했는지 확인해 주세요.'); return; }
+      if (!window.confirm('이 기기의 섬을 링크에 담긴 섬으로 바꿀까요? 지금 이 기기의 섬은 백업해 둘게요.')) return;
+      try { localStorage.setItem('zoey-before-import-v1', JSON.stringify(visiting && homeRef.current ? homeRef.current : gameState)); } catch { /* best effort */ }
+      const imported = normalizeLoadedGameState({ ...saved, photos: gameState.photos ?? [] });
+      saveGameStateForUser(DEFAULT_PROFILE_ID, imported);
+      homeRef.current = null;
+      setVisiting(null);
+      setGameState(imported);
+      resetOverlayState();
+      setInviteOpen(false);
+      setToast('📦 섬을 옮겨 왔어요! 이어서 즐겨요.');
+      return;
+    }
     const card = found ? await decodeCard(found.code) : null;
     if (!card) { setToast('링크를 읽지 못했어요. 링크 전체를 복사했는지 확인해 주세요.'); return; }
     if (card.t === 'friend') {
@@ -387,7 +402,7 @@ function App() {
   useEffect(() => {
     const handle = () => {
       const hash = window.location.hash;
-      if (!/^#(island|friend)=/.test(hash)) return;
+      if (!/^#(island|friend|save)=/.test(hash)) return;
       history.replaceState(null, '', window.location.pathname + window.location.search);
       openShared(hash);
     };
