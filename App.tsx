@@ -1,6 +1,19 @@
+import { decorateBaliRetreat, BALI_RETREAT_THEME } from './services/baliRetreat';
+import { GILI_EXTRAS, GILI_LAYOUT, GILI_TENT_POSITION } from './services/giliLayout';
+import { AVAILABLE_ITEMS } from './constants';
 import React, { useState, useEffect, useRef } from 'react';
 import GameCanvas from './components/GameCanvas';
 import ControlPanel from './components/ControlPanel';
+import IslandJourney from './components/IslandJourney';
+import FriendInvite from './components/FriendInvite';
+import { decodeCard, decodeSave, extractCode, friendFromCard, islandFromCard } from './services/shareLinks';
+import RetreatActivities from './components/RetreatActivities';
+import { findActivity, findCourse, HERE_STATION, isBusy, startActivity } from './services/timedActivities';
+import { createActivitySpots, createChristmasDecor, createHealingSpots, createHealingCorner, createOrchardItems, createPalmGroves, createTropicalPlaza, CHRISTMAS_PROP_IDS, missingEssentials, createScentedBaths, STARTER_PANTRY, tidyHomeIsland } from './services/retreatActivities';
+import IslandStories from './components/IslandStories';
+import GameHUD from './components/GameHUD';
+import './ui.css';
+import { decorateFriendIsland, isFriendIslandTheme, LEGACY_ISLAND_NAMES } from './services/friendIslands';
 import { GameState, WeatherType, TimeOfDay, FloorType, WaterTheme, ItemCategory } from './types';
 import { Save, Check, Sun, Volume2, VolumeX } from 'lucide-react';
 
@@ -26,6 +39,9 @@ const normalizeOutfit = (outfit: any) => {
   if (outfit === 'PINK_DRESS') return 'JEANS_BLOUSE';
   if (outfit === 'YELLOW_MIDI_DRESS') return 'GREEN_ONEPIECE';
   if (outfit === 'WHITE_FLOWER_DRESS') return 'GREEN_ONEPIECE';
+  // Retired outfits.
+  if (outfit === 'WHITE_SPA_ROBE') return 'WHITE_TOWEL_WRAP';
+  if (outfit === 'YELLOW_RAINCOAT') return 'GPP_HOODIE';
   return outfit;
 };
 const normalizeHairstyle = (hairstyle: any) => {
@@ -33,7 +49,7 @@ const normalizeHairstyle = (hairstyle: any) => {
   return 'SHORT';
 };
 
-const createDefaultGameState = (): GameState => ({
+const createDefaultGameState = (): GameState => decorateBaliRetreat({
   weather: WeatherType.RAINY,
   time: TimeOfDay.SUNSET,
   floor: FloorType.GRASS,
@@ -104,11 +120,13 @@ const normalizeLoadedGameState = (parsed: any): GameState => {
         rug: tent?.rug ?? 'ETHNIC',
         isLit: tent?.isLit ?? false,
         isDoorOpen: tent?.isDoorOpen ?? true,
+        ...(tent?.tv ? { tv: true } : {}),
         position: normalizeVector3(tent?.position, [4, 0, -4]),
       }))
     : fallback.tents;
 
   next.cameraMode = 'ISLAND';
+  next.activeBikeId = null;
   next.waterTheme = next.waterTheme ?? WaterTheme.BLUE;
   next.floor = next.floor ?? FloorType.GRASS;
 
@@ -121,7 +139,8 @@ const normalizeLoadedGameState = (parsed: any): GameState => {
     hairstyle: normalizeHairstyle(rawAvatar.hairstyle),
     position: [0, 0, 0],
     rotation: normalizeVector3(rawAvatar.rotation, fallback.avatar.rotation),
-    pose: 'IDLE',
+    pose: next.cookingJob ? 'COOK' : next.activityJob ? (findCourse(next.activityJob)?.pose ?? findActivity(next.activityJob.activityId)?.pose ?? 'IDLE') : 'IDLE',
+    ...(next.cookingJob || next.activityJob ? { position: normalizeVector3(rawAvatar.position, [0, 0, 0]) } : {}),
   };
 
   next.partners = Array.isArray(next.partners)
@@ -182,13 +201,93 @@ const normalizeLoadedGameState = (parsed: any): GameState => {
   return next as GameState;
 };
 
+/** One-time: plant the harvest orchard on islands that don't have it yet. */
+const seedOrchard = (state: GameState): GameState => {
+  let next = state;
+  const add = (flag: string, items: unknown[]) => {
+    if (next.storyEvents?.[flag]) return;
+    const existing = new Set(next.placedItems.map(i => i.id));
+    const fresh = (items as GameState['placedItems']).filter(i => !existing.has(i.id));
+    next = { ...next, placedItems: [...next.placedItems, ...fresh], storyEvents: { ...next.storyEvents, [flag]: true } };
+  };
+  add('orchardSeeded', createOrchardItems());
+  add('activitySpotsSeeded', createActivitySpots());
+  add('healingSpotsSeeded', createHealingSpots());
+  add('christmasSeeded', createChristmasDecor());
+  // Islands seeded before the photo zone existed get just the booth.
+  add('photoZoneSeeded', createChristmasDecor().filter(i => i.itemId === 'photo_zone'));
+  add('palmGrovesV1', createPalmGroves());
+  add('healingCornerV1', createHealingCorner());
+  add('volunteerSeeded', createChristmasDecor().filter(i => i.itemId === 'volunteer_hut'));
+  add('ukuleleSeeded', createChristmasDecor().filter(i => i.itemId === 'ukulele_stool'));
+  // Saves made before newer recipes lack their staples (beef, mushrooms, noodles…): add any missing ones.
+  if (next.pantry) {
+    const missing = Object.fromEntries(Object.entries(STARTER_PANTRY).filter(([k]) => next.pantry![k] === undefined));
+    if (Object.keys(missing).length) next = { ...next, pantry: { ...missing, ...next.pantry } };
+  }
+  // One-time tidy-up of the home layout (a backup of the previous layout is kept).
+  if (!next.storyEvents?.tidyV1 && next.placedItems.some(i => i.id === 'bali_home_21')) {
+    try { if (!localStorage.getItem('zoey-before-tidy-v1')) localStorage.setItem('zoey-before-tidy-v1', JSON.stringify(next)); } catch { /* backup is best effort */ }
+    next = { ...tidyHomeIsland(next), storyEvents: { ...next.storyEvents, tidyV1: true } };
+  }
+  // Season's end: pack away the Christmas props (backup kept) and dress the plaza for a tropical healing island.
+  if (!next.storyEvents?.xmasPackedV1) {
+    try { if (!localStorage.getItem('zoey-before-xmas-pack-v1')) localStorage.setItem('zoey-before-xmas-pack-v1', JSON.stringify(next)); } catch { /* backup is best effort */ }
+    next = { ...next, placedItems: next.placedItems.filter(i => !CHRISTMAS_PROP_IDS.includes(i.itemId)), storyEvents: { ...next.storyEvents, xmasPackedV1: true } };
+    add('tropicalPlazaV1', createTropicalPlaza());
+  }
+  // Performance: thin the palm groves to one palm per cluster (they were 2–3 each).
+  if (!next.storyEvents?.palmThinV1) {
+    next = { ...next, placedItems: next.placedItems.filter(i => !/^grove_palm_\d+_[12]$/.test(i.id)), storyEvents: { ...next.storyEvents, palmThinV1: true } };
+  }
+  // Make sure every island has the main activity spots (phones start fresh without hand-placed ones).
+  add('essentialsV1', missingEssentials(next.placedItems));
+  add('essentialsV2', missingEssentials(next.placedItems));
+  add('essentialsV3', missingEssentials(next.placedItems));
+  add('essentialsV4', missingEssentials(next.placedItems));
+  add('essentialsV5', missingEssentials(next.placedItems));
+  add('essentialsV6', missingEssentials(next.placedItems));
+  add('scentedBathsV1', createScentedBaths(next.placedItems));
+  // Re-arrange the home island in a Gili-island style (backup kept).
+  if (!next.storyEvents?.giliLayoutV1 && next.placedItems.some(i => i.id === 'bali_home_21' || i.id === 'spot_nomad_desk')) {
+    try { if (!localStorage.getItem('zoey-before-gili-v1')) localStorage.setItem('zoey-before-gili-v1', JSON.stringify(next)); } catch { /* backup is best effort */ }
+    next = { ...applyGiliLayout(next, false), storyEvents: { ...next.storyEvents, giliLayoutV1: true } };
+  }
+  // One-time gift requested by the player: top shells up to 300 for trying out recipes.
+  if (!next.storyEvents?.shellGift300) next = { ...next, shells: Math.max(next.shells ?? 0, 300), storyEvents: { ...next.storyEvents, shellGift300: true } };
+  return next;
+};
+
+/**
+ * Gili-island layout (services/giliLayout.ts). `strict` (new players): the island becomes exactly the layout —
+ * missing objects are created and anything else is removed. Otherwise objects are only moved (and the ocean swing added).
+ */
+const applyGiliLayout = (state: GameState, strict: boolean): GameState => {
+  const byId = new Map(state.placedItems.map(i => [i.id, i]));
+  const placed: GameState['placedItems'] = [];
+  GILI_LAYOUT.forEach(([id, itemId, x, z, rot]) => {
+    const existing = byId.get(id);
+    if (existing) { placed.push({ ...existing, position: [x, existing.position[1] ?? 0, z], rotation: [0, rot, 0] }); return; }
+    if (!strict && !GILI_EXTRAS.includes(id)) return;
+    const bp = AVAILABLE_ITEMS.find(b => b.id === itemId);
+    if (!bp) return;
+    placed.push({ ...bp, id, itemId, position: [x, 0, z], rotation: [0, rot, 0], itemState: { isLit: true } });
+  });
+  const inLayout = new Set(GILI_LAYOUT.map(r => r[0]));
+  const others = strict ? [] : state.placedItems.filter(i => !inLayout.has(i.id));
+  return { ...state, placedItems: [...placed, ...others], floor: FloorType.SAND, waterTheme: WaterTheme.EMERALD, tents: state.tents.map((t, i) => i === 0 ? { ...t, position: GILI_TENT_POSITION } : t) };
+};
+
+/** A brand-new player's island: the Gili layout in bright daylight. */
+const freshIsland = (): GameState => ({ ...applyGiliLayout(seedOrchard(createDefaultGameState()), true), time: TimeOfDay.DAY });
+
 const loadGameStateForUser = (username: string): GameState => {
   if (!canUseStorage()) return createDefaultGameState();
   const saved = localStorage.getItem(getUserSaveKey(username));
-  if (!saved) return createDefaultGameState();
+  if (!saved) return freshIsland();
 
   try {
-    return normalizeLoadedGameState(JSON.parse(saved));
+    return seedOrchard(normalizeLoadedGameState(JSON.parse(saved)));
   } catch (error) {
     console.error('Failed to load user save', error);
     return createDefaultGameState();
@@ -207,7 +306,7 @@ const loadInitialGameState = (): GameState => {
   }
 
   const legacy = localStorage.getItem(LEGACY_SAVE_STORAGE_KEY);
-  if (!legacy) return createDefaultGameState();
+  if (!legacy) return freshIsland();
 
   try {
     const migratedState = normalizeLoadedGameState(JSON.parse(legacy));
@@ -226,6 +325,13 @@ function App() {
   const [isBgmOn, setIsBgmOn] = useState(true);
   const [bgmType, setBgmType] = useState<BgmType>('CUSTOM_2');
   const [isBgmMenuOpen, setIsBgmMenuOpen] = useState(false);
+  const [storyRequest, setStoryRequest] = useState(0);
+  const [helpRequest, setHelpRequest] = useState(0);
+  const [activityItemId, setActivityItemId] = useState<string | null>(null);
+  const [dockOpen, setDockOpen] = useState(false);
+  const [boatReady, setBoatReady] = useState(false);
+  const [visiting, setVisiting] = useState<string | null>(null);
+  const homeRef = useRef<GameState | null>(null);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved'>('idle');
   const bgmRef = useRef<{
     type: BgmType;
@@ -236,11 +342,146 @@ function App() {
   } | null>(null);
   const saveResetTimerRef = useRef<number | null>(null);
 
-  const [gameState, setGameState] = useState<GameState>(createDefaultGameState());
+  const [gameState, setGameState] = useState<GameState>(loadInitialGameState);
 
   useEffect(() => {
-    setGameState(loadInitialGameState());
+    setGameState(prev => {
+      if (prev.islandTheme === BALI_RETREAT_THEME) return prev;
+      // Keep a recoverable copy before applying the requested furnished home.
+      try { if (!localStorage.getItem('zoey-before-bali-v1')) localStorage.setItem('zoey-before-bali-v1', JSON.stringify(prev)); }
+      catch (error) { console.error('Could not back up the previous island', error); return prev; }
+      return decorateBaliRetreat(prev);
+    });
   }, []);
+
+
+  useEffect(() => {
+    latestSaveRef.current = { state: gameState, visiting, dirty: true };
+  }, [gameState, visiting]);
+
+  // Autosave: at most every 2 seconds while something changed, and on page exit. (A debounce never fired
+  // because pets keep updating the state more often than the debounce delay.)
+  const latestSaveRef = useRef<{ state: GameState; visiting: string | null; dirty: boolean } | null>(null);
+  useEffect(() => {
+    const persist = () => {
+      const latest = latestSaveRef.current;
+      if (!latest?.dirty) return;
+      try {
+        if (!latest.visiting) saveGameStateForUser(DEFAULT_PROFILE_ID, latest.state);
+        else localStorage.setItem(`zoey-visit:${latest.visiting}`, JSON.stringify(latest.state));
+        latest.dirty = false;
+      } catch (error) { console.error('Auto save failed', error); }
+    };
+    const timer = window.setInterval(persist, 2000);
+    window.addEventListener('pagehide', persist);
+    return () => { window.clearInterval(timer); window.removeEventListener('pagehide', persist); persist(); };
+  }, []);
+
+  const returnHome = () => {
+    if (gameState.activeBikeId) { alert('먼저 자전거에서 내려주세요.'); return; }
+    if (isBusy(gameState)) { alert('하고 있는 일을 마치거나 취소한 뒤 이동해 주세요.'); return; }
+    if (!visiting || !homeRef.current) return;
+    localStorage.setItem(`zoey-visit:${visiting}`, JSON.stringify(gameState));
+    setGameState({ ...homeRef.current, activeBikeId: null, storyMemories: gameState.storyMemories, storyEvents: gameState.storyEvents, avatar: { ...gameState.avatar, position: [0, 0, 17], pose: 'IDLE' }, cameraMode: 'ISLAND' });
+    setVisiting(null);
+    resetOverlayState();
+  };
+
+  // --- Invite links (#island=… / #friend=…)
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 4000); return () => window.clearTimeout(t); }, [toast]);
+
+  const openShared = async (text: string) => {
+    const found = extractCode(text);
+    if (found?.kind === 'save') {
+      const saved = await decodeSave(found.code);
+      if (!saved) { setToast('섬 옮기기 링크를 읽지 못했어요. 링크 전체를 복사했는지 확인해 주세요.'); return; }
+      if (!window.confirm('이 기기의 섬을 링크에 담긴 섬으로 바꿀까요? 지금 이 기기의 섬은 백업해 둘게요.')) return;
+      try { localStorage.setItem('zoey-before-import-v1', JSON.stringify(visiting && homeRef.current ? homeRef.current : gameState)); } catch { /* best effort */ }
+      const imported = normalizeLoadedGameState({ ...saved, photos: gameState.photos ?? [] });
+      saveGameStateForUser(DEFAULT_PROFILE_ID, imported);
+      homeRef.current = null;
+      setVisiting(null);
+      setGameState(imported);
+      resetOverlayState();
+      setInviteOpen(false);
+      setToast('📦 섬을 옮겨 왔어요! 이어서 즐겨요.');
+      return;
+    }
+    const card = found ? await decodeCard(found.code) : null;
+    if (!card) { setToast('링크를 읽지 못했어요. 링크 전체를 복사했는지 확인해 주세요.'); return; }
+    if (card.t === 'friend') {
+      const guest = friendFromCard(card, gameState.avatar);
+      const addGuest = (s: GameState): GameState => ({ ...s, partners: [...s.partners.filter(p => p.id !== guest.id), guest] });
+      if (visiting && homeRef.current) {
+        homeRef.current = addGuest(homeRef.current);
+        saveGameStateForUser(DEFAULT_PROFILE_ID, homeRef.current);
+        setToast(`🙋 ${card.n}님이 내 섬에 놀러 왔어요! 집에 돌아가면 만날 수 있어요.`);
+      } else {
+        setGameState(addGuest);
+        setToast(`🙋 ${card.n}님이 섬에 놀러 왔어요! 눌러서 인사해 보세요.`);
+      }
+      setInviteOpen(false);
+      return;
+    }
+    if (gameState.activeBikeId || isBusy(gameState)) { setToast('하고 있는 일을 마친 뒤 링크를 다시 열어 주세요.'); return; }
+    const name = `${card.n}의 섬`;
+    if (!visiting) {
+      homeRef.current = gameState;
+      saveGameStateForUser(DEFAULT_PROFILE_ID, gameState);
+    } else localStorage.setItem(`zoey-visit:${visiting}`, JSON.stringify(gameState));
+    const island = islandFromCard(card, createDefaultGameState(), gameState.avatar);
+    island.storyMemories = gameState.storyMemories;
+    island.storyEvents = { ...gameState.storyEvents, visited: true };
+    setGameState(island);
+    setVisiting(name);
+    resetOverlayState();
+    setInviteOpen(false);
+    setToast(`🏝️ ${name}에 도착했어요! ${card.n}님이 광장에서 기다려요.`);
+  };
+
+  // Links opened from outside: handle once on load, then whenever the hash changes.
+  useEffect(() => {
+    const handle = () => {
+      const hash = window.location.hash;
+      if (!/^#(island|friend|save)=/.test(hash)) return;
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      openShared(hash);
+    };
+    const timer = window.setTimeout(handle, 300);
+    window.addEventListener('hashchange', handle);
+    return () => { window.clearTimeout(timer); window.removeEventListener('hashchange', handle); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const travelTo = (name: string) => {
+    if (gameState.activeBikeId) { alert('먼저 자전거에서 내려주세요.'); return; }
+    if (isBusy(gameState)) { alert('하고 있는 일을 마치거나 취소한 뒤 이동해 주세요.'); return; }
+    if (!visiting) {
+      homeRef.current = gameState;
+      saveGameStateForUser(DEFAULT_PROFILE_ID, gameState);
+    } else localStorage.setItem(`zoey-visit:${visiting}`, JSON.stringify(gameState));
+    const legacy = LEGACY_ISLAND_NAMES[name];
+    const saved = localStorage.getItem(`zoey-visit:${name}`) ?? (legacy ? localStorage.getItem(`zoey-visit:${legacy}`) : null);
+    let island = decorateFriendIsland(createDefaultGameState(), name);
+    if (saved) {
+      try {
+        const previous = normalizeLoadedGameState(JSON.parse(saved));
+        if (isFriendIslandTheme(previous.islandTheme)) island = previous;
+        else {
+          // Refresh the old starter layout while preserving items the player added.
+          island.placedItems.push(...previous.placedItems.filter(item => !item.id.startsWith('start_tree_') && item.id !== 'host-shelter'));
+        }
+      } catch { /* Keep the new retreat layout if the older save cannot be read. */ }
+    }
+    island.storyMemories = gameState.storyMemories;
+    island.storyEvents = { ...gameState.storyEvents, visited: true };
+    island.avatar = { ...gameState.avatar, position: [0, 0, 17], pose: 'IDLE' };
+    setGameState(island);
+    setVisiting(name);
+    resetOverlayState();
+  };
 
   useEffect(() => {
     return () => {
@@ -262,15 +503,27 @@ function App() {
   };
 
   const resetOverlayState = () => {
+    setActivityItemId(null);
     setSelectedItemId(null);
     setIsEditMode(false);
     setIsWeatherPanelOpen(false);
     setIsBgmMenuOpen(false);
   };
 
+  useEffect(() => {
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setActivityItemId(null); setDockOpen(false); setIsBgmMenuOpen(false); setIsWeatherPanelOpen(false); setSelectedItemId(null);
+    };
+    window.addEventListener('keydown', dismiss);
+    return () => window.removeEventListener('keydown', dismiss);
+  }, []);
+
   const saveGame = () => {
     try {
-      saveGameStateForUser(DEFAULT_PROFILE_ID, gameState);
+      if (visiting) {
+        localStorage.setItem(`zoey-visit:${visiting}`, JSON.stringify(gameState));
+      } else saveGameStateForUser(DEFAULT_PROFILE_ID, gameState);
       showSaveSuccess();
     } catch (error) {
       console.error('Save failed', error);
@@ -804,6 +1057,8 @@ function App() {
   };
 
   const handleEditButton = () => {
+    if (gameState.activeBikeId) { alert('먼저 자전거에서 내려주세요.'); return; }
+    if (isBusy(gameState)) { alert('하고 있는 일을 마치거나 취소한 뒤 편집해 주세요.'); return; }
     if (isEditMode) {
       exitEditMode();
     } else {
@@ -850,141 +1105,37 @@ function App() {
           selectedItemId={selectedItemId}
           setSelectedItemId={setSelectedItemId}
           isEditMode={isEditMode}
+          onActivityInteract={(id: string) => { setSelectedItemId(null); setActivityItemId(id); }}
+          boatReady={boatReady}
+          onTentMusic={() => { handleBgmSelect('PEACEFUL'); setIsBgmMenuOpen(true); }}
+          onDockInteract={() => setDockOpen(true)}
         />
       </div>
 
-      {/* UI Layer */}
-      <div className="absolute inset-0 z-10 pointer-events-none p-4 flex flex-col justify-between">
-        
-        {/* Top Header */}
-        <div className="flex justify-between items-start pointer-events-auto">
-           <div className="bg-white/80 backdrop-blur-md px-3 py-2 rounded-full shadow-lg border-2 border-white transform -rotate-1 hover:scale-105 transition-transform flex gap-2 items-center">
-              <h1 className="text-sm font-black text-orange-500 tracking-wide flex items-center gap-2">
-                ⛺ Zoey's camp
-              </h1>
-              <button 
-                onClick={saveGame}
-                className={`transition-all flex items-center justify-center rounded-full p-2 text-xs font-black ${
-                  saveStatus === 'saved'
-                    ? 'bg-emerald-100 text-emerald-600'
-                    : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
-                }`}
-                title="Save Game"
-              >
-                {saveStatus === 'saved' ? <Check size={16} /> : <Save size={16} />}
-              </button>
-           </div>
-
-           <div className="flex items-center gap-2">
-            <button
-              onClick={handleWeatherButton}
-              className={`w-9 h-9 rounded-full border-2 border-white shadow-lg flex items-center justify-center transition-transform ${
-                isWeatherPanelOpen ? 'bg-orange-100 text-orange-500 scale-105' : 'bg-white/80 text-slate-500 hover:text-orange-500 hover:scale-105'
-              }`}
-              title="Weather"
-            >
-              <Sun size={18} />
-            </button>
-             <div className="relative">
-               <button
-                 onClick={handleBgmToggle}
-                 className={`w-9 h-9 rounded-full border-2 border-white shadow-lg flex items-center justify-center transition-transform ${
-                   isBgmOn ? 'bg-sky-100 text-sky-500 scale-105' : 'bg-white/80 text-slate-500 hover:text-sky-500 hover:scale-105'
-                 }`}
-                 title="BGM"
-               >
-                 {isBgmOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
-               </button>
-               {isBgmMenuOpen && (
-                 <div className="absolute right-0 top-full mt-2 w-40 rounded-2xl border-2 border-white bg-white/95 shadow-xl p-2">
-                   <button
-                     onClick={() => handleBgmSelect('CUSTOM_1')}
-                     className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs font-bold transition-all ${
-                       bgmType === 'CUSTOM_1' && isBgmOn ? 'bg-fuchsia-100 text-fuchsia-600' : 'text-slate-500 hover:bg-slate-50'
-                     }`}
-                   >
-                     <span>🎧 BGM 1</span>
-                     <span className="text-[10px]">bgm-1</span>
-                   </button>
-                   <button
-                     onClick={() => handleBgmSelect('CUSTOM_2')}
-                     className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs font-bold transition-all ${
-                       bgmType === 'CUSTOM_2' && isBgmOn ? 'bg-fuchsia-100 text-fuchsia-600' : 'text-slate-500 hover:bg-slate-50'
-                     }`}
-                   >
-                     <span>🎧 BGM 2</span>
-                     <span className="text-[10px]">bgm-2</span>
-                   </button>
-                   <button
-                     onClick={() => handleBgmSelect('WAVE')}
-                     className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs font-bold transition-all ${
-                       bgmType === 'WAVE' && isBgmOn ? 'bg-sky-100 text-sky-600' : 'text-slate-500 hover:bg-slate-50'
-                     }`}
-                   >
-                     <span>🌊 파도</span>
-                     <span className="text-[10px]">Wave</span>
-                   </button>
-                   <button
-                     onClick={() => handleBgmSelect('PEACEFUL')}
-                     className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs font-bold transition-all ${
-                       bgmType === 'PEACEFUL' && isBgmOn ? 'bg-emerald-100 text-emerald-600' : 'text-slate-500 hover:bg-slate-50'
-                     }`}
-                   >
-                     <span>🎵 잔잔</span>
-                     <span className="text-[10px]">Peaceful</span>
-                   </button>
-                  <button
-                    onClick={() => handleBgmSelect('RAIN')}
-                    className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs font-bold transition-all ${
-                      bgmType === 'RAIN' && isBgmOn ? 'bg-blue-100 text-blue-600' : 'text-slate-500 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span>🌧️ 비</span>
-                    <span className="text-[10px]">Rain</span>
-                  </button>
-                  <button
-                    onClick={() => handleBgmSelect('OFF')}
-                    className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-xs font-bold transition-all ${
-                      !isBgmOn ? 'bg-slate-100 text-slate-600' : 'text-slate-500 hover:bg-slate-50'
-                     }`}
-                   >
-                     <span>🔇 끄기</span>
-                     <span className="text-[10px]">Off</span>
-                   </button>
-                 </div>
-               )}
-             </div>
-            <button
-              onClick={handleEditButton}
-              className="bg-white/80 backdrop-blur-md px-3 py-2 rounded-full shadow-lg border-2 border-white text-orange-500 font-bold text-xs hover:scale-105 transition-transform flex items-center gap-1"
-            >
-               {isEditMode && <Check size={14} />}
-               {isEditMode ? '편집 완료' : 'EDIT'}
-             </button>
-           </div>
-        </div>
-
-        {/* Bottom Controls */}
-        <div className="flex justify-end items-end pointer-events-auto">
-          <div className="flex flex-col items-end gap-3">
-            {(isEditMode || isWeatherPanelOpen) && (
-              <ControlPanel 
-                 gameState={gameState} 
-                 setGameState={setGameState} 
-                 selectedItemId={selectedItemId}
-                 setSelectedItemId={setSelectedItemId}
-                 onRemoveItem={handleRemoveItem}
-                 onRotateItem={handleRotateItem}
-                 isEditMode={isEditMode}
-                 setIsEditMode={setIsEditMode}
-                 panelMode={isEditMode ? 'FULL' : 'WEATHER'}
-              />
-            )}
-          </div>
-        </div>
-
-      </div>
-
+      {saveStatus === 'saved' && <div role="status" aria-live="polite" className="toast-bottom toast-pill bg-emerald-800 text-white px-5 py-3 rounded-full shadow-lg text-sm font-bold">✓ 저장 완료! 편안한 순간을 담았어요.</div>}
+      <IslandStories game={gameState} setGame={setGameState} visiting={visiting} openRequest={storyRequest} hideTrigger />
+      <RetreatActivities game={gameState} setGame={setGameState} selectedId={activityItemId} onClose={() => setActivityItemId(null)} />
+      <IslandJourney hideTriggers tutorialRequest={helpRequest} open={dockOpen} onClose={() => setDockOpen(false)} visiting={visiting} onTravel={travelTo} onHome={returnHome} onBoatChange={setBoatReady} onInvite={() => { setDockOpen(false); setInviteOpen(true); }} />
+      <FriendInvite open={inviteOpen} game={gameState} setGame={setGameState} onClose={() => setInviteOpen(false)} onOpenCode={openShared} visiting={visiting} />
+      {toast && <div role="status" aria-live="polite" className="toast-bottom bg-teal-900 text-white px-4 py-3 rounded-2xl shadow-xl text-sm">{toast}</div>}
+      <GameHUD game={gameState} editing={isEditMode} weatherOpen={isWeatherPanelOpen} musicOpen={isBgmMenuOpen} musicOn={isBgmOn} saved={saveStatus === 'saved'} visiting={visiting}
+        onLife={resetOverlayState}
+        onBuild={() => { setActivityItemId(null); setIsBgmMenuOpen(false); if (!isEditMode) handleEditButton(); else setSelectedItemId(null); }}
+        onStory={() => { resetOverlayState(); setStoryRequest(n => n + 1); }}
+        onTravel={() => { resetOverlayState(); setDockOpen(true); }}
+        onHelp={() => { resetOverlayState(); setHelpRequest(n => n + 1); }}
+        onWeather={() => { setActivityItemId(null); handleWeatherButton(); }}
+        onMusic={() => { setIsWeatherPanelOpen(false); handleBgmToggle(); }}
+        onSave={saveGame} onHome={returnHome}
+        onDance={id => setGameState(prev => startActivity(prev, 'dance', id, HERE_STATION))}
+        onUmbrella={() => setGameState(prev => ({ ...prev, umbrella: !prev.umbrella }))}
+        musicMenu={<div className="absolute right-0 top-full mt-3 w-48 rounded-2xl border border-white bg-[#fffdf6] shadow-xl p-2" role="group" aria-label="배경음악 선택">
+          <p className="text-xs font-bold text-teal-900 px-3 py-2">섬의 소리</p>
+          {([['CUSTOM_1','음악 1'],['CUSTOM_2','음악 2'],['WAVE','파도 소리'],['PEACEFUL','잔잔한 음악'],['RAIN','빗소리'],['OFF','음악 끄기']] as const).map(([id,label]) => <button key={id} onClick={() => handleBgmSelect(id)} className={`w-full px-3 py-3 rounded-xl flex justify-between text-xs ${id === 'OFF' ? (!isBgmOn ? 'bg-emerald-100' : '') : isBgmOn && bgmType === id ? 'bg-emerald-100 text-teal-900 font-bold' : 'text-slate-600 hover:bg-slate-50'}`} aria-pressed={id === 'OFF' ? !isBgmOn : isBgmOn && bgmType === id}><span>{label}</span>{(id === 'OFF' ? !isBgmOn : isBgmOn && bgmType === id) && <Check size={14} />}</button>)}
+        </div>}
+      >
+        {(isEditMode || isWeatherPanelOpen) && <ControlPanel gameState={gameState} setGameState={setGameState} selectedItemId={selectedItemId} setSelectedItemId={setSelectedItemId} onRemoveItem={handleRemoveItem} onRotateItem={handleRotateItem} isEditMode={isEditMode} setIsEditMode={setIsEditMode} panelMode={isEditMode ? 'FULL' : 'WEATHER'} />}
+      </GameHUD>
     </div>
   );
 }
