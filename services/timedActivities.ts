@@ -1,3 +1,4 @@
+import { PAINT_SCENES, paintingDataUrl } from './paintings';
 import { CUP_RECIPES, INGREDIENT_ICONS, RECIPES, STARTER_PANTRY } from './retreatActivities';
 import { ActivityJob, GameItem, GameState, PlayerStats, PoseType, TimeOfDay } from '../types';
 
@@ -1118,3 +1119,196 @@ export function completeActivity(prev: GameState, now: number, roll: number): { 
   // Chain into the follow-up activity (it starts now, so its timer begins at `now`).
   return { message, state: next ? startActivity(done, next.activityId, next.courseId, job.stationId) : done };
 }
+
+// ---------------------------------------------------------------- ocean play (kayak, boats, beachcombing, swimming, tide pools, plankton, volleyball, kites, painting)
+
+/** Loop radius and centre (station-local) for paddling and canoe routes. */
+export const PADDLE_LOOP = { cx: 0, cz: 6, r: 2.6 };
+/** Swim race lane (station-local z from → to, out and back). */
+export const SWIM_LANE = { from: 2.8, to: 10.5 };
+
+TIMED_ACTIVITIES.push({
+  id: 'paddle',
+  stationItemIds: ['kayak_stand'],
+  pose: 'PADDLE',
+  verb: '카약 · 패들보드',
+  storyEvent: 'paddled',
+  courses: [
+    { id: 'kayak', name: '노란 카약 타기', icon: '🛶', seconds: 15, motion: '찰박찰박 노 젓는 중', description: '잔잔한 바다를 한 바퀴 · 휴식 +18' },
+    { id: 'sup', name: '패들보드 타기', icon: '🏄', seconds: 15, motion: '균형 잡으며 천천히 패들링', description: '서서 노 저으며 바다 산책 · 휴식 +18' },
+  ],
+  placeAvatar: station => local(station, PADDLE_LOOP.cx + PADDLE_LOOP.r, PADDLE_LOOP.cz, 0),
+  returnAvatar: station => inFront(station, -1.3),
+  complete: (prev, course, _s, _r, now) => ({ patch: { stats: addRest(prev, 18, now) }, message: course.id === 'kayak' ? '🛶 바다 위를 미끄러지듯 한 바퀴! · 휴식 +18' : '🏄 한 번도 안 빠지고 완주! · 휴식 +18' }),
+});
+
+const BOAT_LOG: CollectionEntry[] = [
+  { id: 'dolphin', name: '돌고래 무리', icon: '🐬', note: '배를 따라 나란히 점프했어요' },
+  { id: 'flyingfish', name: '날치', icon: '🐟', note: '물 위를 휙 날아갔어요' },
+  { id: 'glass_turtle', name: '유리 아래 바다거북', icon: '🐢', note: '배 밑으로 느긋하게 지나갔어요' },
+  { id: 'glass_coral', name: '테이블 산호', icon: '🪸', note: '유리 바닥 아래 산호 숲' },
+  { id: 'mudskipper', name: '짱뚱어', icon: '🐸', note: '맹그로브 뿌리 위로 폴짝' },
+  { id: 'mangrove_crab', name: '맹그로브 게', icon: '🦀', note: '뿌리 사이로 옆걸음질' },
+  { id: 'kingfisher', name: '물총새', icon: '🐦', note: '파란 깃털이 번쩍' },
+];
+TIMED_ACTIVITIES.push({
+  id: 'boat',
+  stationItemIds: ['boat_pier'],
+  pose: 'BOAT',
+  verb: '보트 투어',
+  storyEvent: 'boated',
+  collectionName: '보트 투어 일지',
+  collection: BOAT_LOG,
+  courses: [
+    { id: 'cruise', name: '해질녘 돌고래 크루즈', icon: '🐬', seconds: 20, motion: '돌고래가 나란히 헤엄쳐요', description: '섬을 한 바퀴 돌며 돌고래 만나기 · 휴식 +25', finds: ['dolphin', 'dolphin', 'flyingfish'] },
+    { id: 'glass', name: '유리바닥 보트', icon: '🪟', seconds: 16, motion: '발밑 유리로 산호 구경 중', description: '배 바닥 유리로 산호와 물고기 · 휴식 +20', finds: ['glass_coral', 'glass_coral', 'glass_turtle'] },
+    { id: 'canoe', name: '맹그로브 숲 카누', icon: '🌿', seconds: 16, motion: '맹그로브 뿌리 사이로 노 젓는 중', description: '초록 숲 수로 탐험 · 휴식 +20', finds: ['mudskipper', 'mangrove_crab', 'kingfisher'] },
+  ],
+  placeAvatar: station => local(station, 0, 5, 0),
+  returnAvatar: station => inFront(station, -1.3),
+  complete: (prev, course, _s, roll, now) => {
+    const id = pick(course.finds, roll);
+    const f = BOAT_LOG.find(x => x.id === id);
+    const gain = course.id === 'cruise' ? 25 : 20;
+    return { patch: { seaFinds: addFind(prev, id), stats: addRest(prev, gain, now) }, message: `${f?.icon} ${f?.name}을(를) 만났어요! ${f?.note} · 휴식 +${gain}` };
+  },
+});
+
+const BEACH_FINDS: CollectionEntry[] = [
+  { id: 'sea_glass', name: '바다유리', icon: '💎', note: '파도에 동글동글 다듬어진 초록 유리' },
+  { id: 'star_sand', name: '별모래', icon: '⭐', note: '작은 별 모양 모래알' },
+  { id: 'bottle_letter', name: '유리병 편지', icon: '🍾', note: '"언젠가 이 섬에 다시 올게"' },
+  { id: 'old_coin', name: '옛날 동전', icon: '🪙', note: '어느 배에서 떨어졌을까?' },
+  { id: 'pearl', name: '작은 진주', icon: '🦪', note: '조개 속에서 반짝' },
+  { id: 'treasure_chest', name: '작은 보물상자', icon: '🧰', note: '안에 조개조각이 가득!' },
+];
+TIMED_ACTIVITIES.push({
+  id: 'beachcomb',
+  stationItemIds: ['treasure_sign'],
+  pose: 'ACT',
+  verb: '조개 줍기 · 보물찾기',
+  storyEvent: 'beachcombed',
+  collectionName: '모래사장 보물',
+  collection: BEACH_FINDS,
+  courses: [
+    { id: 'shells', name: '조개 줍기', icon: '🐚', seconds: 10, motion: '반짝이는 조개 하나 둘', description: '조개조각 🐚 +3~6 · 가끔 바다유리', finds: ['sea_glass', 'star_sand', 'pearl'] },
+    { id: 'treasure', name: '지도 따라 보물찾기', icon: '🗺️', seconds: 15, motion: 'X 표시를 삽으로 파는 중', description: '운 좋으면 보물상자! · 휴식 +10', finds: ['bottle_letter', 'old_coin', 'treasure_chest'] },
+  ],
+  placeAvatar: station => facing(station, 1.0),
+  returnAvatar: station => inFront(station, 1.8),
+  complete: (prev, course, _s, roll, now) => {
+    if (course.id === 'shells') {
+      const n = 3 + Math.floor(roll * 4);
+      const extra = roll > 0.6 ? pick(course.finds, (roll - 0.6) / 0.4) : null;
+      const f = extra ? BEACH_FINDS.find(x => x.id === extra) : null;
+      return { patch: { shells: getShells(prev) + n, stats: addRest(prev, 8, now), ...(extra ? { seaFinds: addFind(prev, extra) } : {}) }, message: `🐚 조개조각 ${n}개를 주웠어요${f ? ` · ${f.icon} ${f.name}도 발견!` : ''}` };
+    }
+    const id = roll < 0.35 ? 'treasure_chest' : roll < 0.7 ? 'old_coin' : 'bottle_letter';
+    const f = BEACH_FINDS.find(x => x.id === id)!;
+    const bonus = id === 'treasure_chest' ? 20 : id === 'old_coin' ? 6 : 2;
+    return { patch: { shells: getShells(prev) + bonus, seaFinds: addFind(prev, id), stats: addRest(prev, 10, now) }, message: `${f.icon} ${f.name} 발견! ${f.note} · 🐚 +${bonus}` };
+  },
+});
+
+TIMED_ACTIVITIES.push({
+  id: 'swimrace',
+  stationItemIds: ['swim_buoys'],
+  pose: 'SWIM',
+  verb: '바다 수영 레이스',
+  storyEvent: 'raced',
+  courses: [{ id: 'race', name: '부표까지 왕복 레이스', icon: '🏊', seconds: 12, motion: '첨벙첨벙 전력 자유형!', description: '순위에 따라 🐚 +3~8 · 휴식 +10' }],
+  placeAvatar: station => local(station, 0, SWIM_LANE.from, 0),
+  returnAvatar: station => inFront(station, -1.2),
+  complete: (prev, _c, _s, roll, now) => {
+    const [rank, pay] = roll < 0.35 ? ['🥇 1등', 8] : roll < 0.7 ? ['🥈 2등', 5] : ['🥉 3등', 3];
+    return { patch: { shells: getShells(prev) + (pay as number), stats: addRest(prev, 10, now) }, message: `🏊 ${rank}으로 들어왔어요! · 🐚 +${pay} · 휴식 +10` };
+  },
+});
+
+const TIDE_LIFE: CollectionEntry[] = [
+  { id: 'hermit_crab', name: '소라게', icon: '🦀', note: '집을 이고 총총' },
+  { id: 'anemone', name: '말미잘', icon: '🌺', note: '손끝을 대면 오므라들어요' },
+  { id: 'urchin', name: '성게', icon: '🟣', note: '뾰족뾰족, 눈으로만 봐요' },
+  { id: 'baby_octopus', name: '아기 문어', icon: '🐙', note: '돌 틈에 쏙 숨었어요' },
+  { id: 'blue_star', name: '파란 불가사리', icon: '💙', note: '하늘색 별 하나' },
+  { id: 'sea_cucumber', name: '해삼', icon: '🥒', note: '느릿느릿 꼼지락' },
+];
+TIMED_ACTIVITIES.push({
+  id: 'tidepool',
+  stationItemIds: ['tide_pool'],
+  pose: 'ACT',
+  verb: '조수 웅덩이 탐험',
+  storyEvent: 'tidepooled',
+  collectionName: '조수 웅덩이 친구들',
+  collection: TIDE_LIFE,
+  courses: [{ id: 'explore', name: '바위 웅덩이 들여다보기', icon: '🦀', seconds: 10, motion: '돌 밑을 살짝 들춰보는 중', description: '물이 빠진 바위틈 생물 찾기 · 휴식 +12', finds: TIDE_LIFE.map(t => t.id) }],
+  placeAvatar: station => facing(station, 1.2),
+  returnAvatar: station => inFront(station, -1.6),
+  complete: (prev, course, _s, roll, now) => {
+    const id = pick(course.finds, roll);
+    const f = TIDE_LIFE.find(x => x.id === id);
+    return { patch: { seaFinds: addFind(prev, id), stats: addRest(prev, 12, now) }, message: `${f?.icon} ${f?.name} 발견! ${f?.note} · 휴식 +12` };
+  },
+});
+
+TIMED_ACTIVITIES.push({
+  id: 'plankton',
+  stationItemIds: ['plankton_cove'],
+  pose: 'ACT',
+  verb: '야광 플랑크톤',
+  storyEvent: 'glowed',
+  courses: [{ id: 'wade', name: '밤바다 걸으며 빛 만들기', icon: '✨', seconds: 14, motion: '발 닿는 곳마다 파랗게 반짝', description: '밤·새벽에만 · 휴식 +22', onlyTimes: [TimeOfDay.NIGHT, TimeOfDay.DAWN] }],
+  placeAvatar: station => { const p = local(station, 0, 2.4, -0.22); return p; },
+  returnAvatar: station => inFront(station, -1.2),
+  complete: (prev, _c, _s, _r, now) => ({ patch: { stats: addRest(prev, 22, now) }, message: '✨ 은하수를 걷는 것 같았어요 · 휴식 +22' }),
+});
+
+TIMED_ACTIVITIES.push({
+  id: 'volley',
+  stationItemIds: ['volleyball_court'],
+  pose: 'VOLLEY',
+  verb: '비치발리볼',
+  storyEvent: 'volleyed',
+  courses: [{ id: 'rally', name: '랠리 이어가기', icon: '🏐', seconds: 12, motion: '언더! 토스! 스파이크!', description: '친구와 랠리 · 휴식 +10' }],
+  placeAvatar: station => local(station, 0, -1.7, 0),
+  returnAvatar: station => inFront(station, -3.4),
+  complete: (prev, _c, _s, roll, now) => ({ patch: { stats: addRest(prev, 10, now) }, message: `🏐 랠리 ${8 + Math.floor(roll * 15)}번 성공! 모래 위에서 신나게 · 휴식 +10` }),
+});
+
+export const KITES = [
+  { id: 'ray', name: '가오리연', icon: '🪁', colors: ['#ff7aa2', '#ffd86b'] },
+  { id: 'shield', name: '방패연', icon: '🛡️', colors: ['#ffffff', '#e5484d'] },
+  { id: 'rainbow', name: '무지개 연', icon: '🌈', colors: ['#ff6b6b', '#ffd86b', '#7fe0a8', '#7fd3ff', '#b89cff'] },
+  { id: 'octopus', name: '문어 연', icon: '🐙', colors: ['#ff9f6b', '#ffcfb0'] },
+];
+TIMED_ACTIVITIES.push({
+  id: 'kite',
+  stationItemIds: ['kite_stand'],
+  pose: 'ACT',
+  verb: '연날리기',
+  storyEvent: 'kited',
+  courses: KITES.map(k => ({ id: k.id, name: `${k.name} 날리기`, icon: k.icon, seconds: 12, motion: '바람을 타고 높이높이', description: '바닷바람에 연 날리기 · 휴식 +14' })),
+  placeAvatar: station => facing(station, 1.2),
+  returnAvatar: station => inFront(station, 1.6),
+  complete: (prev, course, _s, _r, now) => ({ patch: { stats: addRest(prev, 14, now) }, message: `${KITES.find(k => k.id === course.id)?.icon ?? '🪁'} 하늘 높이 날았어요! · 휴식 +14` }),
+});
+
+TIMED_ACTIVITIES.push({
+  id: 'paint',
+  stationItemIds: ['sea_easel'],
+  pose: 'PAINT',
+  verb: '바다 그림 그리기',
+  storyEvent: 'painted',
+  courses: PAINT_SCENES.map(s => ({ id: s.id, name: `${s.name} 그리기`, icon: s.icon, seconds: 20, motion: '붓으로 슥슥, 색을 덧칠하는 중', description: '완성작은 앨범에 저장돼요 · 휴식 +20' })),
+  // Stand behind the easel (local -z), looking past it at the sea.
+  placeAvatar: station => local(station, 0.15, -0.55, 0),
+  returnAvatar: station => inFront(station, -1.5),
+  complete: (prev, course, _s, _r, now) => {
+    const src = paintingDataUrl(course.id);
+    const scene = PAINT_SCENES.find(s => s.id === course.id);
+    return {
+      patch: { stats: addRest(prev, 20, now), ...(src ? { photos: [{ src, at: now, pose: `paint:${course.id}` }, ...(prev.photos ?? [])].slice(0, MAX_PHOTOS) } : {}) },
+      message: `🎨 '${scene?.name}' 완성! 앨범에 걸어뒀어요 · 휴식 +20`,
+    };
+  },
+});

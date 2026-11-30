@@ -34,7 +34,7 @@ export enum ItemCategory {
   VEHICLE = 'VEHICLE'
 }
 
-export type PoseType = 'IDLE' | 'SIT' | 'LIE' | 'COOK' | 'RIDE' | 'YOGA' | 'SNORKEL' | 'READ' | 'WORK' | 'MIX' | 'FLOAT' | 'EAT' | 'LOYLY' | 'NAP' | 'ROAST' | 'FISH' | 'SURF' | 'WEAVE' | 'WRITE' | 'MEDITATE' | 'SOCIAL' | 'GRILL' | 'PHOTO' | 'UKE' | 'FOOTBATH' | 'ACT' | 'SLIDE' | 'CRAFT' | 'MOVIE' | 'DANCE' | 'ROLL' | 'BURY' | 'TUB';
+export type PoseType = 'IDLE' | 'SIT' | 'LIE' | 'COOK' | 'RIDE' | 'YOGA' | 'SNORKEL' | 'READ' | 'WORK' | 'MIX' | 'FLOAT' | 'EAT' | 'LOYLY' | 'NAP' | 'ROAST' | 'FISH' | 'SURF' | 'WEAVE' | 'WRITE' | 'MEDITATE' | 'SOCIAL' | 'GRILL' | 'PHOTO' | 'UKE' | 'FOOTBATH' | 'ACT' | 'SLIDE' | 'CRAFT' | 'MOVIE' | 'DANCE' | 'ROLL' | 'BURY' | 'TUB' | 'PADDLE' | 'BOAT' | 'SWIM' | 'VOLLEY' | 'PAINT';
 
 export interface ItemBlueprint {
   id: string;

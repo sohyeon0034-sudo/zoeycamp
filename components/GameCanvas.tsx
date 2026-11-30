@@ -15,12 +15,13 @@ import { UpgradedProp, UPGRADED_PROP_IDS } from './PropUpgrades';
 import { BirdModel, DOG_KINDS, DogModel, KoalaModel, QuokkaModel, TurtleModel } from './PetModels';
 import { BoraBoraScenery, IcelandScenery, PhuketScenery, RedSeaScenery, ScenicItem, SCENIC_ITEM_IDS } from './ScenicIslands';
 import { BORA_THEME, ICELAND_THEME, KAIKOURA_THEME, PHUKET_THEME, REDSEA_THEME } from '../services/friendIslands';
-import { COCKTAILS, currentRest, getStats, isBusy, MAX_PHOTOS, QUICK_ACTIONS, SLIDE_LOOP_MS, CRAFT_GOODS, SELFCARE_KINDS, UKE_SONGS, VOLUNTEER_TASKS } from '../services/timedActivities';
+import { COCKTAILS, currentRest, getStats, isBusy, MAX_PHOTOS, QUICK_ACTIONS, SLIDE_LOOP_MS, CRAFT_GOODS, SELFCARE_KINDS, PADDLE_LOOP, SWIM_LANE, UKE_SONGS, VOLUNTEER_TASKS } from '../services/timedActivities';
 import { CUP_RECIPES, TEA_COLORS } from '../services/retreatActivities';
 import { FishBread, FoodModel, GradientGlass, RetreatModel, UkuleleModel } from './RetreatModels';
 import { slidePoint, SLIDE_TOP } from './SeaSlide';
 import { SELFCARE_COLORS } from './SelfCareBath';
 import { CraftGoodModel } from './CraftTable';
+import { BoatCompanions, BoatHull, CANOE_LOOP, FlyingKite, KayakHull, PaddleBoard, PaddleProp, PlanktonGlow, VOLLEY_CYCLE } from './OceanPlay';
 import { ACTIVITY_ITEMS } from '../services/retreatActivities';
 import { SoftBoxGeometry, ShellNecklace, Hem, legModeFor, FancyBoot } from './character/CharacterFit';
 import OutfitDetails from './character/OutfitDetails';
@@ -2699,6 +2700,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   // Jump State
   const velocityY = useRef(0);
   const slideStart = useRef(0);
+  /** When the current pose began (clock seconds), for looping routes like paddling and boat tours. */
+  const poseClock = useRef({ pose: '', t0: 0 });
   const isJumping = useRef(false);
   const [isBlinking, setIsBlinking] = useState(false);
   const openEyesRef = useRef<THREE.Group>(null);
@@ -2878,7 +2881,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
 
     bikeMoving.current = isMoving;
     if (avatar.pose !== 'SLIDE') slideStart.current = 0;
-    groupRef.current.rotation.order = ['SNORKEL', 'NAP', 'ROLL', 'BURY', 'TUB', 'SLIDE', 'MOVIE', 'CRAFT', 'WORK', 'DANCE'].includes(avatar.pose) ? 'YXZ' : 'XYZ';
+    if (poseClock.current.pose !== avatar.pose) poseClock.current = { pose: avatar.pose, t0: state.clock.elapsedTime };
+    groupRef.current.rotation.order = ['SNORKEL', 'NAP', 'ROLL', 'BURY', 'TUB', 'SWIM', 'BOAT', 'PADDLE', 'SLIDE', 'MOVIE', 'CRAFT', 'WORK', 'DANCE'].includes(avatar.pose) ? 'YXZ' : 'XYZ';
     {
         // Bliss: every ~6s the eyes slowly close for a few seconds, with a flush on the cheeks.
         const t = state.clock.elapsedTime;
@@ -3156,7 +3160,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
     if (avatar.pose === 'ACT') {
         // Short prop interactions; `mealId` carries the kind (act:<kind>).
         const t = state.clock.elapsedTime;
-        const kind = mealId?.startsWith('show:') ? 'show' : mealId?.split(':')[1];
+        const kind = mealId?.startsWith('show:') ? 'show' : mealId?.startsWith('kite:') ? 'kite' : mealId?.split(':')[1];
         const L = leftArm.current, R = rightArm.current, LL = leftLeg.current, RL = rightLeg.current, H = headRef.current;
         groupRef.current.rotation.set(0, avatar.rotation[1], 0);
         groupRef.current.position.y = groundY + (avatar.position[1] ?? 0);
@@ -3166,7 +3170,9 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             case 'shower': L?.rotation.set(-0.25, 0, -3.05 - wave * 0.08); R?.rotation.set(-0.25, 0, 3.05 + wave * 0.08); H?.rotation.set(-0.35, 0, wave * 0.08); break;
             case 'look': L?.rotation.set(0, 0, -0.1); R?.rotation.set(-2.3, 0, -0.25); H?.rotation.set(-0.1, Math.sin(t * 0.6) * 0.5, 0); break;
             case 'hug': L?.rotation.set(-1.4, 0, 0.45); R?.rotation.set(-1.4, 0, -0.45); H?.rotation.set(0.1, 0, 0.2 + Math.sin(t * 2) * 0.05); groupRef.current.rotation.z = Math.sin(t * 2) * 0.05; break;
-            case 'crouch': case 'pet': case 'open':
+            case 'kite': L?.rotation.set(-1.0, 0, 0.2); R?.rotation.set(-2.3 + Math.sin(t * 1.4) * 0.15, 0, -0.2); H?.rotation.set(-0.45, 0, 0); break;
+            case 'wade': LL?.rotation.set(Math.sin(t * 2) * 0.3, 0, 0); RL?.rotation.set(-Math.sin(t * 2) * 0.3, 0, 0); L?.rotation.set(Math.sin(t * 2) * 0.4, 0, -0.35); R?.rotation.set(-Math.sin(t * 2) * 0.4, 0, 0.35); H?.rotation.set(0.35, 0, 0); break;
+            case 'crouch': case 'pet': case 'open': case 'dig':
                 groupRef.current.position.y = groundY - 0.18;
                 LL?.rotation.set(-1.2, 0, 0.15); RL?.rotation.set(-1.2, 0, -0.15);
                 groupRef.current.rotation.x = 0.35;
@@ -3276,6 +3282,94 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         const burst = Math.sin(t * 0.9) > -0.3 ? 1 : 0.15;
         if (leftArm.current) leftArm.current.rotation.set(-1.25 + Math.sin(t * 14) * 0.06 * burst, 0, 0.18);
         if (rightArm.current) rightArm.current.rotation.set(-1.25 + Math.sin(t * 14 + 1.7) * 0.06 * burst, 0, -0.18);
+        return;
+    }
+    if (avatar.pose === 'PADDLE' || (avatar.pose === 'BOAT' && mealId === 'boat:canoe')) {
+        // Paddle a slow loop out on the water (station frame: +z is the sea).
+        const t = state.clock.elapsedTime, el = t - poseClock.current.t0;
+        const canoe = avatar.pose === 'BOAT';
+        const sup = mealId === 'paddle:sup';
+        const yaw = avatar.rotation[1];
+        const lx = [Math.cos(yaw), -Math.sin(yaw)], lz = [Math.sin(yaw), Math.cos(yaw)];
+        // Loop centre relative to where the activity placed the avatar.
+        const [dx, dz, r] = canoe ? [CANOE_LOOP.cx, CANOE_LOOP.cz - 5, CANOE_LOOP.r] : [-PADDLE_LOOP.r, 0, PADDLE_LOOP.r];
+        const cx = avatar.position[0] + dx * lx[0] + dz * lz[0], cz = avatar.position[2] + dx * lx[1] + dz * lz[1];
+        const th = el * (canoe ? 0.3 : 0.35);
+        const x = cx + r * (Math.cos(th) * lx[0] + Math.sin(th) * lz[0]);
+        const z = cz + r * (Math.cos(th) * lx[1] + Math.sin(th) * lz[1]);
+        const tx = -Math.sin(th) * lx[0] + Math.cos(th) * lz[0], tz = -Math.sin(th) * lx[1] + Math.cos(th) * lz[1];
+        groupRef.current.position.set(x, (sup ? -0.42 : -0.74) + Math.sin(t * 1.3) * 0.03, z);
+        groupRef.current.rotation.set(0, Math.atan2(tx, tz), Math.sin(t * 1.1) * 0.04);
+        const stroke = Math.sin(t * 3);
+        if (sup) {
+            leftLeg.current?.rotation.set(0, 0, 0.06); rightLeg.current?.rotation.set(0, 0, -0.06);
+            leftArm.current?.rotation.set(-1.2 + stroke * 0.3, 0, 0.15);
+            rightArm.current?.rotation.set(-0.7 - stroke * 0.45, 0, -0.1);
+        } else {
+            seatLegs();
+            leftArm.current?.rotation.set(-1.25 + stroke * 0.4, 0, 0.35);
+            rightArm.current?.rotation.set(-1.25 - stroke * 0.4, 0, -0.35);
+        }
+        headRef.current?.rotation.set(0, Math.sin(t * 0.4) * 0.3, 0);
+        return;
+    }
+    if (avatar.pose === 'BOAT') {
+        // Seated on the tour boat circling the island: the cruise goes wide, the glass-bottom boat stays near the reef.
+        const t = state.clock.elapsedTime, el = t - poseClock.current.t0;
+        const glass = mealId === 'boat:glass';
+        const R = glass ? 24.5 : 27;
+        const th = Math.atan2(avatar.position[0], avatar.position[2]) + el * (glass ? 0.07 : 0.12);
+        groupRef.current.position.set(R * Math.sin(th), -0.39 + Math.sin(t * 1.2) * 0.04, R * Math.cos(th));
+        groupRef.current.rotation.set(glass ? 0.3 : 0, Math.atan2(Math.cos(th), -Math.sin(th)), Math.sin(t * 0.9) * 0.03);
+        seatLegs();
+        if (glass) {
+            leftArm.current?.rotation.set(-0.9, 0, 0.25); rightArm.current?.rotation.set(-0.9, 0, -0.25);
+            headRef.current?.rotation.set(0.5, Math.sin(t * 0.6) * 0.3, 0);
+        } else {
+            leftArm.current?.rotation.set(-0.2, 0, -0.45);
+            rightArm.current?.rotation.set(-2.3 + Math.sin(t * 4) * 0.15, 0, -0.2);
+            headRef.current?.rotation.set(-0.1, Math.sin(t * 0.5) * 0.6, 0);
+        }
+        return;
+    }
+    if (avatar.pose === 'SWIM') {
+        // Crawl out along the buoy line to the turn buoy and back.
+        const t = state.clock.elapsedTime, el = t - poseClock.current.t0;
+        const yaw = avatar.rotation[1];
+        const len = SWIM_LANE.to - SWIM_LANE.from;
+        const p = (el % 12) / 12;
+        const along = p < 0.5 ? len * p * 2 : len * (1 - (p - 0.5) * 2);
+        groupRef.current.position.set(avatar.position[0] + Math.sin(yaw) * along, -0.6 + Math.sin(t * 6) * 0.02, avatar.position[2] + Math.cos(yaw) * along);
+        groupRef.current.rotation.set(Math.PI / 2 - 0.1, yaw + (p < 0.5 ? 0 : Math.PI), Math.sin(t * 2.5) * 0.18);
+        leftArm.current?.rotation.set(-((t * 5) % (Math.PI * 2)), 0, 0.12);
+        rightArm.current?.rotation.set(-((t * 5 + Math.PI) % (Math.PI * 2)), 0, -0.12);
+        leftLeg.current?.rotation.set(Math.sin(t * 12) * 0.4, 0, 0.04);
+        rightLeg.current?.rotation.set(-Math.sin(t * 12) * 0.4, 0, -0.04);
+        return;
+    }
+    if (avatar.pose === 'VOLLEY') {
+        // Bump when the ball comes back over the net; every other rally it's an overhead set with a little jump.
+        const t = state.clock.elapsedTime;
+        const p = (t % VOLLEY_CYCLE) / VOLLEY_CYCLE;
+        const set = Math.floor(t / VOLLEY_CYCLE) % 2 === 1;
+        const hit = p < 0.12 ? 1 - p / 0.12 : p > 0.9 ? (p - 0.9) / 0.1 : 0;
+        groupRef.current.rotation.set(0, avatar.rotation[1], 0);
+        groupRef.current.position.y = groundY + (set ? hit * 0.25 : -0.06 * (1 - hit));
+        leftLeg.current?.rotation.set(-0.25 * (1 - hit), 0, 0.12); rightLeg.current?.rotation.set(-0.25 * (1 - hit), 0, -0.12);
+        if (set) { leftArm.current?.rotation.set(-2.6 - hit * 0.3, 0, -0.25); rightArm.current?.rotation.set(-2.6 - hit * 0.3, 0, 0.25); }
+        else { leftArm.current?.rotation.set(-0.7 - hit * 0.5, 0, 0.35); rightArm.current?.rotation.set(-0.7 - hit * 0.5, 0, -0.35); }
+        headRef.current?.rotation.set(-0.25 - hit * 0.2, 0, 0);
+        return;
+    }
+    if (avatar.pose === 'PAINT') {
+        // Palette in the left hand, brush dabbing in small circles; now and then a tilt of the head to judge it.
+        const t = state.clock.elapsedTime;
+        groupRef.current.rotation.set(0, avatar.rotation[1], 0);
+        groupRef.current.position.y = groundY;
+        leftLeg.current?.rotation.set(0, 0, 0.04); rightLeg.current?.rotation.set(0, 0, -0.04);
+        leftArm.current?.rotation.set(-0.9, 0, 0.3);
+        rightArm.current?.rotation.set(-1.5 + Math.sin(t * 4) * 0.12, 0, -0.12 + Math.cos(t * 4) * 0.12);
+        headRef.current?.rotation.set(0.1, 0, Math.sin(t * 0.5) > 0.7 ? 0.2 : 0);
         return;
     }
     if (avatar.pose === 'TUB') {
@@ -4161,6 +4255,10 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                   <RoastSkewer food={mealId.slice(6)} done />
               </group>}
               {avatar.pose === 'EAT' && mealId?.startsWith('snack:bung') && <group position={[0, -(taperH + armHUsed + handHUsed / 2) - 0.03, 0.05]} rotation={[0, Math.PI / 2, Math.PI / 2]}><FishBread scale={1.1} /></group>}
+              {avatar.pose === 'PAINT' && <group position={[0, -(taperH + armHUsed + handHUsed / 2) - 0.02, 0.03]}>
+                  <mesh position={[0, -0.08, 0]}><cylinderGeometry args={[0.008, 0.01, 0.22, 6]} /><meshStandardMaterial color="#8a6544" /></mesh>
+                  <mesh position={[0, -0.2, 0]}><coneGeometry args={[0.014, 0.04, 6]} /><meshStandardMaterial color="#3fb7c9" /></mesh>
+              </group>}
               {avatar.pose === 'ACT' && mealId?.startsWith('show:') && <group position={[0.06, -(taperH + armHUsed + handHUsed / 2) - 0.08, 0.04]} rotation={[Math.PI / 2, 0, 0]}>
                   <CraftGoodModel id={mealId.slice(5)} />
               </group>}
@@ -4214,6 +4312,11 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
            </group>
         </group>
 
+        {avatar.pose === 'PADDLE' && mealId === 'paddle:kayak' && <group position={[0, 0.27, 0.05]}><KayakHull /></group>}
+        {avatar.pose === 'PADDLE' && mealId === 'paddle:sup' && <group position={[0, -0.02, 0]}><PaddleBoard /></group>}
+        {avatar.pose === 'PADDLE' && <PaddleProp kind={mealId === 'paddle:sup' ? 'sup' : 'kayak'} />}
+        {avatar.pose === 'BOAT' && mealId === 'boat:canoe' && <><group position={[0, 0.3, 0.1]}><BoatHull kind="canoe" /></group><PaddleProp kind="canoe" /></>}
+        {avatar.pose === 'BOAT' && mealId !== 'boat:canoe' && <group position={[0, 0.04, 0]}><BoatHull kind={mealId === 'boat:glass' ? 'glass' : 'cruise'} /></group>}
         {avatar.pose === 'ROLL' && <group position={mealId === 'roll:roll_back' ? [0, 0.64, -0.18] : [0, 0.13, 0.34]}>
             <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.08, 0.08, 0.46, 16]} /><meshStandardMaterial color="#7fc8e8" roughness={0.9} /></mesh>
             {[-0.12, 0, 0.12].map(x => <mesh key={x} position={[x, 0, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.083, 0.083, 0.03, 16]} /><meshStandardMaterial color="#4fa8cf" roughness={0.9} /></mesh>)}
@@ -5400,6 +5503,7 @@ const GameCanvas = ({
             craft_table: 0.9,
             selfcare_bath: 0.6,
             sand_bath: 0.5,
+            kayak_stand: 0.9, boat_pier: 0.5, treasure_sign: 0.4, swim_buoys: 0.3, tide_pool: 1.0, plankton_cove: 0.6, volleyball_court: 0.3, kite_stand: 0.7, sea_easel: 0.4,
             ocean_swing: 0.6,
             outdoor_cinema: 0.9,
             photo_zone: 1.2, photo_zone_flower: 1.2,
@@ -5758,11 +5862,14 @@ const GameCanvas = ({
                     {gameState.cookingJob && <CookingBubble job={gameState.cookingJob} playerRef={playerRef} setGame={setGameState} />}
                     {gameState.activityJob && <ActivityBubble job={gameState.activityJob} playerRef={playerRef} setGame={setGameState} />}
                     {gameState.avatar.pose === 'SNORKEL' && <SnorkelEffects playerRef={playerRef} />}
-                    {(gameState.avatar.pose === 'FLOAT' || gameState.avatar.pose === 'SURF') && <SnorkelEffects playerRef={playerRef} snorkel={false} />}
+                    {(gameState.avatar.pose === 'FLOAT' || gameState.avatar.pose === 'SURF' || gameState.avatar.pose === 'PADDLE' || gameState.avatar.pose === 'BOAT' || gameState.avatar.pose === 'SWIM') && <SnorkelEffects playerRef={playerRef} snorkel={false} />}
                     {gameState.avatar.pose === 'FISH' && <FishingLine playerRef={playerRef} />}
                     {gameState.avatar.pose === 'UKE' && <MusicNotes playerRef={playerRef} />}
                     {gameState.activityJob?.activityId === 'volunteer' && gameState.activityJob.courseId === 'turtles' && <BabyTurtles playerRef={playerRef} />}
                     {gameState.activityJob?.activityId === 'quick' && gameState.activityJob.courseId === 'beach_shower' && <ShowerDrops playerRef={playerRef} />}
+                    {gameState.activityJob?.activityId === 'plankton' && <PlanktonGlow playerRef={playerRef} />}
+                    {gameState.activityJob?.activityId === 'kite' && <FlyingKite playerRef={playerRef} id={gameState.activityJob.courseId} />}
+                    {gameState.activityJob?.activityId === 'boat' && gameState.activityJob.courseId !== 'canoe' && <BoatCompanions playerRef={playerRef} kind={gameState.activityJob.courseId} />}
                     {gameState.activityJob?.activityId === 'selfcare' && !gameState.activityJob.courseId.startsWith('bomb_') && gameState.activityJob.courseId !== 'mirror' && <>
                         {gameState.activityJob.courseId !== 'scrub' && <ShowerDrops playerRef={playerRef} />}
                         <SelfCareSuds playerRef={playerRef} course={gameState.activityJob.courseId} />
@@ -5778,7 +5885,7 @@ const GameCanvas = ({
                         socialKind={gameState.avatar.pose === 'SOCIAL' ? social?.kind : undefined}
                         umbrella={!!gameState.umbrella}
                         eyeMood={gameState.activityJob?.activityId === 'soak' || gameState.activityJob?.courseId?.startsWith('bomb_') || gameState.avatar.pose === 'BURY' ? 'bliss' : gameState.avatar.pose === 'NAP' ? 'sleep' : undefined}
-                        mealId={petCare && !gameState.activityJob ? (petCare.kind === 'pat' ? 'act:pet' : 'act:crouch') : gameState.activityJob?.activityId === 'volunteer' ? `act:${VOLUNTEER_TASKS.find(v => v.id === gameState.activityJob!.courseId)?.kind ?? 'crouch'}` : gameState.activityJob?.activityId === 'quick' ? `act:${QUICK_ACTIONS[gameState.activityJob.courseId]?.kind ?? ''}` : gameState.activityJob?.activityId === 'sandbath' ? 'act:crouch' : gameState.activityJob?.activityId === 'yoga' ? `roll:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'dance' ? `dance:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'selfcare' ? `act:${SELFCARE_KINDS[gameState.activityJob.courseId] ?? 'shower'}` : gameState.activityJob?.activityId === 'roast' ? `roast:${['tteok', 'sweet_potato', 'salmon'].includes(gameState.activityJob.courseId) ? gameState.activityJob.courseId : 'marshmallow'}` : gameState.activityJob?.activityId === 'craftshow' ? `show:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'craft' ? `craft:${CRAFT_GOODS.find(g => g.id === gameState.activityJob!.courseId)?.tag ?? 'hand'}` : gameState.activityJob?.activityId === 'uke' ? `uke:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'photo' ? `photo:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'eat' ? gameState.activityJob.courseId : gameState.activityJob?.activityId === 'sip' ? `cocktail:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'snack' ? `snack:${gameState.activityJob.courseId}` : gameState.restingTentId && gameState.avatar.pose === 'NAP' ? 'bed' : undefined}
+                        mealId={petCare && !gameState.activityJob ? (petCare.kind === 'pat' ? 'act:pet' : 'act:crouch') : gameState.activityJob?.activityId === 'volunteer' ? `act:${VOLUNTEER_TASKS.find(v => v.id === gameState.activityJob!.courseId)?.kind ?? 'crouch'}` : gameState.activityJob?.activityId === 'quick' ? `act:${QUICK_ACTIONS[gameState.activityJob.courseId]?.kind ?? ''}` : gameState.activityJob?.activityId === 'paddle' ? `paddle:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'boat' ? `boat:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'beachcomb' ? (gameState.activityJob.courseId === 'treasure' ? 'act:dig' : 'act:crouch') : gameState.activityJob?.activityId === 'tidepool' ? 'act:crouch' : gameState.activityJob?.activityId === 'plankton' ? 'act:wade' : gameState.activityJob?.activityId === 'kite' ? `kite:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'paint' ? `paint:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'sandbath' ? 'act:crouch' : gameState.activityJob?.activityId === 'yoga' ? `roll:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'dance' ? `dance:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'selfcare' ? `act:${SELFCARE_KINDS[gameState.activityJob.courseId] ?? 'shower'}` : gameState.activityJob?.activityId === 'roast' ? `roast:${['tteok', 'sweet_potato', 'salmon'].includes(gameState.activityJob.courseId) ? gameState.activityJob.courseId : 'marshmallow'}` : gameState.activityJob?.activityId === 'craftshow' ? `show:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'craft' ? `craft:${CRAFT_GOODS.find(g => g.id === gameState.activityJob!.courseId)?.tag ?? 'hand'}` : gameState.activityJob?.activityId === 'uke' ? `uke:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'photo' ? `photo:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'eat' ? gameState.activityJob.courseId : gameState.activityJob?.activityId === 'sip' ? `cocktail:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'snack' ? `snack:${gameState.activityJob.courseId}` : gameState.restingTentId && gameState.avatar.pose === 'NAP' ? 'bed' : undefined}
                         avatar={gameState.avatar} 
                         playerRef={playerRef}
                         moveTarget={isEditMode ? null : moveTarget}

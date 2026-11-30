@@ -118,7 +118,18 @@ export const GILI_LAYOUT: Array<[string, string, number, number, number]> = [
   ['grove_palm_8_0', 'tree_palm', -17.4, 10.5, 0],
   ['grove_palm_9_0', 'tree_palm', -13.7, 14.9, 0],
   ['grove_palm_10_0', 'tree_palm', -6.9, 18.3, 0],
+  // Ocean play spots
+  ['ocean_volley', 'volleyball_court', 6.2, 9.1, 2.171],
+  ['ocean_pier', 'boat_pier', 2.9, 19.2, 0.15],
+  ['ocean_kayak', 'kayak_stand', 19.1, 2.3, 1.45],
+  ['ocean_treasure', 'treasure_sign', -16.1, 7.5, -1.133],
+  ['ocean_swim', 'swim_buoys', -17.4, -8.7, -2.033],
+  ['ocean_tidepool', 'tide_pool', 5.7, -19.2, 2.85],
+  ['ocean_plankton', 'plankton_cove', -5.9, -18.5, -2.833],
+  ['ocean_kite', 'kite_stand', -7.2, 13.7, -0.483],
+  ['ocean_easel', 'sea_easel', 17.1, 6.7, 1.2],
 ];
 /** New objects that come with the layout (added to existing islands too). */
-export const GILI_EXTRAS = ['gili_swing', 'gili_uke_mat'];
+export const OCEAN_PLAY_IDS = ['ocean_volley', 'ocean_pier', 'ocean_kayak', 'ocean_treasure', 'ocean_swim', 'ocean_tidepool', 'ocean_plankton', 'ocean_kite', 'ocean_easel'];
+export const GILI_EXTRAS = ['gili_swing', 'gili_uke_mat', ...OCEAN_PLAY_IDS];
 export const GILI_TENT_POSITION: [number, number, number] = [5, 0, -6];

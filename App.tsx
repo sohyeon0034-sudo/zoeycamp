@@ -1,5 +1,5 @@
 import { decorateBaliRetreat, BALI_RETREAT_THEME } from './services/baliRetreat';
-import { GILI_EXTRAS, GILI_LAYOUT, GILI_TENT_POSITION } from './services/giliLayout';
+import { GILI_EXTRAS, GILI_LAYOUT, GILI_TENT_POSITION, OCEAN_PLAY_IDS } from './services/giliLayout';
 import { AVAILABLE_ITEMS } from './constants';
 import React, { useState, useEffect, useRef } from 'react';
 import GameCanvas from './components/GameCanvas';
@@ -253,6 +253,14 @@ const seedOrchard = (state: GameState): GameState => {
     try { if (!localStorage.getItem('zoey-before-gili-v1')) localStorage.setItem('zoey-before-gili-v1', JSON.stringify(next)); } catch { /* backup is best effort */ }
     next = { ...applyGiliLayout(next, false), storyEvents: { ...next.storyEvents, giliLayoutV1: true } };
   }
+  // Ocean play spots (kayak, boat tours, beachcombing, swim race, tide pools, plankton, volleyball, kites, easel).
+  add('oceanPlayV1', (() => {
+    const have = new Set(next.placedItems.map(i => i.id));
+    return GILI_LAYOUT.filter(([id]) => OCEAN_PLAY_IDS.includes(id) && !have.has(id)).flatMap(([id, itemId, x, z, rot]) => {
+      const bp = AVAILABLE_ITEMS.find(b => b.id === itemId);
+      return bp ? [{ ...bp, id, itemId, position: [x, 0, z] as [number, number, number], rotation: [0, rot, 0] as [number, number, number], itemState: { isLit: true } }] : [];
+    });
+  })());
   // One-time gift requested by the player: top shells up to 300 for trying out recipes.
   if (!next.storyEvents?.shellGift300) next = { ...next, shells: Math.max(next.shells ?? 0, 300), storyEvents: { ...next.storyEvents, shellGift300: true } };
   return next;
