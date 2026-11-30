@@ -49,6 +49,26 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
   setIsEditMode,
   panelMode = 'FULL'
 }) => {
+  // Start decorating from scratch: remove every placed object (tents stay). The previous layout is kept for undo.
+  const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
+  const [hasClearBackup, setHasClearBackup] = useState(() => { try { return !!localStorage.getItem(CLEAR_BACKUP_KEY); } catch { return false; } });
+  const clearIsland = () => {
+    if (gameState.activityJob || gameState.cookingJob) { alert('하고 있는 활동을 마치거나 취소한 뒤에 비울 수 있어요.'); return; }
+    if (!window.confirm(`텐트만 남기고 섬에 놓인 물건 ${gameState.placedItems.length}개를 모두 치울까요?\n'되돌리기'로 지금 배치를 다시 불러올 수 있어요.`)) return;
+    try { localStorage.setItem(CLEAR_BACKUP_KEY, JSON.stringify(gameState.placedItems)); setHasClearBackup(true); } catch { /* undo is best effort */ }
+    setSelectedItemId(null);
+    setGameState(prev => ({ ...prev, placedItems: [] }));
+  };
+  const restoreIsland = () => {
+    let saved: GameItem[] | null = null;
+    try { saved = JSON.parse(localStorage.getItem(CLEAR_BACKUP_KEY) ?? 'null'); } catch { saved = null; }
+    if (!Array.isArray(saved)) return;
+    if (gameState.placedItems.length && !window.confirm('지금 놓은 물건은 치우고, 비우기 전 배치로 되돌릴까요?')) return;
+    setSelectedItemId(null);
+    setGameState(prev => ({ ...prev, placedItems: saved! }));
+    try { localStorage.removeItem(CLEAR_BACKUP_KEY); } catch { /* ignore */ }
+    setHasClearBackup(false);
+  };
   const [activeTab, setActiveTab] = useState<'ENV' | 'YOU' | 'FRIEND' | 'PETS' | 'DECOR' | 'TENT' | 'NATURE'>(panelMode === 'WEATHER' ? 'ENV' : 'DECOR');
   const [isMinimized, setIsMinimized] = useState(false);
   const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
@@ -845,6 +865,10 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
             return `${item.name} ${item.id} ${aliases}`.toLowerCase().includes(catalogQuery.trim().toLowerCase());
           });
           return <div>
+            <div className="flex gap-2 mb-3">
+              <button type="button" onClick={clearIsland} disabled={gameState.placedItems.length === 0} className="flex-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm font-bold text-rose-700 disabled:opacity-40">🧹 처음부터 꾸미기</button>
+              {hasClearBackup && <button type="button" onClick={restoreIsland} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-600">↩️ 되돌리기</button>}
+            </div>
             <label htmlFor="catalog-search" className="sr-only">아이템 검색</label>
             <input id="catalog-search" className="catalog-search" placeholder="아이템 검색 · 조명, 사우나, 커피…" value={catalogQuery} onChange={e => setCatalogQuery(e.target.value)} />
             <div className="catalog-filters" role="group" aria-label="아이템 분류">{[['ALL','전체'],['HEAL','힐링'],['XMAS','크리스마스'],['COAST','해변'],['LIGHT','조명'],['COOK','요리'],['FURNITURE','가구']].map(([id,label]) => <button key={id} onClick={() => setCatalogFilter(id)} className={catalogFilter === id ? 'active' : ''} aria-pressed={catalogFilter === id}>{label}</button>)}</div>
