@@ -1,4 +1,5 @@
 import { decorateBaliRetreat } from '../services/baliRetreat';
+import { getCoins, paidPrice, stripUnboughtAttractions, TABLE_SEATS, usageFee } from '../services/tourism';
 import { COASTAL_LIGHT_IDS, COASTAL_ITEM_IDS } from './CoastalItems';
 import React, { useState, useEffect, useRef } from 'react';
 import { GameState, WeatherType, TimeOfDay, GameItem, ItemBlueprint, PetState, AvatarState, ItemCategory, FloorType, WaterTheme, TentState, TentSize } from '../types';
@@ -35,7 +36,6 @@ const SKIN_TONE_OPTIONS = [
 const TENT_SIZE_OPTIONS: { id: TentSize; name: string; short: string }[] = [
   { id: 'SMALL', name: '소형', short: 'S' },
   { id: 'MEDIUM', name: '중형', short: 'M' },
-  { id: 'LARGE', name: '대형', short: 'L' }
 ];
 
 const ControlPanel: React.FC<ControlPanelProps> = ({ 
@@ -52,9 +52,15 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
   // Start decorating from scratch: remove every placed object (tents stay). The previous layout is kept for undo.
   const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
   const [hasClearBackup, setHasClearBackup] = useState(() => { try { return !!localStorage.getItem(CLEAR_BACKUP_KEY); } catch { return false; } });
+  // Two-tap confirmation inside the panel (browser confirm dialogs can be blocked, which made the button do nothing).
+  const [armed, setArmed] = useState<'clear' | 'restore' | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => { if (!armed) return; const t = window.setTimeout(() => setArmed(null), 4000); return () => window.clearTimeout(t); }, [armed]);
+  useEffect(() => { if (!notice) return; const t = window.setTimeout(() => setNotice(null), 3500); return () => window.clearTimeout(t); }, [notice]);
   const clearIsland = () => {
-    if (gameState.activityJob || gameState.cookingJob) { alert('하고 있는 활동을 마치거나 취소한 뒤에 비울 수 있어요.'); return; }
-    if (!window.confirm(`텐트만 남기고 섬에 놓인 물건 ${gameState.placedItems.length}개를 모두 치울까요?\n'되돌리기'로 지금 배치를 다시 불러올 수 있어요.`)) return;
+    if (gameState.activityJob || gameState.cookingJob) { setNotice('하고 있는 활동을 마치거나 취소한 뒤에 비울 수 있어요.'); return; }
+    if (armed !== 'clear') { setArmed('clear'); return; }
+    setArmed(null);
     try { localStorage.setItem(CLEAR_BACKUP_KEY, JSON.stringify(gameState.placedItems)); setHasClearBackup(true); } catch { /* undo is best effort */ }
     setSelectedItemId(null);
     setGameState(prev => ({ ...prev, placedItems: [] }));
@@ -63,9 +69,10 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
     let saved: GameItem[] | null = null;
     try { saved = JSON.parse(localStorage.getItem(CLEAR_BACKUP_KEY) ?? 'null'); } catch { saved = null; }
     if (!Array.isArray(saved)) return;
-    if (gameState.placedItems.length && !window.confirm('지금 놓은 물건은 치우고, 비우기 전 배치로 되돌릴까요?')) return;
+    if (gameState.placedItems.length && armed !== 'restore') { setArmed('restore'); return; }
+    setArmed(null);
     setSelectedItemId(null);
-    setGameState(prev => ({ ...prev, placedItems: saved! }));
+    setGameState(prev => stripUnboughtAttractions({ ...prev, placedItems: saved! }));
     try { localStorage.removeItem(CLEAR_BACKUP_KEY); } catch { /* ignore */ }
     setHasClearBackup(false);
   };
@@ -132,6 +139,12 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
   };
 
   const addItem = (item: ItemBlueprint) => {
+    // Rides and food stalls cost coins; they arrive already open for business.
+    const price = paidPrice(item.id);
+    if (price !== null) {
+      const coins = getCoins(gameState);
+      if (coins < price) { setNotice(`🪙 ${price}코인이 필요해요 (지금 ${coins}코인). 관광객이 늘면 코인이 더 빨리 모여요!`); return; }
+    }
     if (item.id === 'mailbox') {
       const existing = gameState.placedItems.find(existingItem => existingItem.itemId === 'mailbox');
       if (existing) {
@@ -151,11 +164,13 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
       id: Math.random().toString(36).substr(2, 9), // Unique instance ID
       itemId: item.id, // Preserve the blueprint type ID
       position: [snappedX, 0, snappedZ],
-      rotation: [0, 0, 0]
+      rotation: [0, 0, 0],
+      ...(price !== null ? { itemState: { opened: true } } : {})
     };
     
     setGameState(prev => ({
       ...prev,
+      ...(price !== null ? { coins: getCoins(prev) - price } : {}),
       placedItems: [...prev.placedItems, newItem]
     }));
     setSelectedItemId(newItem.id); 
@@ -557,7 +572,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
         {isWeatherOnly && activeTab === 'ENV' && (
           <div className="space-y-6 animate-pop">
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">섬의 분위기</h3>
-            <button onClick={() => setGameState(prev => { localStorage.setItem('zoey-before-bali-v1', JSON.stringify(prev)); return decorateBaliRetreat(prev); })} className="w-full rounded-xl bg-teal-800 text-white py-3 px-4 text-xs font-bold">🌴 발리 스파 기본 섬으로 꾸미기</button>
+            <button onClick={() => setGameState(prev => { localStorage.setItem('zoey-before-bali-v1', JSON.stringify(prev)); return stripUnboughtAttractions(decorateBaliRetreat(prev)); })} className="w-full rounded-xl bg-teal-800 text-white py-3 px-4 text-xs font-bold">🌴 발리 스파 기본 섬으로 꾸미기</button>
             
             <div className="space-y-3">
               <div className="bg-blue-50/80 p-3 rounded-2xl">
@@ -860,20 +875,23 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
             if (catalogFilter === 'HEAL' && !healing.includes(item.id)) return false;
             if (catalogFilter === 'COOK' && item.category !== ItemCategory.FOOD && item.id !== 'outdoor_kitchen') return false;
             if (catalogFilter === 'FURNITURE' && item.category !== ItemCategory.FURNITURE) return false;
+            if (catalogFilter === 'TOUR' && paidPrice(item.id) === null && !TABLE_SEATS[item.id] && usageFee(item.id) === null) return false;
             if (catalogFilter === 'XMAS' && !['photo_zone','xmas_tree','xmas_gifts','xmas_wreath','candy_cane_lights','xmas_reindeer','xmas_sleigh','gingerbread_house','snow_globe','snowman','snow_pile'].includes(item.id)) return false;
-            const aliases = `${COASTAL_ITEM_IDS.includes(item.id) ? '시드니 해변 바닷가 서핑' : ''} ${lights.includes(item.id) ? '조명 불빛 전등' : ''} ${healing.includes(item.id) ? '힐링 휴식' : ''} ${item.id === 'snorkel_spot' ? '스노클링 바다 수영 물고기 해변' : ''} ${item.id === 'reading_nook' ? '독서 책 읽기 지식 소설' : ''} ${item.id === 'nomad_desk' ? '노마드 일 노트북 조개 돈' : ''} ${item.id === 'swim_ring_stand' ? '튜브 수영 바다 물놀이' : ''} ${item.id === 'outrigger_canoe' || item.id === 'palm_hammock' ? '보라보라 해변 바닷가 휴양' : ''} ${item.id === 'cocktail_bar' ? '칵테일 음료 과일' : ''} ${item.id === 'fruit_tree' ? '과일 수확 레몬 라임 오렌지 체리' : ''} ${item.category === ItemCategory.FOOD || item.id === 'outdoor_kitchen' ? '요리 음식 커피' : ''}`;
+            const aliases = `${COASTAL_ITEM_IDS.includes(item.id) ? '시드니 해변 바닷가 서핑' : ''} ${lights.includes(item.id) ? '조명 불빛 전등' : ''} ${healing.includes(item.id) ? '힐링 휴식' : ''} ${item.id === 'snorkel_spot' ? '스노클링 바다 수영 물고기 해변' : ''} ${item.id === 'reading_nook' ? '독서 책 읽기 지식 소설' : ''} ${item.id === 'nomad_desk' ? '노마드 일 노트북 조개 돈' : ''} ${item.id === 'swim_ring_stand' ? '튜브 수영 바다 물놀이' : ''} ${item.id === 'outrigger_canoe' || item.id === 'palm_hammock' ? '보라보라 해변 바닷가 휴양' : ''} ${item.id === 'cocktail_bar' ? '칵테일 음료 과일' : ''} ${item.id === 'fruit_tree' ? '과일 수확 레몬 라임 오렌지 체리' : ''} ${item.category === ItemCategory.FOOD || item.id === 'outdoor_kitchen' ? '요리 음식 커피' : ''} ${paidPrice(item.id) !== null || TABLE_SEATS[item.id] ? '관광 놀이기구 매점 식당 테이블 코인' : ''}`;
             return `${item.name} ${item.id} ${aliases}`.toLowerCase().includes(catalogQuery.trim().toLowerCase());
           });
           return <div>
             <div className="flex gap-2 mb-3">
-              <button type="button" onClick={clearIsland} disabled={gameState.placedItems.length === 0} className="flex-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm font-bold text-rose-700 disabled:opacity-40">🧹 처음부터 꾸미기</button>
-              {hasClearBackup && <button type="button" onClick={restoreIsland} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-600">↩️ 되돌리기</button>}
+              <button type="button" onClick={clearIsland} disabled={gameState.placedItems.length === 0} className={`flex-1 rounded-xl border px-3 py-2.5 text-sm font-bold disabled:opacity-40 ${armed === 'clear' ? 'border-rose-500 bg-rose-500 text-white' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>{armed === 'clear' ? `한 번 더 누르면 ${gameState.placedItems.length}개를 치워요` : '🧹 처음부터 꾸미기'}</button>
+              {hasClearBackup && <button type="button" onClick={restoreIsland} className={`rounded-xl border px-3 py-2.5 text-sm font-bold ${armed === 'restore' ? 'border-teal-600 bg-teal-600 text-white' : 'border-slate-200 bg-white text-slate-600'}`}>{armed === 'restore' ? '한 번 더 누르기' : '↩️ 되돌리기'}</button>}
             </div>
+            {notice && <p role="status" className="mb-3 rounded-xl bg-amber-50 border border-amber-100 px-3 py-2 text-[11px] text-amber-800">{notice}</p>}
             <label htmlFor="catalog-search" className="sr-only">아이템 검색</label>
             <input id="catalog-search" className="catalog-search" placeholder="아이템 검색 · 조명, 사우나, 커피…" value={catalogQuery} onChange={e => setCatalogQuery(e.target.value)} />
-            <div className="catalog-filters" role="group" aria-label="아이템 분류">{[['ALL','전체'],['HEAL','힐링'],['XMAS','크리스마스'],['COAST','해변'],['LIGHT','조명'],['COOK','요리'],['FURNITURE','가구']].map(([id,label]) => <button key={id} onClick={() => setCatalogFilter(id)} className={catalogFilter === id ? 'active' : ''} aria-pressed={catalogFilter === id}>{label}</button>)}</div>
-            <p className="text-[10px] text-slate-400 mb-3">{items.length}개 아이템 · 선택하면 섬에 추가돼요</p>
-            <div className="grid grid-cols-3 gap-2">{items.map(item => <button key={item.id} onClick={() => addItem(item)} title={item.name} className="min-h-[88px] bg-white rounded-xl flex flex-col items-center justify-center gap-2 border border-slate-100 hover:border-emerald-400 hover:bg-emerald-50 transition-colors p-2"><span className="text-2xl">{item.icon}</span><span className="text-[10px] leading-4 text-slate-600 font-bold text-center">{item.name}</span></button>)}</div>
+            <div className="catalog-filters" role="group" aria-label="아이템 분류">{[['ALL','전체'],['TOUR','🎡 관광'],['HEAL','힐링'],['XMAS','크리스마스'],['COAST','해변'],['LIGHT','조명'],['COOK','요리'],['FURNITURE','가구']].map(([id,label]) => <button key={id} onClick={() => setCatalogFilter(id)} className={catalogFilter === id ? 'active' : ''} aria-pressed={catalogFilter === id}>{label}</button>)}</div>
+            <p className="text-[10px] text-slate-400 mb-3">{items.length}개 아이템 · 선택하면 섬에 추가돼요 · 보유 🪙 {getCoins(gameState)}</p>
+            {catalogFilter === 'TOUR' && <p className="text-[11px] leading-5 text-amber-800 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2 mb-3">놀이기구와 매점은 🪙 코인으로 지어요. 관광객은 매점에서 산 음식을 <b>🍽️ 테이블에 앉아서</b> 먹어요 — 테이블이 없으면 배고픈 채로 돌아다녀요.</p>}
+            <div className="grid grid-cols-3 gap-2">{items.map(item => { const price = paidPrice(item.id); const short = price !== null && getCoins(gameState) < price; return <button key={item.id} onClick={() => addItem(item)} title={item.name} className={`min-h-[88px] bg-white rounded-xl flex flex-col items-center justify-center gap-1.5 border border-slate-100 hover:border-emerald-400 hover:bg-emerald-50 transition-colors p-2 ${short ? 'opacity-50' : ''}`}><span className="text-2xl">{item.icon}</span><span className="text-[10px] leading-4 text-slate-600 font-bold text-center">{item.name}</span>{price !== null && <span className={`text-[10px] font-bold rounded-full px-2 ${short ? 'bg-slate-100 text-slate-500' : 'bg-amber-100 text-amber-800'}`}>🪙 {price}</span>}{price === null && usageFee(item.id) !== null && <span className="text-[10px] font-bold rounded-full px-2 bg-teal-50 text-teal-700">무료 · 이용료 {usageFee(item.id)}</span>}</button>; })}</div>
             {items.length === 0 && <div className="text-center py-8 text-sm text-slate-500">찾는 아이템이 없어요.<button className="block mx-auto mt-3 text-teal-700 underline" onClick={() => { setCatalogQuery(''); setCatalogFilter('ALL'); }}>검색과 분류 초기화</button></div>}
           </div>;
         })()}

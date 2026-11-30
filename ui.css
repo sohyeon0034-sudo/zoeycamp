@@ -90,3 +90,35 @@ button:focus-visible, input:focus-visible { outline:3px solid #6ca98c; outline-o
 .emote-menu button:hover, .emote-menu button:focus-visible { background:#e9f4ec; }
 .emote-menu button:disabled { opacity:.4; }
 @media(max-width:800px) { .emote-dock { right:10px; bottom:calc(96px + env(safe-area-inset-bottom, 0px)); } .emote-button { min-height:42px; padding:0 13px; font-size:13px; } }
+
+/* Island tourism: level button + guest panel */
+.need-tour { border:0; background:none; padding:0; font:inherit; color:inherit; cursor:pointer; text-align:left; }
+.need-tour:hover .need-label { text-decoration:underline; }
+.tour-panel { position:absolute; top:calc(100% + 8px); left:0; width:min(290px, calc(100vw - 32px)); padding:12px 14px; border-radius:16px; background:#fffdf6; border:1px solid #fff; box-shadow:0 8px 24px #173e3326; font-size:12px; color:#36584b; z-index:5; }
+.tour-head { display:flex; justify-content:space-between; align-items:center; font-size:13px; }
+.tour-head button { border:0; background:none; font-size:14px; color:#7b8f86; cursor:pointer; padding:2px 4px; }
+.tour-sub { margin:4px 0 0; color:#7b8f86; font-size:11px; }
+.tour-stats { display:flex; gap:10px; margin:8px 0; font-weight:700; }
+.tour-title { margin:6px 0 4px; font-weight:700; }
+.tour-thoughts { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; max-height:160px; overflow:auto; }
+.tour-thoughts li { display:flex; gap:6px; align-items:center; background:#f3f7f2; border-radius:10px; padding:5px 8px; }
+.tour-tip { margin:8px 0 0; font-size:11px; line-height:1.5; color:#8a6544; background:#fbf3e4; border-radius:10px; padding:6px 8px; }
+
+/* Island manager card (tap an item) */
+.manage-card { position:absolute; left:50%; bottom:108px; transform:translateX(-50%); z-index:40; width:min(340px, calc(100vw - 32px)); padding:14px 16px; border-radius:20px; background:#fffdf6; border:1px solid #fff; box-shadow:0 10px 28px #173e3333; color:#36584b; font-size:12px; pointer-events:auto; }
+.manage-head { display:flex; align-items:center; gap:10px; }
+.manage-head strong { display:block; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.manage-head small { color:#7b8f86; font-size:11px; }
+.manage-head button { border:0; background:none; font-size:15px; color:#7b8f86; cursor:pointer; padding:4px; }
+.manage-icon { font-size:28px; width:44px; height:44px; display:grid; place-items:center; border-radius:14px; background:#f3f7f2; }
+.manage-earned { display:flex; justify-content:space-between; align-items:center; margin:12px 0 8px; padding:10px 12px; border-radius:14px; background:#fbf3e4; color:#8a6544; font-weight:700; }
+.manage-earned strong { font-size:18px; color:#6b4a1f; }
+.manage-facts { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
+.manage-facts li { display:flex; justify-content:space-between; padding:4px 2px; border-bottom:1px dashed #e4ebe3; }
+.manage-menu { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+.manage-menu span { background:#f3f7f2; border-radius:10px; padding:3px 8px; }
+.manage-tip { margin:8px 0 0; font-size:11px; color:#8a6544; }
+.manage-actions { display:flex; gap:8px; margin-top:12px; }
+.manage-actions button { flex:1; border-radius:12px; padding:9px 8px; font-weight:700; font-size:12px; border:1px solid #dfe8dd; background:#fff; color:#36584b; cursor:pointer; }
+.manage-actions button.danger { border-color:#f3c9c2; background:#fff4f2; color:#b0463a; }
+.manage-actions button.danger.confirm { background:#d9574a; color:#fff; border-color:#d9574a; }

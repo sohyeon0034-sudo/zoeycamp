@@ -23,6 +23,9 @@ import { SELFCARE_COLORS } from './SelfCareBath';
 import { CraftGoodModel } from './CraftTable';
 import { BoatCompanions, BoatHull, CANOE_LOOP, FlyingKite, KayakHull, PaddleBoard, PaddleProp, PlanktonGlow, VOLLEY_CYCLE } from './OceanPlay';
 import { ACTIVITY_ITEMS } from '../services/retreatActivities';
+import { Tourists } from './Tourists';
+import { isTourismProp, TourismProp } from './TourismProps';
+import { islandLevel } from '../services/tourism';
 import { SoftBoxGeometry, ShellNecklace, Hem, legModeFor, FancyBoot } from './character/CharacterFit';
 import OutfitDetails from './character/OutfitDetails';
 import { RainShelter, FlowerLei, IslandDock, BaliItem, BALI_ITEM_IDS, ISLAND_LIGHT_IDS } from './IslandExtras';
@@ -4900,8 +4903,12 @@ const GameCanvas = ({
     boatReady = false,
     onActivityInteract = () => {},
     onTentMusic = () => {},
-    onDockInteract = () => {}
+    onDockInteract = () => {},
+    onTourismEarn,
+    onTourismInfo,
+    tourismOff = false
 }: any) => {
+    const tourismLevel = useMemo(() => islandLevel(gameState.placedItems).level, [gameState.placedItems]);
     
     // REMOVED showTentMenu logic (deleted state and UI)
     
@@ -5329,7 +5336,9 @@ const GameCanvas = ({
 
     const handleItemInteract = useCallback((item: GameItem) => {
         stopMovementActivity();
-        if (ACTIVITY_ITEMS.includes(item.itemId)) {
+        // You're the island manager now: tapping anything opens its management card (lights still switch on/off).
+        if (!ISLAND_LIGHT_IDS.includes(item.itemId)) { setMoveTarget(null); setActionMenu(null); onActivityInteract(item.id); return; }
+        if (ACTIVITY_ITEMS.includes(item.itemId) || isTourismProp(item.itemId)) {
             setMoveTarget(null); setActionMenu(null); onActivityInteract(item.id); return;
         }
         if (ISLAND_LIGHT_IDS.includes(item.itemId)) {
@@ -5503,6 +5512,9 @@ const GameCanvas = ({
             craft_table: 0.9,
             selfcare_bath: 0.6,
             sand_bath: 0.5,
+            snack_bar: 1.1, souvenir_shop: 1.1, coconut_stand: 1.1, mango_juice: 1.1, bingsu_shop: 1.1, chicken_skewer: 1.1, burger_shop: 1.1, padthai_shop: 1.1, bike_rental: 1.0,
+            dining_table: 0.6, table_bistro: 0.4, table_long_picnic: 0.9, table_bamboo: 0.6, table_low_korean: 0.9, table_bar_high: 0.8, table_spool: 0.6, table_thatch: 0.6, table_family: 1.1, table_heart: 0.5,
+            tent_dome: 0.9, tent_aframe: 0.8, tent_teepee: 0.85, tent_safari: 1.0, tent_bell: 1.05, tent_bubble: 0.95,
             kayak_stand: 0.9, boat_pier: 0.5, treasure_sign: 0.4, swim_buoys: 0.3, tide_pool: 1.0, plankton_cove: 0.6, volleyball_court: 0.3, kite_stand: 0.7, sea_easel: 0.4,
             ocean_swing: 0.6,
             outdoor_cinema: 0.9,
@@ -5843,6 +5855,7 @@ const GameCanvas = ({
                     )}
 
                     <IslandDock boat={boatReady} onClick={onDockInteract} />
+                    {!tourismOff && onTourismEarn && <Tourists items={gameState.placedItems} level={tourismLevel} paused={isEditMode} night={gameState.time === TimeOfDay.NIGHT} getGroundY={getIslandSurfaceY} onEarn={onTourismEarn} onGuestInfo={onTourismInfo} />}
                     {gameState.tents.map(tent => (
                         <DraggableObject
                             key={tent.id}
@@ -5930,11 +5943,7 @@ const GameCanvas = ({
                             isSelected={selectedItemId === item.id} 
                             onSelect={setSelectedItemId} 
                             onMove={handleItemDrag}
-                            onInteract={
-                                ACTIVITY_ITEMS.includes(item.itemId) || ISLAND_LIGHT_IDS.includes(item.itemId) || item.itemId === 'rain_shelter' || item.itemId === 'sunbed' || item.itemId === 'picnic_mat' || item.itemId === 'orange_mat' || item.itemId === 'mailbox'
-                                    ? () => handleItemInteract(item)
-                                    : undefined
-                            }
+                            onInteract={() => handleItemInteract(item)}
                             isEditMode={isEditMode}
                         >
                             {item.itemId === 'tree_pine' && <Tree type={0} />}
@@ -5987,6 +5996,7 @@ const GameCanvas = ({
                             
                             
                             {item.itemId === 'picnic_table_small' && <SmallPicnicTable />}
+                            <TourismProp itemId={item.itemId} />
                             
                             {item.itemId === 'duck_float' && <DuckFloat />}
                             {item.itemId === 'duck_feet' && <DuckFeet />}

@@ -138,6 +138,10 @@ export interface GameState {
   seaFinds?: Record<string, number>;
   bookProgress?: Record<string, number>;
   stats?: PlayerStats;
+  /** Coins: tourism money, paid by tourists and spent on rides and stalls. */
+  coins?: number;
+  /** Lifetime coins each placed item earned from guests (by item instance id; '__entrance' for island entry). */
+  revenue?: Record<string, number>;
   /** Shell pieces: the island currency earned by nomad work. */
   shells?: number;
   /** Chosen nomad-work role (see NOMAD_JOBS). */
