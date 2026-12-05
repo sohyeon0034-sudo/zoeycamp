@@ -1,0 +1,17 @@
+{
+  "name": "워커홀릭의 휴가",
+  "short_name": "워커홀릭의 휴가",
+  "description": "작은 섬에서 쉬어가는 힐링 캠프 게임",
+  "start_url": "/zoeycamp/",
+  "scope": "/zoeycamp/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fffdf6",
+  "theme_color": "#2f6f57",
+  "lang": "ko",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

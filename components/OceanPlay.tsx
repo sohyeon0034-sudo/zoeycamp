@@ -1,0 +1,385 @@
+import React, { useEffect, useMemo, useRef } from 'react';
+import * as THREE from 'three';
+import { useFrame } from '@react-three/fiber';
+import { drawPainting } from '../services/paintings';
+import { KITES } from '../services/timedActivities';
+
+/**
+ * Seaside play stations. Every station uses its own frame: local +z points out to sea,
+ * so things that belong in the water (jetty, buoys, mangroves) extend along +z.
+ */
+
+const WOOD = '#b98a57';
+const DARK_WOOD = '#8a6544';
+
+// ------------------------------------------------------------------ kayak & paddleboard rental
+
+export function KayakHull({ color = '#ffcf3a' }: { color?: string }) {
+  return <group>
+    <mesh scale={[0.36, 0.18, 1.35]}><sphereGeometry args={[1, 16, 10]} /><meshStandardMaterial color={color} roughness={0.4} /></mesh>
+    <mesh position={[0, 0.1, -0.05]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.22, 0.42, 1]}><circleGeometry args={[1, 18]} /><meshStandardMaterial color="#2b2f33" /></mesh>
+  </group>;
+}
+
+export function PaddleBoard({ color = '#7fd3ff' }: { color?: string }) {
+  return <group>
+    <mesh scale={[0.38, 0.05, 1.45]}><sphereGeometry args={[1, 16, 8]} /><meshStandardMaterial color={color} roughness={0.35} /></mesh>
+    <mesh position={[0, 0.045, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.36, 0.7]} /><meshStandardMaterial color="#f6efe2" /></mesh>
+  </group>;
+}
+
+export function KayakStand() {
+  return <group>
+    {[-0.7, 0.7].map(x => <group key={x}>
+      <mesh position={[x, 0.55, 0]} castShadow><boxGeometry args={[0.08, 1.1, 0.08]} /><meshStandardMaterial color={DARK_WOOD} /></mesh>
+      {[0.35, 0.75].map(y => <mesh key={y} position={[x, y, 0]}><boxGeometry args={[0.1, 0.04, 0.5]} /><meshStandardMaterial color={WOOD} /></mesh>)}
+    </group>)}
+    <group position={[0, 0.48, 0]} rotation={[0, Math.PI / 2, 0]}><KayakHull color="#ffcf3a" /></group>
+    <group position={[0, 0.88, 0]} rotation={[0, Math.PI / 2, 0]}><KayakHull color="#ff8a7a" /></group>
+    {/* Boards leaning on the side */}
+    {[['#7fd3ff', 1.15], ['#b89cff', 1.4]].map(([c, x]) => <group key={c as string} position={[x as number, 0.85, -0.1]} rotation={[0.25, 0, Math.PI / 2 - 0.15]}><PaddleBoard color={c as string} /></group>)}
+    {[-1.1, -1.25].map((x, i) => <group key={x} position={[x, 0.7, 0.1]} rotation={[0.1, 0, 0.12 * (i ? -1 : 1)]}>
+      <mesh><cylinderGeometry args={[0.018, 0.018, 1.4, 6]} /><meshStandardMaterial color="#3a3f44" /></mesh>
+      <mesh position={[0, 0.72, 0]} scale={[1, 1.6, 0.25]}><sphereGeometry args={[0.08, 10, 8]} /><meshStandardMaterial color="#ff8a5a" /></mesh>
+    </group>)}
+    <group position={[0, 1.35, 0.05]}>
+      <mesh><boxGeometry args={[0.9, 0.24, 0.04]} /><meshStandardMaterial color="#f6efe2" /></mesh>
+      <mesh position={[0, 0, 0.022]}><planeGeometry args={[0.8, 0.06]} /><meshStandardMaterial color="#3fb7c9" /></mesh>
+    </group>
+  </group>;
+}
+
+// ------------------------------------------------------------------ boat pier + mangroves
+
+export function BoatHull({ kind }: { kind: 'cruise' | 'glass' | 'canoe' }) {
+  if (kind === 'canoe') return <group>
+    <mesh scale={[0.4, 0.2, 1.5]}><sphereGeometry args={[1, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshStandardMaterial color="#9a6a3f" side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.36, 1.4, 1]}><circleGeometry args={[1, 18]} /><meshStandardMaterial color="#c99a64" /></mesh>
+  </group>;
+  return <group>
+    <mesh scale={[0.75, 0.3, 1.9]}><sphereGeometry args={[1, 18, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshStandardMaterial color="#fbfbf8" side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.7, 1.8, 1]}><circleGeometry args={[1, 20]} /><meshStandardMaterial color={kind === 'glass' ? '#6fd3e6' : '#d9b98c'} transparent={kind === 'glass'} opacity={kind === 'glass' ? 0.55 : 1} /></mesh>
+    {kind === 'glass' && <mesh position={[0, 0.035, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.42, 0.48, 24]} /><meshStandardMaterial color="#c9ced2" metalness={0.6} /></mesh>}
+    {/* Canopy on four poles */}
+    {[[-0.5, -0.7], [0.5, -0.7], [-0.5, 0.5], [0.5, 0.5]].map(([x, z], i) => <mesh key={i} position={[x, 0.76, z]}><cylinderGeometry args={[0.02, 0.02, 1.52, 6]} /><meshStandardMaterial color="#c9ced2" /></mesh>)}
+    <mesh position={[0, 1.53, -0.1]}><boxGeometry args={[1.15, 0.04, 1.4]} /><meshStandardMaterial color={kind === 'cruise' ? '#ff9a76' : '#7fd3c4'} /></mesh>
+    {/* Bench across the middle (seat top at the hips, local y 0.34 above the deck pivot) */}
+    <mesh position={[0, 0.3, 0]}><boxGeometry args={[1.2, 0.06, 0.36]} /><meshStandardMaterial color={WOOD} /></mesh>
+  </group>;
+}
+
+function Mangrove({ position, s = 1 }: { position: [number, number, number]; s?: number }) {
+  const roots = useMemo(() => Array.from({ length: 7 }, (_, i) => i * 0.9), []);
+  return <group position={position} scale={s}>
+    <mesh position={[0, 0.9, 0]}><cylinderGeometry args={[0.08, 0.11, 1.4, 7]} /><meshStandardMaterial color="#6b5440" /></mesh>
+    {roots.map((a, i) => <mesh key={i} position={[Math.cos(a) * 0.32, -0.05, Math.sin(a) * 0.32]} rotation={[Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55]}><cylinderGeometry args={[0.025, 0.035, 0.95, 5]} /><meshStandardMaterial color="#7a634c" /></mesh>)}
+    {[[0, 1.85, 0, 0.75], [0.45, 1.6, 0.2, 0.55], [-0.4, 1.65, -0.2, 0.6], [0.1, 1.55, -0.45, 0.5]].map(([x, y, z, r], i) => <mesh key={i} position={[x, y, z]} scale={[1, 0.7, 1]}><sphereGeometry args={[r, 10, 8]} /><meshStandardMaterial color={i % 2 ? '#3f7d3a' : '#4f8f45'} flatShading /></mesh>)}
+  </group>;
+}
+
+export const CANOE_LOOP = { cx: 3.6, cz: 6.6, r: 2.0 };
+
+export function BoatPier({ active }: { active: boolean }) {
+  return <group>
+    {/* Jetty out over the water */}
+    {Array.from({ length: 12 }, (_, i) => <mesh key={i} position={[0, 0.22, -0.4 + i * 0.5]} castShadow><boxGeometry args={[1.3, 0.06, 0.46]} /><meshStandardMaterial color={i % 2 ? WOOD : '#c49768'} /></mesh>)}
+    {[0, 2, 4, 5.4].flatMap(z => [-0.62, 0.62].map(x => <mesh key={`${x}${z}`} position={[x, -0.2, z]}><cylinderGeometry args={[0.06, 0.07, 1.0, 7]} /><meshStandardMaterial color={DARK_WOOD} /></mesh>))}
+    {[[-0.6, 5.4], [0.6, 5.4]].map(([x, z]) => <mesh key={`b${x}`} position={[x, 0.4, z]}><cylinderGeometry args={[0.06, 0.06, 0.3, 8]} /><meshStandardMaterial color="#2b2f33" /></mesh>)}
+    {/* Sign */}
+    <group position={[-0.85, 0, -0.2]}>
+      <mesh position={[0, 0.6, 0]}><cylinderGeometry args={[0.03, 0.03, 1.2, 6]} /><meshStandardMaterial color={DARK_WOOD} /></mesh>
+      <mesh position={[0, 1.15, 0]}><boxGeometry args={[0.6, 0.26, 0.04]} /><meshStandardMaterial color="#f6efe2" /></mesh>
+      <mesh position={[0, 1.15, 0.022]}><planeGeometry args={[0.5, 0.05]} /><meshStandardMaterial color="#ff9a76" /></mesh>
+    </group>
+    {/* Moored tour boat (out on tour while you ride) */}
+    {!active && <group position={[-1.35, -0.45, 4.2]}><BoatHull kind="cruise" /></group>}
+    {/* Mangrove channel beside the jetty */}
+    {([[3.6, 4.3, 1], [5.6, 6.2, 1.1], [5.1, 8.6, 0.9], [2.6, 8.9, 1], [1.6, 6.8, 0.8]] as Array<[number, number, number]>).map(([x, z, s], i) => <Mangrove key={i} position={[x, -0.45, z]} s={s} />)}
+  </group>;
+}
+
+// ------------------------------------------------------------------ beachcombing & treasure
+
+export function TreasureSign() {
+  return <group>
+    <mesh position={[0, 0.6, 0]}><cylinderGeometry args={[0.04, 0.05, 1.2, 6]} /><meshStandardMaterial color={DARK_WOOD} /></mesh>
+    <group position={[0, 1.05, 0.04]} rotation={[-0.1, 0, 0.04]}>
+      <mesh><boxGeometry args={[0.7, 0.48, 0.03]} /><meshStandardMaterial color={WOOD} /></mesh>
+      <mesh position={[0, 0, 0.017]}><planeGeometry args={[0.62, 0.4]} /><meshStandardMaterial color="#f1e2b8" /></mesh>
+      {[[-0.15, 0.05], [0.05, -0.05], [0.18, 0.08]].map(([x, y], i) => <mesh key={i} position={[x, y, 0.02]} rotation={[0, 0, 0.6]}><planeGeometry args={[0.1, 0.008]} /><meshStandardMaterial color="#8a6544" /></mesh>)}
+      {[0.785, -0.785].map(r => <mesh key={r} position={[0.2, -0.08, 0.021]} rotation={[0, 0, r]}><planeGeometry args={[0.08, 0.018]} /><meshStandardMaterial color="#e5484d" /></mesh>)}
+    </group>
+    {/* Big X in the sand */}
+    {[0.785, -0.785].map(r => <mesh key={r} position={[0, 0.02, 1.0]} rotation={[-Math.PI / 2, 0, r]}><planeGeometry args={[0.5, 0.08]} /><meshStandardMaterial color="#c9884f" /></mesh>)}
+    <group position={[0.5, 0, 0.4]}>
+      <mesh position={[0, 0.09, 0]}><cylinderGeometry args={[0.1, 0.08, 0.18, 14, 1, true]} /><meshStandardMaterial color="#7fd3ff" side={THREE.DoubleSide} /></mesh>
+      <mesh position={[0.08, 0.25, 0]} rotation={[0, 0, -0.5]}><cylinderGeometry args={[0.012, 0.012, 0.35, 5]} /><meshStandardMaterial color="#ff8a5a" /></mesh>
+    </group>
+    {[[-0.5, 0.6, '#ffd3dc'], [-0.3, 1.3, '#ffffff'], [0.3, 1.5, '#ffe3b0']].map(([x, z, c], i) => <mesh key={i} position={[x as number, 0.03, z as number]} rotation={[0, i, 0]} scale={[1, 0.4, 0.8]}><sphereGeometry args={[0.06, 10, 6]} /><meshStandardMaterial color={c as string} /></mesh>)}
+  </group>;
+}
+
+// ------------------------------------------------------------------ swim race buoys
+
+export function SwimBuoys() {
+  return <group>
+    <mesh position={[0, 0.8, 0]}><cylinderGeometry args={[0.035, 0.035, 1.6, 6]} /><meshStandardMaterial color="#ffffff" /></mesh>
+    <mesh position={[0.22, 1.42, 0]}><boxGeometry args={[0.44, 0.28, 0.01]} /><meshStandardMaterial color="#e5484d" /></mesh>
+    {[-0.9, 0.9].map(x => <group key={x}>
+      {Array.from({ length: 10 }, (_, i) => <mesh key={i} position={[x, -0.45, 2 + i * 0.95]}><sphereGeometry args={[0.1, 10, 8]} /><meshStandardMaterial color={i % 2 ? '#ffffff' : '#e5484d'} /></mesh>)}
+      <mesh position={[x, -0.47, 6.3]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.01, 0.01, 8.6, 4]} /><meshStandardMaterial color="#f2f2f2" /></mesh>
+    </group>)}
+    <mesh position={[0, -0.35, 11.2]}><sphereGeometry args={[0.3, 14, 10]} /><meshStandardMaterial color="#ff8a2a" /></mesh>
+  </group>;
+}
+
+// ------------------------------------------------------------------ tide pools
+
+export function TidePool() {
+  const rocks = useMemo(() => Array.from({ length: 11 }, (_, i) => ({ a: i * 0.62 + 0.3, r: 1.25 + (i % 3) * 0.18, s: 0.16 + (i % 4) * 0.06 })), []);
+  return <group>
+    {rocks.map((r, i) => <mesh key={i} position={[Math.cos(r.a) * r.r, 0.08, Math.sin(r.a) * r.r * 0.8 + 0.3]} rotation={[0.2, i, 0.1]} scale={[r.s * 1.3, r.s * 0.6, r.s]} castShadow><dodecahedronGeometry args={[1, 0]} /><meshStandardMaterial color={i % 2 ? '#5d6063' : '#4c5053'} flatShading /></mesh>)}
+    {[[0, 0.3, 0.55], [-0.75, 0.9, 0.35], [0.7, 1.0, 0.32]].map(([x, z, r], i) => <group key={i} position={[x, 0.035, z]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[r, 18]} /><meshStandardMaterial color="#5fc4c8" transparent opacity={0.8} roughness={0.1} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.005, 0]}><ringGeometry args={[r, r + 0.06, 18]} /><meshStandardMaterial color="#3f4448" /></mesh>
+    </group>)}
+    {/* Starfish, anemones, a little crab */}
+    <group position={[0.1, 0.045, 0.2]}>{[0, 1, 2, 3, 4].map(k => <mesh key={k} rotation={[-Math.PI / 2, 0, (k * Math.PI * 2) / 5]} position={[Math.cos((k * Math.PI * 2) / 5) * 0.04, 0, -Math.sin((k * Math.PI * 2) / 5) * 0.04]}><planeGeometry args={[0.1, 0.03]} /><meshStandardMaterial color="#ff8a5a" side={THREE.DoubleSide} /></mesh>)}</group>
+    {[[-0.8, 0.85, '#ff7aa2'], [0.7, 1.05, '#b89cff']].map(([x, z, c], i) => <group key={i} position={[x as number, 0.05, z as number]}>
+      {Array.from({ length: 6 }, (_, k) => <mesh key={k} position={[Math.cos(k) * 0.03, 0.03, Math.sin(k) * 0.03]} rotation={[Math.sin(k) * 0.5, 0, Math.cos(k) * 0.5]}><cylinderGeometry args={[0.008, 0.012, 0.08, 4]} /><meshStandardMaterial color={c as string} /></mesh>)}
+    </group>)}
+    <group position={[-0.25, 0.06, 0.55]}>
+      <mesh scale={[1, 0.5, 0.8]}><sphereGeometry args={[0.05, 10, 8]} /><meshStandardMaterial color="#e5484d" /></mesh>
+      {[-1, 1].map(s => <mesh key={s} position={[s * 0.06, 0.01, 0.03]}><sphereGeometry args={[0.018, 6, 5]} /><meshStandardMaterial color="#e5484d" /></mesh>)}
+    </group>
+  </group>;
+}
+
+// ------------------------------------------------------------------ bioluminescent cove
+
+export function PlanktonCove() {
+  return <group>
+    <mesh position={[0, 0.22, -0.2]}><boxGeometry args={[1.1, 0.08, 0.32]} /><meshStandardMaterial color="#9a8a76" /></mesh>
+    {[-0.45, 0.45].map(x => <mesh key={x} position={[x, 0.1, -0.2]}><boxGeometry args={[0.08, 0.2, 0.26]} /><meshStandardMaterial color="#7d6b58" /></mesh>)}
+    {[-0.75, 0.75].map(x => <group key={x} position={[x, 0, 0.2]}>
+      <mesh position={[0, 0.4, 0]}><cylinderGeometry args={[0.02, 0.02, 0.8, 5]} /><meshStandardMaterial color={DARK_WOOD} /></mesh>
+      <mesh position={[0, 0.85, 0]}><sphereGeometry args={[0.09, 12, 10]} /><meshStandardMaterial color="#9ff6ff" emissive="#3fe0ff" emissiveIntensity={1.2} transparent opacity={0.9} /></mesh>
+    </group>)}
+    <group position={[0, 0.55, -0.4]}>
+      <mesh position={[0, -0.25, 0]}><cylinderGeometry args={[0.025, 0.025, 0.6, 5]} /><meshStandardMaterial color={DARK_WOOD} /></mesh>
+      <mesh position={[0, 0.12, 0]}><boxGeometry args={[0.5, 0.2, 0.03]} /><meshStandardMaterial color="#1f2a44" /></mesh>
+      {[-0.15, 0, 0.15].map(x => <mesh key={x} position={[x, 0.12, 0.02]}><sphereGeometry args={[0.02, 6, 5]} /><meshStandardMaterial color="#9ff6ff" emissive="#3fe0ff" emissiveIntensity={1.5} /></mesh>)}
+    </group>
+  </group>;
+}
+
+/** Blue sparks lighting up in the water around the player's feet. */
+export function PlanktonGlow({ playerRef }: { playerRef: React.RefObject<THREE.Group> }) {
+  const root = useRef<THREE.Group>(null);
+  const dots = useRef<THREE.Mesh[]>([]);
+  const seeds = useMemo(() => Array.from({ length: 40 }, (_, i) => ({ a: i * 2.39, r: 0.2 + (i % 8) * 0.18, s: 0.6 + (i % 5) * 0.3, o: i / 40 })), []);
+  useFrame(({ clock }) => {
+    if (!root.current || !playerRef.current) return;
+    root.current.position.set(playerRef.current.position.x, -0.44, playerRef.current.position.z);
+    const t = clock.elapsedTime;
+    dots.current.forEach((m, i) => {
+      if (!m) return;
+      const d = seeds[i];
+      const pulse = (Math.sin(t * d.s * 3 + d.o * 20) + 1) / 2;
+      m.position.set(Math.cos(d.a + t * 0.15) * d.r, 0, Math.sin(d.a + t * 0.15) * d.r);
+      m.scale.setScalar(0.4 + pulse * 0.9);
+      (m.material as THREE.MeshBasicMaterial).opacity = 0.25 + pulse * 0.75 * (1 - d.r / 1.8);
+    });
+  });
+  return <group ref={root}>{seeds.map((_, i) => <mesh key={i} ref={el => { if (el) dots.current[i] = el; }}><sphereGeometry args={[0.03, 6, 5]} /><meshBasicMaterial color="#6ff3ff" transparent opacity={0.6} depthWrite={false} toneMapped={false} /></mesh>)}</group>;
+}
+
+// ------------------------------------------------------------------ beach volleyball
+
+export const VOLLEY_CYCLE = 2.2;
+export function VolleyballCourt({ active }: { active: boolean }) {
+  const ball = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    if (!ball.current) return;
+    if (!active) { ball.current.position.set(0.9, 0.11, -2.3); return; }
+    // Out over the net and back: player side (-z) → far side (+z) → player side.
+    const p = (clock.elapsedTime % VOLLEY_CYCLE) / VOLLEY_CYCLE;
+    const half = p < 0.5 ? p * 2 : (p - 0.5) * 2;
+    const from = p < 0.5 ? -1.6 : 1.9, to = p < 0.5 ? 1.9 : -1.6;
+    ball.current.position.set(Math.sin(p * Math.PI * 2) * 0.3, 1.05 + Math.sin(half * Math.PI) * 1.6, from + (to - from) * half);
+    ball.current.rotation.x += 0.15;
+  });
+  return <group>
+    <mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[3.6, 6.4]} /><meshStandardMaterial color="#f1dcac" roughness={1} /></mesh>
+    {[[-1.6, 0, 0.04, 6], [1.6, 0, 0.04, 6], [0, -3, 3.24, 0.04], [0, 3, 3.24, 0.04]].map(([x, z, w, d], i) => <mesh key={i} position={[x, 0.02, z]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[w, d]} /><meshStandardMaterial color="#3fb7c9" /></mesh>)}
+    {[-1.85, 1.85].map(x => <mesh key={x} position={[x, 0.85, 0]} castShadow><cylinderGeometry args={[0.04, 0.04, 1.7, 8]} /><meshStandardMaterial color="#f2f2f2" /></mesh>)}
+    <mesh position={[0, 1.38, 0]}><boxGeometry args={[3.7, 0.36, 0.01]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.35} wireframe /></mesh>
+    <mesh position={[0, 1.57, 0]}><boxGeometry args={[3.7, 0.05, 0.02]} /><meshStandardMaterial color="#ffffff" /></mesh>
+    <mesh ref={ball} position={[0.9, 0.11, -2.3]} castShadow><sphereGeometry args={[0.11, 14, 10]} /><meshStandardMaterial color="#fff6d8" /></mesh>
+  </group>;
+}
+
+// ------------------------------------------------------------------ kites
+
+export function KiteShape({ id }: { id: string }) {
+  const k = KITES.find(x => x.id === id) ?? KITES[0];
+  if (id === 'shield') return <group>
+    <mesh><planeGeometry args={[0.7, 0.9]} /><meshStandardMaterial color={k.colors[0]} side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, 0, 0.005]}><circleGeometry args={[0.15, 18]} /><meshStandardMaterial color={k.colors[1]} side={THREE.DoubleSide} /></mesh>
+  </group>;
+  if (id === 'octopus') return <group>
+    <mesh scale={[1, 1.1, 0.4]}><sphereGeometry args={[0.32, 14, 10]} /><meshStandardMaterial color={k.colors[0]} /></mesh>
+    {Array.from({ length: 6 }, (_, i) => <mesh key={i} position={[-0.25 + i * 0.1, -0.6, 0]}><boxGeometry args={[0.05, 0.6, 0.01]} /><meshStandardMaterial color={k.colors[1]} /></mesh>)}
+  </group>;
+  return <group>
+    <mesh rotation={[0, 0, Math.PI / 4]}><planeGeometry args={[0.6, 0.6]} /><meshStandardMaterial color={k.colors[0]} side={THREE.DoubleSide} /></mesh>
+    {id === 'rainbow' && k.colors.map((c, i) => <mesh key={c} position={[0, 0.28 - i * 0.14, 0.004]}><planeGeometry args={[0.85 - Math.abs(i - 2) * 0.28, 0.12]} /><meshStandardMaterial color={c} side={THREE.DoubleSide} /></mesh>)}
+    {id === 'ray' && <mesh position={[0, -0.6, 0]}><boxGeometry args={[0.03, 0.8, 0.01]} /><meshStandardMaterial color={k.colors[1]} /></mesh>}
+    {[0, 1, 2].map(i => <mesh key={i} position={[0, -0.5 - i * 0.18, 0]} rotation={[0, 0, Math.PI / 4]}><planeGeometry args={[0.06, 0.06]} /><meshStandardMaterial color={k.colors[k.colors.length - 1]} side={THREE.DoubleSide} /></mesh>)}
+  </group>;
+}
+
+export function KiteStand() {
+  return <group>
+    {[-0.6, 0.6].map(x => <mesh key={x} position={[x, 0.75, 0]}><cylinderGeometry args={[0.035, 0.035, 1.5, 6]} /><meshStandardMaterial color={DARK_WOOD} /></mesh>)}
+    <mesh position={[0, 1.45, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.03, 0.03, 1.3, 6]} /><meshStandardMaterial color={DARK_WOOD} /></mesh>
+    {['ray', 'shield', 'rainbow'].map((id, i) => <group key={id} position={[-0.42 + i * 0.42, 1.05, 0.05]} scale={0.5}><KiteShape id={id} /></group>)}
+    <mesh position={[0.85, 0.2, 0.2]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.1, 0.1, 0.16, 14]} /><meshStandardMaterial color={WOOD} /></mesh>
+  </group>;
+}
+
+/** The kite flying high behind and above the player, tethered to the hand by a string. */
+export function FlyingKite({ playerRef, id }: { playerRef: React.RefObject<THREE.Group>; id: string }) {
+  const kite = useRef<THREE.Group>(null);
+  const line = useRef<THREE.Mesh>(null);
+  const a = useMemo(() => new THREE.Vector3(), []);
+  const b = useMemo(() => new THREE.Vector3(), []);
+  const up = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+  useFrame(({ clock }) => {
+    const p = playerRef.current;
+    if (!p || !kite.current || !line.current) return;
+    const t = clock.elapsedTime;
+    const yaw = p.rotation.y;
+    // Up and out ahead of where the player faces, bobbing in the wind.
+    b.set(p.position.x + Math.sin(yaw) * 4.5 + Math.sin(t * 0.7) * 0.8, 6.5 + Math.sin(t * 1.1) * 0.6, p.position.z + Math.cos(yaw) * 4.5 + Math.cos(t * 0.6) * 0.5);
+    kite.current.position.copy(b);
+    kite.current.rotation.set(0.3, yaw + Math.PI, Math.sin(t * 1.4) * 0.3);
+    a.set(p.position.x + Math.sin(yaw) * 0.25 + Math.cos(yaw) * -0.2, p.position.y + 1.25, p.position.z + Math.cos(yaw) * 0.25 - Math.sin(yaw) * -0.2);
+    line.current.position.copy(a).add(b).multiplyScalar(0.5);
+    line.current.scale.set(1, a.distanceTo(b), 1);
+    line.current.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
+  });
+  return <group>
+    <group ref={kite}><KiteShape id={id} /></group>
+    <mesh ref={line}><cylinderGeometry args={[0.004, 0.004, 1, 4]} /><meshBasicMaterial color="#ffffff" /></mesh>
+  </group>;
+}
+
+// ------------------------------------------------------------------ painting easel
+
+export const PAINT_SECONDS = 20;
+export function SeaEasel({ scene }: { scene: string | null }) {
+  const { canvas, tex } = useMemo(() => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 192;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return { canvas: c, tex: t };
+  }, []);
+  useEffect(() => () => tex.dispose(), [tex]);
+  const start = useRef(0);
+  const last = useRef(-1);
+  useEffect(() => { start.current = performance.now(); last.current = -1; }, [scene]);
+  useFrame(() => {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const p = scene ? Math.min(1, (performance.now() - start.current) / (PAINT_SECONDS * 1000)) : 0;
+    if (Math.abs(p - last.current) < 0.02 && last.current >= 0) return;
+    last.current = p;
+    if (scene) drawPainting(ctx, scene, p); else { ctx.fillStyle = '#fbf7ee'; ctx.fillRect(0, 0, 256, 192); }
+    tex.needsUpdate = true;
+  });
+  return <group>
+    {/* Tripod easel; the canvas faces the painter on the -z side */}
+    {[[-0.28, 0.12], [0.28, 0.12]].map(([x, z], i) => <mesh key={i} position={[x, 0.7, z]} rotation={[-0.12, 0, x > 0 ? -0.1 : 0.1]}><boxGeometry args={[0.04, 1.45, 0.04]} /><meshStandardMaterial color={WOOD} /></mesh>)}
+    <mesh position={[0, 0.7, 0.42]} rotation={[0.42, 0, 0]}><boxGeometry args={[0.04, 1.45, 0.04]} /><meshStandardMaterial color={WOOD} /></mesh>
+    <mesh position={[0, 0.72, 0.06]}><boxGeometry args={[0.7, 0.04, 0.08]} /><meshStandardMaterial color={WOOD} /></mesh>
+    <group position={[0, 1.05, 0.04]} rotation={[-0.12, 0, 0]}>
+      <mesh><boxGeometry args={[0.66, 0.5, 0.03]} /><meshStandardMaterial color="#f2ead8" /></mesh>
+      <mesh position={[0, 0, -0.017]} rotation={[0, Math.PI, 0]}><planeGeometry args={[0.62, 0.465]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>
+    </group>
+    {/* Paint box and a stool */}
+    <group position={[0.55, 0, -0.3]}>
+      <mesh position={[0, 0.06, 0]}><boxGeometry args={[0.3, 0.12, 0.2]} /><meshStandardMaterial color={DARK_WOOD} /></mesh>
+      {['#e5484d', '#ffd86b', '#3fb7c9', '#7fe0a8', '#ffffff'].map((c, i) => <mesh key={c} position={[-0.11 + i * 0.055, 0.125, 0]}><boxGeometry args={[0.04, 0.012, 0.06]} /><meshStandardMaterial color={c} /></mesh>)}
+    </group>
+  </group>;
+}
+
+/** Dolphins arcing alongside the cruise boat, or reef fish circling under the glass-bottom boat. */
+export function BoatCompanions({ playerRef, kind }: { playerRef: React.RefObject<THREE.Group>; kind: string }) {
+  const items = useRef<THREE.Group[]>([]);
+  useFrame(({ clock }) => {
+    const p = playerRef.current;
+    if (!p) return;
+    const t = clock.elapsedTime;
+    const yaw = p.rotation.y;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), sx = Math.cos(yaw), sz = -Math.sin(yaw);
+    items.current.forEach((g, i) => {
+      if (!g) return;
+      if (kind === 'cruise') {
+        // Three dolphins leaping in turn beside the boat.
+        const ph = ((t * 0.55 + i / 3) % 1);
+        const side = i % 2 ? 1 : -1;
+        const along = 1.5 - ph * 3 + i * 0.6;
+        const h = Math.sin(ph * Math.PI);
+        g.position.set(p.position.x + sx * side * (2.0 + i * 0.4) + fx * along, -0.6 + h * 1.1, p.position.z + sz * side * (2.0 + i * 0.4) + fz * along);
+        g.rotation.set(0, yaw + Math.PI, 0);
+        g.children[0].rotation.x = (ph - 0.5) * 2.2;
+        g.visible = true;
+      } else {
+        const a = t * (0.6 + (i % 3) * 0.15) + i * 0.9;
+        const r = 0.5 + (i % 4) * 0.25;
+        g.position.set(p.position.x + Math.cos(a) * r, -1.1 - (i % 3) * 0.15, p.position.z + Math.sin(a) * r);
+        g.rotation.set(0, -a, 0);
+        g.visible = true;
+      }
+    });
+  });
+  const n = kind === 'cruise' ? 3 : 9;
+  return <group>{Array.from({ length: n }, (_, i) => <group key={i} ref={el => { if (el) items.current[i] = el; }}>
+    {kind === 'cruise'
+      ? <group>
+          <mesh scale={[0.22, 0.22, 0.75]}><sphereGeometry args={[1, 14, 10]} /><meshStandardMaterial color="#8a9db0" /></mesh>
+          <mesh position={[0, 0.22, 0.05]} rotation={[-0.4, 0, 0]}><coneGeometry args={[0.08, 0.25, 6]} /><meshStandardMaterial color="#7a8ea2" /></mesh>
+          <mesh position={[0, 0, -0.78]} rotation={[0, 0, Math.PI / 2]} scale={[0.25, 1, 0.6]}><coneGeometry args={[0.25, 0.3, 3]} /><meshStandardMaterial color="#7a8ea2" /></mesh>
+          <mesh position={[0, -0.06, 0.78]} scale={[0.08, 0.06, 0.16]}><sphereGeometry args={[1, 8, 6]} /><meshStandardMaterial color="#9fb0c2" /></mesh>
+        </group>
+      : <group>
+          <mesh scale={[0.05, 0.07, 0.14]}><sphereGeometry args={[1, 10, 8]} /><meshStandardMaterial color={['#ff8a2a', '#ffd84a', '#3fb7f0', '#ff7aa2'][i % 4]} /></mesh>
+          <mesh position={[0, 0, -0.15]} rotation={[Math.PI / 2, 0, 0]}><coneGeometry args={[0.05, 0.08, 4]} /><meshStandardMaterial color={['#ff8a2a', '#ffd84a', '#3fb7f0', '#ff7aa2'][i % 4]} /></mesh>
+        </group>}
+  </group>)}</group>;
+}
+
+/** Paddle held in both hands (kayak / canoe: double or single blade) or upright for the paddleboard. */
+export function PaddleProp({ kind }: { kind: 'kayak' | 'canoe' | 'sup' }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (!g.current) return;
+    const s = Math.sin(clock.elapsedTime * 3);
+    if (kind === 'sup') g.current.rotation.set(-0.3 - s * 0.45, 0, 0.1);
+    else if (kind === 'kayak') g.current.rotation.set(0, 0, s * 0.5);
+    else g.current.rotation.set(-0.5 - s * 0.4, 0, 0.5);
+  });
+  if (kind === 'sup') return <group position={[0.28, 0.75, 0.22]}><group ref={g}>
+    <mesh position={[0, -0.25, 0]}><cylinderGeometry args={[0.014, 0.014, 1.5, 6]} /><meshStandardMaterial color="#3a3f44" /></mesh>
+    <mesh position={[0, -0.95, 0]} scale={[1, 1.8, 0.25]}><sphereGeometry args={[0.07, 10, 8]} /><meshStandardMaterial color="#ff8a5a" /></mesh>
+  </group></group>;
+  if (kind === 'canoe') return <group position={[0.15, 0.7, 0.25]}><group ref={g}>
+    <mesh position={[0, -0.2, 0]}><cylinderGeometry args={[0.014, 0.014, 0.9, 6]} /><meshStandardMaterial color={WOOD} /></mesh>
+    <mesh position={[0, -0.68, 0]} scale={[1, 1.6, 0.25]}><sphereGeometry args={[0.07, 10, 8]} /><meshStandardMaterial color={WOOD} /></mesh>
+  </group></group>;
+  return <group position={[0, 0.72, 0.28]}><group ref={g}>
+    <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.014, 0.014, 1.5, 6]} /><meshStandardMaterial color="#3a3f44" /></mesh>
+    {[-0.78, 0.78].map(x => <mesh key={x} position={[x, 0, 0]} rotation={[0, 0, Math.PI / 2]} scale={[1.6, 1, 0.25]}><sphereGeometry args={[0.07, 10, 8]} /><meshStandardMaterial color="#ffcf3a" /></mesh>)}
+  </group></group>;
+}
