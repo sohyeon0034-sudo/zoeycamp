@@ -395,39 +395,50 @@ export function GiliScenery() {
   </group>;
 }
 
-// ------------------------------------------------------------------ Türkiye · Ölüdeniz
+// ------------------------------------------------------------------ Türkiye · Antalya
 
-/** Colourful paragliders drifting down from the mountain in wide, gentle circles. */
-function Paragliders() {
-  const refs = useRef<Array<THREE.Group | null>>([]);
-  const list = useMemo(() => [
-    { c: '#ff5a5f', c2: '#ffd45a', cx: -10, cz: -30, r: 14, y: 26, s: 0.05 },
-    { c: '#4a8fe0', c2: '#ffffff', cx: 12, cz: -24, r: 12, y: 21, s: -0.06 },
-    { c: '#ffb347', c2: '#7fd3c4', cx: 25, cz: 5, r: 10, y: 17, s: 0.055 },
-    { c: '#b58cff', c2: '#ffe0f0', cx: -24, cz: 4, r: 11, y: 19, s: -0.05 },
-    { c: '#3fbf7f', c2: '#fff1a8', cx: 0, cz: -45, r: 16, y: 30, s: 0.045 },
-  ], []);
-  useFrame(({ clock }) => list.forEach((p, i) => {
-    const g = refs.current[i]; if (!g) return;
-    const a = i * 1.3 + clock.elapsedTime * p.s;
-    g.position.set(p.cx + Math.cos(a) * p.r, p.y + Math.sin(clock.elapsedTime * 0.3 + i) * 1.2, p.cz + Math.sin(a) * p.r);
-    g.rotation.y = -a + (p.s > 0 ? 0 : Math.PI);
-    g.rotation.z = (p.s > 0 ? 1 : -1) * 0.18;
-  }));
-  return <group>{list.map((p, i) => <group key={i} ref={el => { refs.current[i] = el; }}>
-    {/* Curved canopy made of alternating coloured cells */}
-    {Array.from({ length: 7 }, (_, k) => { const a = (k - 3) * 0.24; return <mesh key={k} position={[Math.sin(a) * 2.6, Math.cos(a) * 2.6 - 2.6 + 3, 0]} rotation={[0, 0, -a]}><boxGeometry args={[0.78, 0.14, 1.1]} /><meshStandardMaterial color={k % 2 ? p.c2 : p.c} roughness={0.7} /></mesh>; })}
-    {/* Lines and pilot */}
-    {[-1.9, -0.7, 0.7, 1.9].map(x => <mesh key={x} position={[x / 2, 1.4, 0]} rotation={[0, 0, Math.atan2(x, 3)]}><cylinderGeometry args={[0.01, 0.01, 3.2, 3]} /><meshBasicMaterial color="#555" /></mesh>)}
-    <mesh position={[0, -0.1, 0]}><capsuleGeometry args={[0.16, 0.3, 4, 8]} /><meshStandardMaterial color="#2f3a40" /></mesh>
-    <mesh position={[0, 0.3, 0]}><sphereGeometry args={[0.14, 8, 6]} /><meshStandardMaterial color={p.c} /></mesh>
-  </group>)}</group>;
+/** Traditional two-masted wooden gulet rocking at anchor. */
+function Gulet({ position, rotation }: { position: [number, number, number]; rotation: number }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (g.current) { g.current.rotation.z = Math.sin(clock.elapsedTime * 0.7 + position[0]) * 0.03; g.current.position.y = Math.sin(clock.elapsedTime * 0.9) * 0.08; } });
+  return <group position={position} rotation={[0, rotation, 0]}><group ref={g}>
+    <mesh position={[0, 0.4, 0]} scale={[1, 0.5, 0.32]}><sphereGeometry args={[3.2, 18, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshStandardMaterial color="#8a5a34" roughness={0.7} /></mesh>
+    <mesh position={[0, 0.42, 0]}><boxGeometry args={[6.2, 0.08, 1.9]} /><meshStandardMaterial color="#d9b27a" /></mesh>
+    <mesh position={[-1.2, 0.85, 0]}><boxGeometry args={[2.2, 0.8, 1.4]} /><meshStandardMaterial color="#f6efe2" /></mesh>
+    <mesh position={[-1.2, 1.3, 0]}><boxGeometry args={[2.6, 0.08, 1.8]} /><meshStandardMaterial color="#8a5a34" /></mesh>
+    {[0.6, 2.0].map((x, k) => <group key={x} position={[x, 0, 0]}>
+      <mesh position={[0, 2.6, 0]}><cylinderGeometry args={[0.05, 0.06, 4.4 - k * 0.8, 6]} /><meshStandardMaterial color="#6b4a2c" /></mesh>
+      <mesh position={[-0.5, 2.6 - k * 0.3, 0]} rotation={[0, 0, 0]}><planeGeometry args={[1.0, 2.6 - k * 0.6]} /><meshStandardMaterial color="#fbf6ea" side={THREE.DoubleSide} /></mesh>
+    </group>)}
+    <mesh position={[3.4, 0.6, 0]} rotation={[0, 0, -0.35]}><cylinderGeometry args={[0.04, 0.04, 1.6, 5]} /><meshStandardMaterial color="#6b4a2c" /></mesh>
+  </group></group>;
 }
 
-export function OludenizScenery() {
+/** Tall coastal cliffs with a waterfall pouring straight into the sea, and its white spray. */
+function CliffWaterfall() {
+  const fall = useRef<THREE.MeshStandardMaterial>(null);
+  useFrame(({ clock }) => { if (fall.current?.map) fall.current.map.offset.y = -clock.elapsedTime * 0.6; });
+  const tex = useMemo(() => {
+    const c = document.createElement('canvas'); c.width = 32; c.height = 64; const g = c.getContext('2d')!;
+    g.fillStyle = '#cfeff2'; g.fillRect(0, 0, 32, 64);
+    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,255,255,${0.4 + (i % 5) * 0.1})`; g.fillRect((i * 7) % 32, (i * 13) % 64, 2, 10 + (i % 4) * 4); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t;
+  }, []);
+  return <group position={[44, 0, -30]} rotation={[0, -0.9, 0]}>
+    {[-14, -7, 0, 7, 14].map((x, i) => <mesh key={x} position={[x, 5 + (i % 2) * 0.8, -2]}><boxGeometry args={[7.4, 10 + (i % 2) * 1.6, 6]} /><meshStandardMaterial color={i % 2 ? '#c2a27c' : '#b8966f'} roughness={1} flatShading /></mesh>)}
+    {[-14, -7, 0, 7, 14].map((x, i) => <mesh key={`g${x}`} position={[x, 10.4 + (i % 2) * 1.6, -2]} scale={[1, 0.25, 0.8]}><sphereGeometry args={[4, 10, 6]} /><meshStandardMaterial color="#5f8a4a" flatShading /></mesh>)}
+    <mesh position={[0, 5, 1.05]}><planeGeometry args={[3.2, 10]} /><meshStandardMaterial ref={fall} map={tex} transparent opacity={0.92} /></mesh>
+    {[-1, 0, 1].map(k => <mesh key={k} position={[k * 1.3, 0.2, 1.6]} scale={[1.2, 0.5, 1]}><sphereGeometry args={[1, 10, 8]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.75} /></mesh>)}
+  </group>;
+}
+
+export function AntalyaScenery() {
   return <group>
-    <MountainRange rock="#8c8f7c" hills={['#3f6e45', '#4f7d4c']} snowLine={0.97} />
-    <Paragliders />
+    {/* Snow-capped Taurus mountains rising behind the coast */}
+    <MountainRange rock="#8d8f86" hills={['#4f7d4c', '#5d8a55']} snowLine={0.72} />
+    <CliffWaterfall />
+    <Gulet position={[-12, 0, 32]} rotation={0.4} />
+    <Gulet position={[20, 0, 30]} rotation={-0.6} />
     <ShoreBand color="#ece4d6" pebble="#d8cdbb" inner={ISLAND_RADIUS - 4} />
   </group>;
 }
@@ -446,12 +457,14 @@ function CliffVillage() {
     {/* Dark layered caldera cliffs */}
     {Array.from({ length: 9 }, (_, i) => { const a = -2.4 + i * 0.2; const r = 76; return <mesh key={i} position={[Math.cos(a) * r, 1.4, Math.sin(a) * r]} rotation={[0, -a, 0]}><boxGeometry args={[9, 4.4 + (i % 3) * 0.8, 24]} /><meshStandardMaterial color={i % 2 ? '#8a6a5a' : '#7a5d50'} roughness={1} flatShading /></mesh>; })}
     {houses.map((h, i) => <group key={i} position={[h.x, h.y, h.z]} rotation={[0, h.rot, 0]}>
+      <mesh position={[0, -(h.y - h.h / 2) / 2 - h.h / 2, 0]}><boxGeometry args={[h.w + 2.2, h.y - h.h / 2 + 0.05, h.w + 2.6]} /><meshStandardMaterial color={i % 2 ? '#8a6a5a' : '#94735f'} roughness={1} flatShading /></mesh>
       <mesh><boxGeometry args={[h.w, h.h, h.w]} /><meshStandardMaterial color="#ffffff" emissive="#fff4e6" emissiveIntensity={0.35} roughness={0.9} /></mesh>
       {h.dome && <mesh position={[0, h.h / 2, 0]}><sphereGeometry args={[h.w * 0.42, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#2f6fd0" roughness={0.5} /></mesh>}
       <mesh position={[0, -0.3, h.w / 2 + 0.01]}><planeGeometry args={[0.7, 1.1]} /><meshStandardMaterial color={i % 3 ? '#2f6fd0' : '#4fa3e0'} /></mesh>
     </group>)}
     {/* Windmill on the ridge */}
     <group position={[-38, 5.5, -68]}>
+      <mesh position={[0, -2.75, 0]}><boxGeometry args={[6, 5.6, 6]} /><meshStandardMaterial color="#8a6a5a" roughness={1} flatShading /></mesh>
       <mesh position={[0, 2.5, 0]}><cylinderGeometry args={[1.8, 2.2, 5, 14]} /><meshStandardMaterial color="#fbfbf7" /></mesh>
       <mesh position={[0, 5.4, 0]}><coneGeometry args={[2, 1.6, 14]} /><meshStandardMaterial color="#b0805a" /></mesh>
       {[0, 1, 2, 3].map(k => <mesh key={k} position={[0, 4.6, 2.2]} rotation={[0, 0, k * Math.PI / 4 + 0.3]}><boxGeometry args={[0.25, 7, 0.08]} /><meshStandardMaterial color="#e9e2d6" /></mesh>)}

@@ -14,7 +14,7 @@ import { ChristmasItem, CHRISTMAS_ITEM_IDS } from './ChristmasItems';
 import { UpgradedProp, UPGRADED_PROP_IDS } from './PropUpgrades';
 import { BirdModel } from './PetModels';
 import { ToyPet, ToyTurtle, TOY_PET_TYPES } from './ToyPets';
-import { BoraBoraScenery, GiliScenery, GreekScenery, OludenizScenery, IcelandScenery, PhuketScenery, RedSeaScenery, ScenicItem, SCENIC_ITEM_IDS } from './ScenicIslands';
+import { BoraBoraScenery, GiliScenery, GreekScenery, AntalyaScenery, IcelandScenery, PhuketScenery, RedSeaScenery, ScenicItem, SCENIC_ITEM_IDS } from './ScenicIslands';
 import { BORA_THEME, GILI_THEME, GREEK_THEME, ICELAND_THEME, isFriendIslandTheme, KAIKOURA_THEME, OLUDENIZ_THEME, PHUKET_THEME, REDSEA_THEME } from '../services/friendIslands';
 import { BeachSlope, SeabedCaustics, WATERLINE_R } from './PastelNature';
 import { DistantIslets, GradientSky, PuffyClouds, ShoreWater, StarSparkles } from './PastelNature';
@@ -6451,7 +6451,7 @@ const GameCanvas = ({
                     {gameState.islandTheme === PHUKET_THEME && <PhuketScenery />}
                     {gameState.islandTheme === REDSEA_THEME && <RedSeaScenery />}
                     {gameState.islandTheme === GILI_THEME && <GiliScenery />}
-                    {gameState.islandTheme === OLUDENIZ_THEME && <OludenizScenery />}
+                    {gameState.islandTheme === OLUDENIZ_THEME && <AntalyaScenery />}
                     {gameState.islandTheme === GREEK_THEME && <GreekScenery />}
                     <TropicalFishSchools />
                     {!isFriendIslandTheme(gameState.islandTheme) && <BeachCrabs groundY={getIslandSurfaceY} />}

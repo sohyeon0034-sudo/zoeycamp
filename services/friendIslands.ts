@@ -15,8 +15,8 @@ export const REDSEA_THEME = 'egypt-red-sea-v1';
 export const REDSEA_ISLAND = '이집트 홍해';
 export const GILI_THEME = 'bali-gili-v1';
 export const GILI_ISLAND = '발리 길리섬';
-export const OLUDENIZ_THEME = 'turkiye-oludeniz-v1';
-export const OLUDENIZ_ISLAND = '튀르키예 욀뤼데니즈';
+export const OLUDENIZ_THEME = 'turkiye-antalya-v1';
+export const OLUDENIZ_ISLAND = '튀르키예 안탈리아';
 export const GREEK_THEME = 'greece-cyclades-v1';
 export const GREEK_ISLAND = '그리스 산토리니 섬';
 export const FRIEND_ISLANDS = [GILI_ISLAND, OLUDENIZ_ISLAND, GREEK_ISLAND, KAIKOURA_ISLAND, ICELAND_ISLAND, BORA_ISLAND, PHUKET_ISLAND, REDSEA_ISLAND];
@@ -31,7 +31,7 @@ export const FRIEND_ISLAND_INFO: Record<string, { icon: string; blurb?: string }
   [BORA_ISLAND]: { icon: '🏝️', blurb: '에메랄드 라군 위 수상 방갈로와 화산봉 · 하얀 모래 해변' },
   [PHUKET_ISLAND]: { icon: '🛶', blurb: '팡아만 석회암 기둥과 롱테일 보트 · 타이 마사지와 코코넛' },
   [GILI_ISLAND]: { icon: '🐢', blurb: '자동차 없는 하얀 모래섬 · 자전거와 바다 그네, 거북이와 스노클링, 건너편 화산 노을' },
-  [OLUDENIZ_ISLAND]: { icon: '🪂', blurb: '청록빛 블루 라군과 소나무 산 · 하늘을 수놓는 패러글라이더, 하얀 파라솔 비치' },
+  [OLUDENIZ_ISLAND]: { icon: '⛵', blurb: '눈 덮인 토로스 산맥 아래 지중해 비치 · 바다로 떨어지는 폭포 절벽, 나무 범선 굴렛, 하얀 파라솔' },
   [GREEK_ISLAND]: { icon: '🏛️', blurb: '하얀 집과 파란 돔이 늘어선 절벽 마을 · 풍차와 부겐빌레아, 에게해 노을' },
   [REDSEA_ISLAND]: { icon: '🐠', blurb: '붉은 시나이 산맥과 산호초 · 다우 범선과 베두인 텐트' },
 };
@@ -245,12 +245,14 @@ function decorateGili(base: GameState): GameState {
   };
 }
 
-/** Türkiye · Ölüdeniz: a calm turquoise lagoon under a pine-covered mountain, white parasol rows and paragliders overhead. */
+/** Türkiye · Antalya: Mediterranean pebble beach below the snowy Taurus range, a cliff waterfall into the sea, gulets at anchor. */
 function decorateOludeniz(base: GameState): GameState {
   const { items, place } = placer('oludeniz');
   [[-15, -4], [-12, -10], [-6, -13], [1, -14], [8, -13], [13, -9], [16, -2], [-16, 4]].forEach(([x, z]) => place('tree_pine', x, z));
   [-44, -26, 26, 44].forEach(deg => { const a = deg * Math.PI / 180; place('resort_parasol', Math.round(Math.sin(a) * 17.5 * 10) / 10, Math.round(Math.cos(a) * 17.5 * 10) / 10, a); });
-  place('emerald_lagoon', -12, 13, 0.5);
+  // Palm promenade along the beach, like the seafront in town
+  [[-12, 8], [-14, 2], [12, 8], [14, 2]].forEach(([x, z]) => place('tree_palm', x, z));
+  place('coastal_bench', -10, 11, 0.6); place('coastal_bench', 10, 11, -0.6);
   place('boardwalk', 0, 12.5, 0); place('boardwalk', 0, 15.3, 0);
   place('cocktail_bar', 7, -1, -0.5);
   place('picnic_table_bistro', 3.5, 1.5, -0.2);
