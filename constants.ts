@@ -196,11 +196,7 @@ export const AVATAR_OUTFITS = [
   { id: 'OFFSHOULDER_SKIRT', name: '숄더넥 블라우스 + 플리츠 치마', icon: '🎀' },
   { id: 'GREEN_TANK_FLORAL', name: '풀색 나시 + 노란 꽃무늬 치마', icon: '🌼' },
   { id: 'GREEN_ONEPIECE', name: 'Green Onepiece', icon: '💚' },
-  { id: 'BURGUNDY_SWEAT_JEAN_SKIRT', name: 'Burgundy Sweat + Denim Skirt', icon: '👚' },
-  { id: 'JEANS_BLOUSE', name: 'Jeans & White', icon: '👖' },
-  { id: 'YELLOW_SHORTS', name: 'Yellow & Black', icon: '👕' },
   { id: 'BLACK_CHIC', name: '올블랙 드레스', icon: '🖤' },
-  { id: 'GPP_HOODIE', name: 'gpp 회색 후디', icon: '🩶' },
   { id: 'PINK_BIKINI', name: 'Pink Bikini', icon: '👙' },
   { id: 'SKY_BIKINI_SKIRT', name: 'Sky Bikini + Skirt', icon: '💙' },
   { id: 'PURPLE_BIKINI_GRADIENT_SKIRT', name: 'Purple Bikini + Gradient Skirt', icon: '💜' },
@@ -215,6 +211,9 @@ export const AVATAR_SHOES = [
   { id: 'CREAM_FLUFFY_BOOTS', name: '크림 털부츠', icon: '🧦' },
   { id: 'GREEN_SNEAKERS', name: 'Green Kicks', icon: '🟢' },
   { id: 'BLACK_SANDALS', name: 'Sandals', icon: '🩴' },
+  { id: 'GREY_FLIPFLOPS', name: '회색 쪼리', icon: '🩴' },
+  { id: 'PURPLE_FLIPFLOPS', name: '보라 쪼리', icon: '💜' },
+  { id: 'BLUE_SNEAKERS_SOCKS', name: '흰 양말 + 파란 스니커즈', icon: '👟' },
   { id: 'BAREFOOT', name: 'Barefoot', icon: '🦶' },
 ];
 

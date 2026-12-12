@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { KITCHEN_STYLES } from './RetreatModels';
 import { GameState } from '../types';
 import { RECIPES, STARTER_PANTRY, INGREDIENT_NAMES, INGREDIENT_ICONS, GROW_TIME, FRUIT_GROW_TIME, PATCH_CROPS, FRUIT_TREES, SAUNA_SIZES } from '../services/retreatActivities';
 import { activityForStation, completeActivity, currentRest, getStats, isBusy, knowledgeLevel, READS_PER_BOOK, SHELL_PANTRY_PRICE, NOMAD_JOBS, BUNGEO_FLAVORS, MAX_PHOTOS, FISH_LIST, EDIBLE_FISH, surfLevel, getShells, nearestTable, startActivity, CRAFT_GOODS, craftBonus } from '../services/timedActivities';
@@ -133,6 +134,20 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
           </div>;
         })()}
         {item.itemId === 'outdoor_kitchen' && <div className="space-y-3">
+          {/* Kitchen style picker */}
+          <div className="flex gap-1.5">{KITCHEN_STYLES.map(st => { const on = (item.itemState?.kitchenStyle ?? 'island') === st.id;
+            return <button key={st.id} type="button" onClick={() => setGame(prev => ({ ...prev, placedItems: prev.placedItems.map(i => i.id === item.id ? { ...i, itemState: { ...i.itemState, kitchenStyle: st.id } } : i) }))}
+              className={`flex-1 rounded-xl border px-1.5 py-2 text-center ${on ? 'border-teal-500 bg-teal-50' : 'border-slate-200 bg-white'}`}>
+              <span className="block text-base">{st.icon}</span><span className="block text-[11px] font-bold text-slate-700">{st.name}</span><span className="block text-[9px] text-slate-400">{st.note}</span>
+            </button>; })}</div>
+          {/* Finished food: eat it right from the kitchen menu (tapping the tiny plate is hard on a phone). */}
+          {Object.entries(game.meals ?? {}).filter(([, n]) => n > 0).length > 0 && <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3">
+            <p className="text-xs font-bold text-amber-800 mb-2">🍽️ 완성한 음식 · 눌러서 먹어요</p>
+            <div className="flex flex-wrap gap-1.5">{Object.entries(game.meals ?? {}).filter(([, n]) => n > 0).map(([meal, n]) => {
+              const r = RECIPES.find(x => x.id === meal);
+              return <button key={meal} type="button" disabled={busy} onClick={() => { const stationId = item.id; onClose(); setMealTap({ stationId, meal }); }} className="rounded-xl bg-white border border-amber-200 px-2.5 py-1.5 text-xs font-bold text-amber-900 disabled:opacity-40">{r?.icon ?? '🍽️'} {r?.name ?? meal} ×{n} 먹기</button>;
+            })}</div>
+          </div>}
           <p className="text-xs text-slate-500">처음에는 재료가 조금 준비돼 있어요. 채소는 텃밭에서, 기본 재료는 노마드 워크로 번 조개조각으로 채워요.</p>
           {RECIPES.map(recipe => {
             const missing = Object.entries(recipe.needs).filter(([key, n]) => (pantry[key] ?? 0) < n);

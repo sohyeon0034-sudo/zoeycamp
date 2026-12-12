@@ -13,6 +13,45 @@ import { CookerId, COOKERS, findBroth, findFilling, findIngredient, KimbapState,
  */
 
 const BURNT = new THREE.Color('#3b2a20');
+
+/** Seeded random so every piece of the same cut looks the same between renders. */
+const rng = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+let GRAIN: THREE.CanvasTexture | null = null;
+/** Pale greyscale meat grain (multiplied by the cooking colour): soft mottling plus fine muscle fibres. */
+function grainTexture() {
+  if (GRAIN) return GRAIN;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d')!; const r = rng(7);
+  g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 260; i++) { const v = 200 + Math.floor(r() * 55); g.fillStyle = `rgba(${v},${v},${v},0.35)`; g.beginPath(); g.ellipse(r() * 128, r() * 128, 2 + r() * 6, 1 + r() * 3, 0.2, 0, Math.PI * 2); g.fill(); }
+  g.lineWidth = 0.6;
+  for (let i = 0; i < 70; i++) { const y = r() * 128, v = 185 + Math.floor(r() * 40); g.strokeStyle = `rgba(${v},${v},${v},0.5)`; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(40, y + (r() - 0.5) * 8, 90, y + (r() - 0.5) * 8, 128, y + (r() - 0.5) * 6); g.stroke(); }
+  GRAIN = new THREE.CanvasTexture(c); GRAIN.colorSpace = THREE.SRGBColorSpace; return GRAIN;
+}
+const MARBLE = new Map<number, THREE.CanvasTexture>();
+/** Alpha map of fine, feathery intramuscular fat (white = fat). More marble = denser, finer web. */
+function marbleTexture(level: number) {
+  const key = Math.round(level * 10);
+  const hit = MARBLE.get(key); if (hit) return hit;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d')!; const r = rng(31 + key);
+  g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = '#fff'; g.shadowColor = '#fff'; g.lineCap = 'round';
+  const n = Math.round(6 + level * 34);
+  for (let i = 0; i < n; i++) {
+    // A wandering vein that branches into finer threads.
+    let x = r() * 128, y = r() * 128, a = r() * Math.PI * 2;
+    const steps = 6 + Math.floor(r() * 10);
+    g.lineWidth = 0.5 + r() * (0.6 + level * 1.4); g.shadowBlur = 1.5; g.globalAlpha = 0.55 + r() * 0.4;
+    g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < steps; k++) { a += (r() - 0.5) * 1.3; x += Math.cos(a) * 5; y += Math.sin(a) * 5; g.lineTo(x, y); if (r() < 0.25) { g.moveTo(x + (r() - 0.5) * 6, y + (r() - 0.5) * 6); } }
+    g.stroke();
+  }
+  // Fine speckle for very marbled cuts.
+  g.shadowBlur = 0; g.globalAlpha = 0.5;
+  for (let i = 0; i < level * 140; i++) { g.fillStyle = '#fff'; g.fillRect(r() * 128, r() * 128, 0.8, 0.8); }
+  const t = new THREE.CanvasTexture(c); MARBLE.set(key, t); return t;
+}
 const NAVY = '#2f2f52';
 
 /** Slot positions on the cooker surface (local x/z), centre first then rings. */
@@ -30,7 +69,7 @@ function SearMarks({ w, d, y, sear, n = 3 }: { w: number; d: number; y: number; 
   return <group>{Array.from({ length: n }, (_, i) => <mesh key={i} material={sear} position={[(i - (n - 1) / 2) * (w / n), y, 0]} rotation={[-Math.PI / 2, 0, 0.35]}><planeGeometry args={[w * 0.08, d * 1.05]} /></mesh>)}</group>;
 }
 
-function PieceShape({ shape, mat, fat, sear }: { shape: IngredientShape; mat: THREE.Material; fat: THREE.Material; sear: THREE.Material }) {
+function PieceShape({ shape, mat, fat, sear, veins, cut }: { shape: IngredientShape; mat: THREE.Material; fat: THREE.Material; sear: THREE.Material; veins?: THREE.Material; cut?: { w: number; d: number; h: number; marble: number } }) {
   switch (shape) {
     case 'belly': return <group>
       {/* Thick pork-belly strip: lengthwise bands of meat and fat on top, layered on the sides */}
@@ -38,11 +77,33 @@ function PieceShape({ shape, mat, fat, sear }: { shape: IngredientShape; mat: TH
       <RoundedBox args={[0.152, 0.01, 0.066]} radius={0.004} smoothness={2} position={[0, 0.003, 0]} material={fat} />
       <SearMarks w={0.15} d={0.064} y={0.0245} sear={sear} n={4} />
     </group>;
-    case 'slab': return <group>
-      <RoundedBox args={[0.11, 0.02, 0.075]} radius={0.008} smoothness={3} position={[0, 0.01, 0]} material={mat} />
-      {/* Marbling */}
-      {[[-0.03, -0.015, 0.012], [0.01, 0.02, 0.009], [0.035, -0.01, 0.01], [-0.005, -0.005, 0.007], [-0.035, 0.02, 0.008]].map(([x, z, r], i) => <mesh key={i} position={[x, 0.0205, z]} rotation={[-Math.PI / 2, 0, i]} scale={[1.6, 1, 1]} material={fat}><circleGeometry args={[r, 10]} /></mesh>)}
-      <SearMarks w={0.1} d={0.07} y={0.021} sear={sear} />
+    case 'slab': { const c = cut ?? { w: 0.11, d: 0.075, h: 0.02, marble: 0.5 }; return <group>
+      <RoundedBox args={[c.w, c.h, c.d]} radius={Math.min(0.008, c.h * 0.45)} smoothness={3} position={[0, c.h / 2, 0]} material={mat} />
+      {/* Fine marbling: a feathery fat web on the cut faces (alpha-mapped, not blobs) */}
+      {veins && c.marble > 0.05 && [1, -1].map(side => <mesh key={side} material={veins} position={[0, side > 0 ? c.h + 0.0004 : -0.0004, 0]} rotation={[side * -Math.PI / 2, 0, 0]}><planeGeometry args={[c.w * 0.92, c.d * 0.9]} /></mesh>)}
+      {/* A thin fat cap along one edge */}
+      {c.marble > 0.3 && <RoundedBox args={[c.w * 0.96, c.h * 0.9, Math.min(0.01, c.d * 0.12)]} radius={0.003} smoothness={2} position={[0, c.h / 2, c.d / 2 - 0.004]} material={fat} />}
+      <SearMarks w={c.w * 0.9} d={c.d} y={c.h + 0.001} sear={sear} />
+    </group>; }
+    case 'tongue': return <group>
+      <mesh position={[0, 0.006, 0]} material={mat} scale={[1, 1, 0.85]}><cylinderGeometry args={[0.045, 0.045, 0.012, 24]} /></mesh>
+      <mesh position={[0, 0.0122, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1, 0.85, 1]} material={fat}><ringGeometry args={[0.038, 0.045, 24]} /></mesh>
+      <SearMarks w={0.07} d={0.07} y={0.0125} sear={sear} />
+    </group>;
+    case 'cube': return <group>
+      <RoundedBox args={[0.042, 0.04, 0.042]} radius={0.006} smoothness={3} position={[0, 0.02, 0]} material={mat} />
+      {veins && <mesh material={veins} position={[0, 0.0405, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.038, 0.038]} /></mesh>}
+      <SearMarks w={0.04} d={0.04} y={0.041} sear={sear} n={2} />
+    </group>;
+    case 'pumpkin': return <group rotation={[0, 0, 0]}>
+      <mesh material={mat} position={[0, 0.007, 0]}><cylinderGeometry args={[0.045, 0.045, 0.014, 20, 1, false, 0, Math.PI]} /></mesh>
+      <mesh position={[0, 0.007, 0]} rotation={[0, 0, 0]}><cylinderGeometry args={[0.047, 0.047, 0.012, 20, 1, true, 0, Math.PI]} /><meshStandardMaterial color="#2f5a2a" side={THREE.DoubleSide} /></mesh>
+      <SearMarks w={0.06} d={0.04} y={0.0145} sear={sear} n={2} />
+    </group>;
+    case 'eringi': return <group>
+      <mesh material={mat} position={[0, 0.006, 0]} scale={[1, 1, 2.1]}><cylinderGeometry args={[0.022, 0.022, 0.012, 16]} /></mesh>
+      <mesh material={mat} position={[0, 0.006, -0.048]} scale={[1.5, 1, 0.8]}><cylinderGeometry args={[0.022, 0.022, 0.012, 16]} /></mesh>
+      <SearMarks w={0.04} d={0.09} y={0.0125} sear={sear} n={2} />
     </group>;
     case 'shrimp': return <group rotation={[Math.PI / 2, 0, 0]}>
       <mesh material={mat}><torusGeometry args={[0.035, 0.016, 10, 18, Math.PI * 1.3]} /></mesh>
@@ -117,7 +178,10 @@ function Piece({ piece, cooker, pos, surfaceY }: { piece: TablePiece; cooker: Co
   const ing = findIngredient(piece.ing);
   const g = useRef<THREE.Group>(null);
   const spark = useRef<THREE.Mesh>(null);
-  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: ing?.raw ?? '#ffffff', roughness: 0.35 }), [ing]);
+  const isMeat = !!ing?.meat && ['slab', 'belly', 'cube', 'tongue'].includes(ing.shape);
+  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: ing?.raw ?? '#ffffff', roughness: isMeat ? 0.55 : 0.35, map: isMeat ? grainTexture() : null }), [ing, isMeat]);
+  const marble = ing?.cut?.marble ?? (ing?.shape === 'cube' ? 0.5 : 0);
+  const veins = useMemo(() => marble > 0.05 ? new THREE.MeshStandardMaterial({ color: '#fff1ea', roughness: 0.4, alphaMap: marbleTexture(marble), transparent: true, depthWrite: false }) : undefined, [marble]);
   // Fat / pale parts: creamy white raw, golden and slightly glossy when cooked.
   const fat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#fff4ec', roughness: 0.3 }), []);
   const sear = useMemo(() => new THREE.MeshBasicMaterial({ color: '#5a2e18', transparent: true, opacity: 0, depthWrite: false }), []);
@@ -133,8 +197,10 @@ function Piece({ piece, cooker, pos, surfaceY }: { piece: TablePiece; cooker: Co
     // Grill-side: the colour change follows the cooking, and the browned look holds once ready.
     const cooked = Math.min(1, progress);
     fat.color.copy(FAT_RAW).lerp(FAT_DONE, cooked * (cooker === 'hotpot' ? 0.35 : 1));
+    // Marbling melts in as it cooks: it fades and takes on the browned colour.
+    if (veins) { veins.color.copy(fat.color).lerp(mat.color, cooked * 0.55); veins.opacity = 1 - cooked * 0.55; }
     sear.opacity = cooker === 'hotpot' ? 0 : Math.min(0.75, cooked * 0.9);
-    if (state === 'burnt') { mat.color.lerp(BURNT, 0.85); fat.color.lerp(BURNT, 0.7); sear.opacity = 0.9; }
+    if (state === 'burnt') { mat.color.lerp(BURNT, 0.85); fat.color.lerp(BURNT, 0.7); sear.opacity = 0.9; if (veins) veins.color.lerp(BURNT, 0.8); }
     if (state === 'soft') mat.color.lerp(new THREE.Color('#f6efe2'), 0.3);
     // Hop over when flipped; sizzle-jitter when waiting for a flip; bob in the broth.
     const sinceFlip = piece.flippedAt ? (now - piece.flippedAt) / 1000 : 9;
@@ -156,7 +222,7 @@ function Piece({ piece, cooker, pos, surfaceY }: { piece: TablePiece; cooker: Co
   return <group ref={g} rotation={[0, (piece.uid * 1.7) % Math.PI, 0]}
     onPointerDown={e => e.stopPropagation()}
     onPointerUp={e => { e.stopPropagation(); window.dispatchEvent(new CustomEvent('zc-table-piece', { detail: { uid: piece.uid } })); }}>
-    <PieceShape shape={ing.shape} mat={mat} fat={fat} sear={sear} />
+    <PieceShape shape={ing.shape} mat={mat} fat={fat} sear={sear} veins={veins} cut={ing.cut} />
     <mesh ref={spark} visible={false}><octahedronGeometry args={[0.012, 0]} /><meshBasicMaterial color="#fff6b0" /></mesh>
   </group>;
 }
@@ -212,6 +278,53 @@ function BrothTopping({ broth }: { broth: string }) {
   </group>;
 }
 
+/**
+ * Yakiniku charcoal brazier: a round clay pot with a dark metal band and a glowing vent, a bed of
+ * charcoal lumps with flickering orange cracks visible through an open wire grate.
+ * Sits where the stove would; the grate is at local y ≈ 0.03 (piece surface).
+ */
+function CharcoalGrill() {
+  const glow = useMemo(() => new THREE.MeshStandardMaterial({ color: '#ff7a2a', emissive: '#ff5a1a', emissiveIntensity: 1.6, roughness: 0.8 }), []);
+  const ember = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffb04a', transparent: true, opacity: 0.55, depthWrite: false }), []);
+  const lumps = useMemo(() => { const r = rng(5); return Array.from({ length: 26 }, (_, i) => {
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.19;
+    return { x: Math.cos(a) * d, z: Math.sin(a) * d, y: -0.012 + r() * 0.012, s: 0.022 + r() * 0.018, ry: r() * 3, hot: r() < 0.6, k: i };
+  }); }, []);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    glow.emissiveIntensity = 1.3 + Math.sin(t * 3.1) * 0.25 + Math.sin(t * 7.3) * 0.15;
+    ember.opacity = 0.45 + Math.sin(t * 2.3) * 0.12;
+  });
+  return <group>
+    {/* Clay pot body (extends down to the table), metal band and handles */}
+    <mesh position={[0, -0.03, 0]}><cylinderGeometry args={[0.255, 0.23, 0.115, 36, 1, true]} /><meshStandardMaterial color="#e6d4b0" roughness={0.95} side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, -0.087, 0]}><cylinderGeometry args={[0.23, 0.23, 0.005, 36]} /><meshStandardMaterial color="#d9c49a" roughness={1} /></mesh>
+    <mesh position={[0, 0.024, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.252, 0.012, 8, 44]} /><meshStandardMaterial color="#d9c49a" roughness={0.9} /></mesh>
+    <mesh position={[0, -0.01, 0]}><cylinderGeometry args={[0.258, 0.255, 0.03, 36, 1, true]} /><meshStandardMaterial color="#2c2a2a" roughness={0.5} metalness={0.4} side={THREE.DoubleSide} /></mesh>
+    {[-1, 1].map(s => <mesh key={s} position={[s * 0.27, -0.01, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.025, 0.007, 6, 12, Math.PI]} /><meshStandardMaterial color="#2c2a2a" metalness={0.4} /></mesh>)}
+    {/* Air vent with ember glow (faces the far side of the table) */}
+    <mesh position={[0, -0.05, 0.252]}><boxGeometry args={[0.09, 0.04, 0.01]} /><meshStandardMaterial color="#2c2a2a" metalness={0.4} /></mesh>
+    <mesh position={[0, -0.05, 0.258]}><planeGeometry args={[0.07, 0.026]} /><primitive object={glow} attach="material" /></mesh>
+    {/* Inner dark wall and ash bed */}
+    <mesh position={[0, -0.02, 0]}><cylinderGeometry args={[0.235, 0.215, 0.08, 32, 1, true]} /><meshStandardMaterial color="#3a302a" roughness={1} side={THREE.BackSide} /></mesh>
+    <mesh position={[0, -0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.225, 32]} /><meshStandardMaterial color="#6b625b" roughness={1} /></mesh>
+    {/* Charcoal lumps: dark angular chunks, many with glowing cracks */}
+    {lumps.map(l => <group key={l.k} position={[l.x, l.y, l.z]} rotation={[0.3, l.ry, 0.2]}>
+      <mesh scale={[1.3, 0.8, 1]}><dodecahedronGeometry args={[l.s, 0]} /><meshStandardMaterial color="#1f1d1d" roughness={0.9} flatShading /></mesh>
+      {l.hot && <mesh scale={[1.32, 0.5, 1.02]} position={[0, -0.003, 0]} material={glow}><dodecahedronGeometry args={[l.s * 0.96, 0]} /></mesh>}
+    </group>)}
+    {/* Warm glow haze over the coals */}
+    <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} material={ember}><circleGeometry args={[0.21, 28]} /></mesh>
+    {/* Open wire grate: thin crossing wires so the coals show through */}
+    <mesh position={[0, 0.028, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.235, 0.005, 6, 40]} /><meshStandardMaterial color="#8b8f96" metalness={0.7} roughness={0.35} /></mesh>
+    {Array.from({ length: 13 }, (_, i) => { const x = -0.21 + i * 0.035, len = 2 * Math.sqrt(Math.max(0, 0.235 ** 2 - x * x));
+      return <group key={i}>
+        <mesh position={[x, 0.028, 0]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.0022, 0.0022, len, 4]} /><meshStandardMaterial color="#9a9ea5" metalness={0.7} roughness={0.35} /></mesh>
+        <mesh position={[0, 0.026, x]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.0018, 0.0018, len, 4]} /><meshStandardMaterial color="#7d8188" metalness={0.7} roughness={0.4} /></mesh>
+      </group>; })}
+  </group>;
+}
+
 function CookerModel({ cooker, broth }: { cooker: CookerId; broth?: string }) {
   const lidGeo = useMemo(() => new THREE.LatheGeometry([
     new THREE.Vector2(0, 0), new THREE.Vector2(0.12, 0.012), new THREE.Vector2(0.22, 0.04), new THREE.Vector2(0.27, 0.07), new THREE.Vector2(0.285, 0.075),
@@ -223,13 +336,7 @@ function CookerModel({ cooker, broth }: { cooker: CookerId; broth?: string }) {
     {b && <group position={[0, 0.086, 0]}><BrothTopping broth={b.id} /></group>}
     <group position={[0, 0.09, 0]}><Steam /></group>
   </group>;
-  if (cooker === 'grill') return <group>
-    <mesh position={[0, 0.01, 0]}><cylinderGeometry args={[0.25, 0.23, 0.03, 32]} /><meshStandardMaterial color="#ffd84a" roughness={0.4} /></mesh>
-    <mesh position={[0, 0.026, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.25, 0.012, 8, 40]} /><meshStandardMaterial color="#ffffff" /></mesh>
-    <mesh position={[0, 0.027, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.235, 32]} /><meshStandardMaterial color="#34415a" roughness={0.5} /></mesh>
-    {[-0.16, -0.08, 0, 0.08, 0.16].map(x => <mesh key={x} position={[x, 0.031, 0]}><boxGeometry args={[0.012, 0.008, 0.44 - Math.abs(x) * 1.3]} /><meshStandardMaterial color="#4a5a78" /></mesh>)}
-    {[-1, 1].map(s => <mesh key={s} position={[s * 0.27, 0.02, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.03, 0.01, 6, 12, Math.PI]} /><meshStandardMaterial color={NAVY} /></mesh>)}
-  </group>;
+  if (cooker === 'grill') return <CharcoalGrill />;
   // Upturned cauldron lid: wide shallow dark dish with a polished centre and a knob underneath.
   return <group>
     <mesh geometry={lidGeo}><meshStandardMaterial color="#3a3d44" roughness={0.35} metalness={0.4} side={THREE.DoubleSide} /></mesh>
@@ -310,7 +417,7 @@ export function TableCookSet({ session, position, rotationY, topY }: { session: 
   const lidSlotY = (p: [number, number]) => session.cooker === 'lid' ? surfaceY + Math.hypot(p[0], p[1]) * 0.18 : surfaceY;
   return <group position={[position[0], topY, position[2]]} rotation={[0, rotationY, 0]}>
     {session.cooker === 'kimbap' ? <group scale={1.8}><KimbapBoard k={session.kimbap ?? { fillings: [], stage: 'fill', at: 0, slices: 0 }} /></group> : <>
-      <PortableStove />
+      {session.cooker !== 'grill' && <PortableStove />}
       <group position={[0, 0.085, 0]}>
         <CookerModel cooker={session.cooker} broth={session.broth} />
         {session.pieces.map(p => { const pos = slots[p.slot % slots.length]; return <Piece key={p.uid} piece={p} cooker={session.cooker} pos={pos} surfaceY={lidSlotY(pos)} />; })}

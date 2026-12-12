@@ -3874,11 +3874,13 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
     canvas.height = size;
     const ctx = canvas.getContext('2d')!;
     const grad = ctx.createLinearGradient(0, 0, 0, size);
-    grad.addColorStop(0, '#5b2bd9');
-    grad.addColorStop(1, '#7ecbff');
+    grad.addColorStop(0, '#9d84f2');
+    grad.addColorStop(0.55, '#a9b8fb');
+    grad.addColorStop(1, '#b9e6ff');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
     const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
     tex.needsUpdate = true;
     return tex;
   }, []);
@@ -3894,6 +3896,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 8, 64);
     const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
     tex.needsUpdate = true;
     return tex;
   }, []);
@@ -4009,12 +4012,12 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     {/* Bikini Top */}
                     <mesh position={[0, 0.1, 0]}>
                         <SoftBoxGeometry args={[shoulderWidth + 0.02, 0.15, torsoDepth + 0.04]} />
-                        <meshToonMaterial color="#5b2bd9" />
+                        <meshToonMaterial color="#9077ee" />
                     </mesh>
                     {/* Bikini Bottom */}
                     <mesh position={[0, -0.25, 0]}>
                         <SoftBoxGeometry args={[shoulderWidth + 0.01, 0.1, torsoDepth + 0.01]} />
-                        <meshToonMaterial color="#5b2bd9" />
+                        <meshToonMaterial color="#9077ee" />
                     </mesh>
                     {/* Gradient Skirt (fitted) */}
                     <Hem color="white" map={purpleGradientSkirtTexture} width={shoulderWidth + 0.03} depth={torsoDepth + 0.05} topY={-0.02} hipY={torsoHipY} below={0.06} legLength={legH} mode={legMode} />
@@ -4374,6 +4377,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   const sandalY = -legH + footH / 4;
   const shoeCoverH = avatar.shoes === 'COGNAC_KNEE_BOOTS' ? 0.28 : avatar.shoes === 'CREAM_FLUFFY_BOOTS' ? 0.16 : avatar.shoes === 'BLACK_BOOTS' ? bootH
       : avatar.shoes === 'BAREFOOT' ? bareFootH
+      : avatar.shoes === 'GREY_FLIPFLOPS' || avatar.shoes === 'PURPLE_FLIPFLOPS' ? bareFootH + 0.02
+      : avatar.shoes === 'BLUE_SNEAKERS_SOCKS' ? footH + 0.07
       : avatar.shoes === 'BLACK_SANDALS' ? footH / 2 : footH;
   // End the leg inside the shoe collar; shared sole faces flicker when seated.
   const visibleLegH = legH - shoeCoverH + 0.012;
@@ -4431,6 +4436,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
               {(avatar.shoes === 'COGNAC_KNEE_BOOTS' || avatar.shoes === 'CREAM_FLUFFY_BOOTS') && <FancyBoot kind={avatar.shoes} legLength={legH} legW={legW} legD={legD} footW={footW} footD={footD} />}
               {avatar.shoes === 'GREY_SNEAKERS' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#95a5a6" /></mesh>}
               {avatar.shoes === 'BLACK_SNEAKERS_M' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#2d3436" /></mesh>}
+              <ExtraShoe kind={avatar.shoes} legH={legH} legW={legW} legD={legD} footW={footW} footH={footH} footD={footD} bareFootH={bareFootH} skin={skinColor} />
               {avatar.shoes === 'BAREFOOT' && (
                   <mesh position={[0, bareFootY, 0.02]}>
                       <SoftBoxGeometry args={[footW * 0.9, bareFootH, footD * 0.9]} />
@@ -4450,6 +4456,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
               {(avatar.shoes === 'COGNAC_KNEE_BOOTS' || avatar.shoes === 'CREAM_FLUFFY_BOOTS') && <FancyBoot kind={avatar.shoes} legLength={legH} legW={legW} legD={legD} footW={footW} footD={footD} />}
               {avatar.shoes === 'GREY_SNEAKERS' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#95a5a6" /></mesh>}
               {avatar.shoes === 'BLACK_SNEAKERS_M' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#2d3436" /></mesh>}
+              <ExtraShoe kind={avatar.shoes} legH={legH} legW={legW} legD={legD} footW={footW} footH={footH} footD={footD} bareFootH={bareFootH} skin={skinColor} />
               {avatar.shoes === 'BAREFOOT' && (
                   <mesh position={[0, bareFootY, 0.02]}>
                       <SoftBoxGeometry args={[footW * 0.9, bareFootH, footD * 0.9]} />
@@ -4465,12 +4472,13 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
            <meshToonMaterial color={skinColor} />
         </mesh>
         
-        {avatar.accessories.includes('HEADPHONES_NECK') && <group position={[0, shoulderY + 0.03, 0.01]}>
-            {/* Band resting on the collarbones, cups facing forward on either side of the neck */}
-            <mesh rotation={[Math.PI / 2 - 0.25, 0, 0]} scale={[1, 0.85, 1]}><torusGeometry args={[0.15, 0.02, 8, 28, Math.PI]} /><meshToonMaterial color="#f7f3ee" /></mesh>
-            {[-1, 1].map(side => <group key={side} position={[side * 0.15, 0, 0.04]} rotation={[0, side * 0.35, 0]}>
-                <mesh rotation={[0, Math.PI / 2, 0]} scale={[1, 1, 0.6]}><cylinderGeometry args={[0.065, 0.065, 0.06, 18]} /><meshToonMaterial color="#f7f3ee" /></mesh>
-                <mesh position={[side * -0.032, 0, 0]} rotation={[0, Math.PI / 2, 0]}><cylinderGeometry args={[0.05, 0.05, 0.012, 18]} /><meshToonMaterial color="#c9b3ef" /></mesh>
+        {avatar.accessories.includes('HEADPHONES_NECK') && <group position={[0, shoulderY - 0.015, 0.01]}>
+            {/* Headband wraps round the back of the neck; the cups rest on the collarbones facing outward */}
+            <mesh rotation={[-Math.PI / 2 + 0.25, 0, 0]} scale={[1, 0.9, 1]}><torusGeometry args={[0.175, 0.02, 8, 28, Math.PI]} /><meshToonMaterial color="#f7f3ee" /></mesh>
+            {[-1, 1].map(side => <group key={side} position={[side * 0.17, -0.005, 0.07]} rotation={[0, side * 0.5, 0]}>
+                <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.072, 0.072, 0.05, 20]} /><meshToonMaterial color="#f7f3ee" /></mesh>
+                <mesh position={[side * 0.024, 0, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.045, 0.045, 0.01, 20]} /><meshToonMaterial color="#c9b3ef" /></mesh>
+                <mesh position={[-side * 0.026, 0, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.052, 0.052, 0.012, 20]} /><meshToonMaterial color="#e6dcf6" /></mesh>
             </group>)}
         </group>}
         {avatar.accessories.includes('FLOWER_LEI') && <group position={[0, shoulderY - 0.02, 0]}><FlowerLei halfWidth={Math.max(necklaceHalfWidth + 0.02, 0.215)} halfDepth={Math.max(necklaceHalfDepth + 0.035, 0.17)} drop={0.2} /></group>}
@@ -4868,9 +4876,19 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                  </group>
               )}
               {!showRainHood && avatar.accessories.includes('HAT') && (
-                 <group position={[0, 0.005, -0.025]}>
-                   <mesh><sphereGeometry args={[0.235, 32, 32, 0, Math.PI*2, 0, 1.5]} /><meshToonMaterial color="#74b9ff" /></mesh>
-                   <mesh position={[0, -0.02, 0.18]} rotation={[0.2, 0, 0]}><SoftBoxGeometry args={[0.28, 0.02, 0.18]} /><meshToonMaterial color="#74b9ff" /></mesh>
+                 <group position={[0, 0.11, -0.02]}>
+                   {/* Soft six-panel baseball cap: rounded crown that sits over the hair, seams, top button and a curved brim */}
+                   <mesh scale={[1.06, 0.78, 1.08]}><sphereGeometry args={[0.262, 32, 20, 0, Math.PI * 2, 0, 1.62]} /><meshToonMaterial color="#6fa8e8" side={THREE.DoubleSide} /></mesh>
+                   {[0, 1, 2].map(k => <mesh key={k} rotation={[0, k * Math.PI / 3, 0]} scale={[1.065, 0.785, 1.085]}><torusGeometry args={[0.262, 0.0035, 4, 32, Math.PI]} /><meshToonMaterial color="#4f86c6" /></mesh>)}
+                   <mesh position={[0, 0.205, 0]}><sphereGeometry args={[0.022, 10, 8]} /><meshToonMaterial color="#4f86c6" /></mesh>
+                   <mesh position={[0, -0.012, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.06, 1.08, 1]}><torusGeometry args={[0.258, 0.014, 6, 36]} /><meshToonMaterial color="#5b93d6" /></mesh>
+                   {/* Little white front patch */}
+                   <mesh position={[0, 0.1, 0.245]} rotation={[-0.45, 0, 0]}><circleGeometry args={[0.045, 18]} /><meshToonMaterial color="#ffffff" /></mesh>
+                   {/* Brim: a gently curved half-disc reaching out over the forehead */}
+                   <group position={[0, -0.01, 0.2]} rotation={[0.12, 0, 0]}>
+                     <mesh scale={[1, 1, 0.72]}><cylinderGeometry args={[0.21, 0.21, 0.018, 28, 1, false, -Math.PI / 2, Math.PI]} /><meshToonMaterial color="#6fa8e8" /></mesh>
+                     <mesh position={[0, -0.0095, 0]} scale={[0.98, 1, 0.7]} rotation={[Math.PI, 0, 0]}><circleGeometry args={[0.205, 28, Math.PI / 2, Math.PI]} /><meshToonMaterial color="#4f86c6" side={THREE.DoubleSide} /></mesh>
+                   </group>
                  </group>
               )}
               {(avatar.accessories.includes('HEADSET') || avatar.accessories.includes('HEADSET_WHITE')) && (
@@ -4942,6 +4960,30 @@ const TentMesh = ({ tent, watching = false }: { tent: TentState; watching?: bool
     const texture = useMemo(() => createPatternTexture(tent.pattern), [tent.pattern]);
     return <LivingTent tent={tent} texture={texture} color={getPatternBaseColor(tent.pattern)} watching={watching} />;
 };
+
+/** Newer footwear: flip-flops (bare foot on a thin sole with a Y strap) and blue sneakers with white crew socks. */
+function ExtraShoe({ kind, legH, legW, legD, footW, footH, footD, bareFootH, skin }: { kind: string; legH: number; legW: number; legD: number; footW: number; footH: number; footD: number; bareFootH: number; skin: string }) {
+  if (kind === 'GREY_FLIPFLOPS' || kind === 'PURPLE_FLIPFLOPS') {
+    const sole = kind === 'GREY_FLIPFLOPS' ? '#a7adb3' : '#b28ce8', strap = kind === 'GREY_FLIPFLOPS' ? '#e9ecef' : '#f3e9ff';
+    return <group>
+      <mesh position={[0, -legH + 0.01, 0.03]}><SoftBoxGeometry args={[footW * 1.08, 0.02, footD * 1.12]} /><meshToonMaterial color={sole} /></mesh>
+      <mesh position={[0, -legH + 0.02 + bareFootH / 2, 0.02]}><SoftBoxGeometry args={[footW * 0.9, bareFootH, footD * 0.9]} /><meshToonMaterial color={skin} /></mesh>
+      {[-1, 1].map(s => <mesh key={s} position={[s * footW * 0.22, -legH + 0.02 + bareFootH + 0.004, 0.03]} rotation={[0, s * 0.7, 0]}><boxGeometry args={[0.018, 0.014, footD * 0.42]} /><meshToonMaterial color={strap} /></mesh>)}
+      <mesh position={[0, -legH + 0.02 + bareFootH + 0.006, 0.03 + footD * 0.2]}><sphereGeometry args={[0.014, 8, 6]} /><meshToonMaterial color={strap} /></mesh>
+    </group>;
+  }
+  if (kind === 'BLUE_SNEAKERS_SOCKS') return <group>
+    {/* White crew sock showing above the shoe */}
+    <mesh position={[0, -legH + footH + 0.035, 0]}><SoftBoxGeometry args={[legW + 0.012, 0.075, legD + 0.012]} /><meshToonMaterial color="#fbfbf8" /></mesh>
+    <mesh position={[0, -legH + footH + 0.068, 0]}><SoftBoxGeometry args={[legW + 0.016, 0.012, legD + 0.016]} /><meshToonMaterial color="#e8eef6" /></mesh>
+    {/* Sneaker: blue upper, chunky white sole and toe cap, white laces */}
+    <mesh position={[0, -legH + footH / 2 + 0.012, 0.025]}><SoftBoxGeometry args={[footW, footH - 0.012, footD]} /><meshToonMaterial color="#4a8fe0" /></mesh>
+    <mesh position={[0, -legH + 0.012, 0.028]}><SoftBoxGeometry args={[footW * 1.04, 0.024, footD * 1.05]} /><meshToonMaterial color="#ffffff" /></mesh>
+    <mesh position={[0, -legH + 0.03, 0.025 + footD / 2 - 0.012]}><SoftBoxGeometry args={[footW * 0.94, 0.03, 0.03]} /><meshToonMaterial color="#ffffff" /></mesh>
+    {[0, 1, 2].map(i => <mesh key={i} position={[0, -legH + footH + 0.001, 0.035 + i * 0.022 - 0.01]}><boxGeometry args={[footW * 0.45, 0.006, 0.008]} /><meshToonMaterial color="#ffffff" /></mesh>)}
+  </group>;
+  return null;
+}
 
 const DraggableObject = ({ id, position, rotation, isSelected, onSelect, onMove, onInteract, isEditMode, greetingText, onCloseGreeting, children }: any) => {
     const [hovered, setHover] = useState(false);
