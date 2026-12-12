@@ -98,3 +98,84 @@ export function Hem({ color, map, width, depth, topY, hipY, below, legLength, mo
     <mesh position={[0, hipY, forward - lapDepth / 2]}><SoftBoxGeometry args={[width, 0.16, lapDepth]} />{material}</mesh>
   </group>;
 }
+
+// ------------------------------------------------------------------ round body shapes
+export interface RoundOpts {
+  /** Fraction of the height used to round the top into the shoulders/neck, and how far it narrows there. */
+  topRound: number; topShrink: number;
+  /** Same for the bottom edge. */
+  botRound: number; botShrink: number;
+  /** Pear shape: the waist/belly is a little fuller than the chest. */
+  pear: number;
+  /** Superellipse exponent of the cross-section (2 = ellipse, higher = squarer). */
+  n: number;
+  /** Extra roundness pushed out at the front of the tummy only (back stays flat for bags). */
+  belly?: number;
+}
+export const TORSO_ROUND: RoundOpts = { topRound: 0.17, topShrink: 0.5, botRound: 0.08, botShrink: 0.82, pear: 0.06, n: 2.6, belly: 0.03 };
+const bellyAt = (t: number, o: RoundOpts) => (o.belly ?? 0) * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.05) / 0.8))), 1.3);
+export const BAND_ROUND: RoundOpts = { topRound: 0.2, topShrink: 0.94, botRound: 0.2, botShrink: 0.94, pear: 0, n: 2.6 };
+
+/** Half-width / half-depth scale at height fraction t (0 = bottom, 1 = top). */
+function roundScale(t: number, o: RoundOpts) {
+  let k = 1 + o.pear * Math.sin(Math.PI * Math.min(1, t / 0.7)) - o.pear * 0.6 * Math.max(0, (t - 0.5) / 0.5);
+  if (t > 1 - o.topRound) { const s = (t - (1 - o.topRound)) / o.topRound; k *= o.topShrink + (1 - o.topShrink) * Math.sqrt(Math.max(0, 1 - s * s)); }
+  if (t < o.botRound) { const s = (o.botRound - t) / o.botRound; k *= o.botShrink + (1 - o.botShrink) * Math.sqrt(Math.max(0, 1 - s * s)); }
+  return k;
+}
+const se = (c: number, n: number) => Math.sign(c) * Math.pow(Math.abs(c), 2 / n);
+
+/** Distance of the front surface (z) at (x, y) of a round torso of size w×h×d centred on the origin. */
+export function roundFrontZ(w: number, h: number, d: number, x: number, y: number, o: RoundOpts = TORSO_ROUND) {
+  const k = roundScale(Math.min(1, Math.max(0, (y + h / 2) / h)), o);
+  const a = (w / 2) * k, b = (d / 2) * k;
+  const u = Math.min(0.999, Math.abs(x) / a);
+  const t = Math.min(1, Math.max(0, (y + h / 2) / h));
+  return b * Math.pow(1 - Math.pow(u, o.n), 1 / o.n) + bellyAt(t, o) * Math.pow(Math.max(0, 1 - u * u), 1.5);
+}
+
+/** A soft, seamless body shape (closed top and bottom) that fits the same w×h×d box as SoftBoxGeometry. */
+export function RoundTorsoGeometry({ args, opts = TORSO_ROUND }: { args: [number, number, number]; opts?: RoundOpts }) {
+  const [w, h, d] = args;
+  const geometry = useMemo(() => {
+    const NA = 48, NV = 28;
+    const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    for (let i = 0; i <= NV; i++) {
+      const t = i / NV, y = -h / 2 + t * h, k = roundScale(t, opts);
+      for (let j = 0; j <= NA; j++) {
+        const th = Math.PI + (j / NA) * Math.PI * 2; // seam at the back, front at u = 0.5
+        const c = Math.cos(th);
+        pos.push(se(Math.sin(th), opts.n) * (w / 2) * k, y, se(c, opts.n) * (d / 2) * k + bellyAt(t, opts) * Math.pow(Math.max(0, c), 1.5));
+        uv.push(j / NA, t);
+      }
+    }
+    for (let i = 0; i < NV; i++) for (let j = 0; j < NA; j++) {
+      const a = i * (NA + 1) + j, b = a + NA + 1;
+      idx.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+    // Caps
+    const bot = pos.length / 3; pos.push(0, -h / 2, 0); uv.push(0.5, 0);
+    const top = pos.length / 3; pos.push(0, h / 2, 0); uv.push(0.5, 1);
+    for (let j = 0; j < NA; j++) { idx.push(bot, j + 1, j); const r = NV * (NA + 1); idx.push(top, r + j, r + j + 1); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  }, [w, h, d, opts]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <primitive object={geometry} attach="geometry" />;
+}
+
+/** A flat print bent onto the curved front of a round torso. */
+export function CurvedPrintGeometry({ w, h, d, size, cy, lift = 0.004 }: { w: number; h: number; d: number; size: number; cy: number; lift?: number }) {
+  const geometry = useMemo(() => {
+    const g = new THREE.PlaneGeometry(size, size, 16, 16);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) + cy; p.setXYZ(i, x, y, roundFrontZ(w, h, d, x, y) + lift); }
+    g.computeVertexNormals();
+    return g;
+  }, [w, h, d, size, cy, lift]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <primitive object={geometry} attach="geometry" />;
+}

@@ -33,7 +33,7 @@ export const BOB_SHELL: ShellOpts = { L: 0.27, fringe: 0.38, skew: 0, curl: 0.04
 /** Boys' short cut: tidy back and sides ending around the ears. */
 export const SHORT_SHELL: ShellOpts = { L: 0.07, fringe: 0.38, skew: 0, curl: 0.01, rim: 0.014, full: 1.3 };
 /** Sleek pixie: close at the nape, no fringe. */
-export const PIXIE_SHELL: ShellOpts = { L: 0.1, fringe: 0.45, skew: 0, curl: 0.015, rim: 0.014, full: 1.3 };
+export const PIXIE_SHELL: ShellOpts = { L: 0.17, fringe: 0.45, skew: 0, curl: 0.006, rim: 0.012, full: 1.72 };
 export const LONG_SHELL: ShellOpts = { L: 0.58, fringe: 0.38, skew: 0, curl: 0.018, rim: 0.016, full: 1.45 };
 
 function useHairShell(o: ShellOpts) {

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
-import { Hem, LegMode, SoftBoxGeometry } from './CharacterFit';
+import { Hem, LegMode, SoftBoxGeometry, RoundTorsoGeometry, CurvedPrintGeometry, BAND_ROUND } from './CharacterFit';
 import { findBottom, findTop } from '../../services/wardrobe';
 
 const tex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat?: [number, number]) => {
@@ -64,12 +64,10 @@ export const mixArmColor = (topId: string | undefined, skin: string) => { const 
  * Crew neckline: a sloped shoulder surface (lathe) from the neck out over the collarbones with a ribbed rim.
  * It sits just above the skin at the neck base and the shirt's shoulder yoke, so those never flicker through.
  */
-const COLLAR_PROFILE = [[0.085, 0.022], [0.11, 0.018], [0.14, 0.01], [0.17, 0.0], [0.2, -0.014]].map(([r, y]) => new THREE.Vector2(r, y));
-function TeeCollar({ h, color, rim }: { h: number; color: string; rim: string }) {
-  const geo = useMemo(() => new THREE.LatheGeometry(COLLAR_PROFILE, 40), []);
-  return <group position={[0, h / 2, 0]} scale={[1, 1, 0.8]}>
-    <mesh geometry={geo}><meshToonMaterial color={color} side={THREE.DoubleSide} /></mesh>
-    <mesh position={[0, 0.022, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.086, 0.008, 8, 40]} /><meshToonMaterial color={rim} /></mesh>
+function TeeCollar({ h, rim }: { h: number; rim: string }) {
+  // A soft ribbed crew neck that hugs the base of the neck, resting on the rounded shoulders.
+  return <group position={[0, h / 2 - 0.004, 0]} scale={[1, 1, 0.86]}>
+    <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.077, 0.012, 10, 40]} /><meshToonMaterial color={rim} /></mesh>
   </group>;
 }
 
@@ -86,36 +84,38 @@ export function MixOutfit({ top, bottom, skin, legMode, w, h, d, legH, layer = f
   const topH = crop ? h * 0.56 : h - 0.06;
   const topY = crop ? h / 2 - topH / 2 : -0.02;
   return <group>
-    {!layer && <mesh><SoftBoxGeometry args={[w, h, d]} /><meshToonMaterial color={skin} /></mesh>}
+    {!layer && <mesh><RoundTorsoGeometry args={[w, h, d]} /><meshToonMaterial color={skin} /></mesh>}
     {showTop && <>
     {/* ---- top ---- */}
     {T.style === 'cardigan' ? <>
       <mesh position={[0, topY, -0.02]}><SoftBoxGeometry args={[w + 0.035, topH, d + 0.01]} /><meshToonMaterial color={T.color} /></mesh>
       {[-1, 1].map(s => <mesh key={s} position={[s * (w / 4 + 0.01), topY, d / 2 + 0.005]}><SoftBoxGeometry args={[w / 2 - 0.03, topH, 0.03]} /><meshToonMaterial color={T.color} /></mesh>)}
       {[0.06, 0, -0.06].map(y => <mesh key={y} position={[0.025, topY + y, d / 2 + 0.024]}><sphereGeometry args={[0.009, 8, 6]} /><meshToonMaterial color={T.trim ?? '#ffffff'} /></mesh>)}
-    </> : <mesh position={[0, topY, 0]}><SoftBoxGeometry args={[w + 0.03, topH, d + 0.04]} /><meshToonMaterial color={topMap ? '#ffffff' : T.color} map={topMap} /></mesh>}
+    </> : crop
+      ? <mesh position={[0, topY, 0]}><RoundTorsoGeometry args={[w + 0.03, topH, d + 0.04]} opts={{ ...BAND_ROUND, topRound: 0.3, topShrink: 0.5, pear: 0 }} /><meshToonMaterial color={topMap ? '#ffffff' : T.color} map={topMap} /></mesh>
+      : <mesh position={[0, topY + 0.03, 0]}><RoundTorsoGeometry args={[w + 0.03, h, d + 0.04]} /><meshToonMaterial color={topMap ? '#ffffff' : T.color} map={topMap} /></mesh>}
     {/* Rounded shoulder line: a soft yoke across the top so the torso flows into the sleeves instead of a boxy corner */}
-    {T.style !== 'blouse' && <mesh position={[0, h / 2 - 0.05, T.style === 'cardigan' ? -0.02 : 0]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, (d + 0.04) / 0.11]}><capsuleGeometry args={[0.055, w - 0.07, 6, 16]} /><meshToonMaterial color={topMap ? (T.print === 'stripe' ? '#ffffff' : T.color) : T.color} /></mesh>}
+    {T.style === 'cardigan' && <mesh position={[0, h / 2 - 0.05, T.style === 'cardigan' ? -0.02 : 0]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, (d + 0.04) / 0.11]}><capsuleGeometry args={[0.055, w - 0.07, 6, 16]} /><meshToonMaterial color={topMap ? (T.print === 'stripe' ? '#ffffff' : T.color) : T.color} /></mesh>}
     {T.style === 'tank' && [-1, 1].map(s => <mesh key={s} position={[s * (w / 2 - 0.07), h / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.05, 0.07, d + 0.05]} /><meshToonMaterial color={T.color} /></mesh>)}
     {T.style === 'tank' && [-0.08, -0.04, 0, 0.04, 0.08].map(x => <mesh key={x} position={[x, 0.02, d / 2 + 0.021]}><boxGeometry args={[0.004, h - 0.14, 0.003]} /><meshToonMaterial color={new THREE.Color(T.color).multiplyScalar(0.88).getStyle()} /></mesh>)}
-    {(T.style === 'tee' || T.style === 'crop') && <TeeCollar h={h} color={topMap ? (T.print === 'stripe' ? '#ffffff' : T.color) : T.color} rim={T.print === 'stripe' ? '#2b4a8a' : new THREE.Color(T.color).multiplyScalar(0.92).getStyle()} />}
+    {(T.style === 'tee' || T.style === 'crop') && <TeeCollar h={h} rim={T.print === 'stripe' ? '#2b4a8a' : new THREE.Color(T.color).multiplyScalar(0.92).getStyle()} />}
     {T.style === 'blouse' && <>
       <mesh position={[0, h / 2 - 0.09, 0]}><SoftBoxGeometry args={[w + 0.09, 0.08, d + 0.09]} /><meshToonMaterial color={T.color} /></mesh>
       {Array.from({ length: 7 }, (_, i) => <mesh key={i} position={[-w / 2 + 0.02 + i * (w - 0.04) / 6, h / 2 - 0.135, d / 2 + 0.047]}><sphereGeometry args={[0.018, 8, 6]} /><meshToonMaterial color={T.color} /></mesh>)}
     </>}
     {crop && T.trim && T.style === 'crop' && <mesh position={[0, h / 2 - topH, 0]}><SoftBoxGeometry args={[w + 0.045, 0.025, d + 0.06]} /><meshToonMaterial color={T.trim} /></mesh>}
-    {T.print === 'hafa' && <mesh position={[0, 0.03, d / 2 + 0.023]}><planeGeometry args={[w * 0.82, w * 0.82]} /><meshBasicMaterial map={maps.hafa} transparent toneMapped={false} /></mesh>}
+    {T.print === 'hafa' && <mesh position={[0, topY + 0.03, 0]}><CurvedPrintGeometry w={w + 0.03} h={h} d={d + 0.04} size={w * 0.74} cy={0.0} /><meshBasicMaterial map={maps.hafa} transparent toneMapped={false} /></mesh>}
     </>}
     {showBottom && <>
     {/* ---- bottom ---- */}
     {B.style === 'shorts' && <>
-      <mesh position={[0, hipY + 0.06, 0]}><SoftBoxGeometry args={[w + 0.04, 0.12, d + 0.05]} /><meshToonMaterial color={B.color} /></mesh>
+      <mesh position={[0, hipY + 0.06, 0]}><RoundTorsoGeometry args={[w + 0.04, 0.12, d + 0.05]} opts={BAND_ROUND} /><meshToonMaterial color={B.color} /></mesh>
       {legMode !== 'seated' && legMode !== 'cross' && [-1, 1].map(s => <group key={s}>
         <mesh position={[s * 0.085, hipY - 0.04, 0]}><SoftBoxGeometry args={[0.15, 0.12, d + 0.04]} /><meshToonMaterial color={B.color} /></mesh>
         <mesh position={[s * 0.085, hipY - 0.1, 0]}><SoftBoxGeometry args={[0.16, 0.03, d + 0.05]} /><meshToonMaterial color={B.trim ?? B.color} /></mesh>
       </group>)}
     </>}
-    {B.style === 'pants' && <mesh position={[0, hipY + 0.06, 0]}><SoftBoxGeometry args={[w + 0.035, 0.12, d + 0.045]} /><meshToonMaterial color={B.color} /></mesh>}
+    {B.style === 'pants' && <mesh position={[0, hipY + 0.06, 0]}><RoundTorsoGeometry args={[w + 0.035, 0.12, d + 0.045]} opts={BAND_ROUND} /><meshToonMaterial color={B.color} /></mesh>}
     {(B.style === 'mini' || B.style === 'midi' || B.style === 'long') && <Hem color={bottomMap ? '#ffffff' : B.color} map={bottomMap} width={w + (B.style === 'long' ? 0.1 : 0.08)} depth={d + (B.style === 'long' ? 0.12 : 0.1)} topY={-0.1} hipY={hipY} below={B.style === 'mini' ? 0.09 : B.style === 'midi' ? 0.2 : 0.34} legLength={legH} mode={legMode} />}
     {B.style === 'mini' && legMode === 'standing' && Array.from({ length: 9 }, (_, i) => <mesh key={i} position={[-w / 2 + i * w / 8, hipY - 0.03, d / 2 + 0.055]}><boxGeometry args={[0.004, 0.17, 0.004]} /><meshToonMaterial color="#e6e2d8" /></mesh>)}
     </>}
