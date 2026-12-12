@@ -5,6 +5,7 @@ import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import SeaSlide from './SeaSlide';
 import CraftTable from './CraftTable';
+import { FoodDish, FOOD_DISH_IDS } from './FoodProps';
 import OutdoorCinema from './OutdoorCinema';
 import SelfCareBath from './SelfCareBath';
 import { BoatPier, KayakStand, KiteStand, PlanktonCove, SeaEasel, SwimBuoys, TidePool, TreasureSign, VolleyballCourt } from './OceanPlay';
@@ -87,6 +88,7 @@ const COOKWARE: Record<string, string> = {
   pasta: 'wok', omelet: 'tamago', grilled_fish: 'grill', tteokbokki: 'shallow', shabu: 'jeongol', ramen: 'ramenpot',
   tomato_soup: 'stockpot', takoyaki: 'takoyaki', drip: 'kettle', tea_green: 'kettle', tea_chamomile: 'kettle', tea_earl: 'kettle',
   riceball: 'board', med_salad: 'board',
+  pancake: 'shallow', kimbap: 'board', bento: 'board', cookies: 'shallow', pizza: 'grill', stew: 'stockpot', kids_meal: 'wok', cake: 'shallow', jam_toast: 'grill',
 };
 
 /** Ring of gas flame under a pan. */
@@ -278,6 +280,8 @@ export function FoodModel({ meal }: { meal: string }) {
     <mesh position={[0.058, 0.055, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.022, 0.007, 8, 14, Math.PI]} /><meshStandardMaterial color="#fffdf7" /></mesh>
     <mesh position={[0, 0.002, 0]}><cylinderGeometry args={[0.075, 0.07, 0.008, 20]} /><meshStandardMaterial color="#e9e2d6" /></mesh>
   </group>;
+  // Cafe & picnic dishes: drawn in the chunky toy style, scaled down to table size.
+  if (FOOD_DISH_IDS.includes(meal)) return <group scale={0.45}><FoodDish meal={meal} /></group>;
   if (BOWL_MEALS.includes(meal)) return <BowlDish meal={meal} />;
   return <group>
     <Plate meal={meal} />
@@ -725,9 +729,13 @@ function FruitTree({ crop, plantedAt }: { crop: string | null; plantedAt?: numbe
       <mesh position={[0.02, 0.45, 0]} rotation={[0, 0, -0.06]} castShadow><cylinderGeometry args={[0.08, 0.12, 0.8, 8]} /><meshStandardMaterial color="#7a5636" /></mesh>
       <mesh position={[-0.02, 1.05, 0]} rotation={[0, 0, 0.1]} castShadow><cylinderGeometry args={[0.06, 0.08, 0.6, 8]} /><meshStandardMaterial color="#7a5636" /></mesh>
       <mesh position={[0.16, 1.05, 0.05]} rotation={[0.2, 0, -0.8]}><cylinderGeometry args={[0.03, 0.045, 0.4, 6]} /><meshStandardMaterial color="#7a5636" /></mesh>
-      {/* Rounded crown: one main ellipsoid plus soft lobes */}
-      <mesh position={[0, cy, 0]} scale={[rx, ry, rx]} castShadow><sphereGeometry args={[1, 20, 14]} /><meshStandardMaterial color={leaf} roughness={0.85} /></mesh>
-      {[[0.45, cy + 0.18, 0.2, 0.42], [-0.42, cy + 0.12, -0.18, 0.44], [0.05, cy + 0.42, -0.1, 0.4], [-0.12, cy - 0.05, 0.45, 0.36]].map(([x, y, z, r], i) => <mesh key={i} position={[x, y, z]} castShadow><sphereGeometry args={[r, 14, 10]} /><meshStandardMaterial color={i % 2 ? leafLight : leaf} roughness={0.85} /></mesh>)}
+      {/* Rounded crown: a darker core covered in many small leaf puffs (lighter toward the top) */}
+      <mesh position={[0, cy, 0]} scale={[rx * 0.92, ry * 0.92, rx * 0.92]} castShadow><sphereGeometry args={[1, 20, 14]} /><meshStandardMaterial color={leaf} roughness={0.85} /></mesh>
+      {Array.from({ length: 28 }, (_, i) => {
+        const y = 1 - (i / 27) * 1.75, rad = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996;
+        const j = 0.95 + ((i * 37) % 9) / 80;
+        return <mesh key={i} position={[Math.cos(a) * rad * rx * j, cy + y * ry * j, Math.sin(a) * rad * rx * j]}><sphereGeometry args={[0.2 + ((i * 13) % 7) / 70, 12, 10]} /><meshStandardMaterial color={y > 0.3 ? '#9ade88' : y > -0.3 ? leafLight : leaf} roughness={0.8} /></mesh>;
+      })}
       {crop && growth >= 1 && spots.map((p, i) => crop === 'cherry'
         ? <group key={i} position={p}>
             <mesh position={[0, 0.06, 0]} rotation={[0, 0, 0.3]}><cylinderGeometry args={[0.006, 0.006, 0.12, 4]} /><meshStandardMaterial color="#4f7a32" /></mesh>

@@ -254,7 +254,7 @@ function PhotoZone({ theme = 'xmas' }: { theme?: 'xmas' | 'flower' }) {
     <group position={[0, 2.25, 0.05]}>
       <mesh><boxGeometry args={[1.3, 0.32, 0.05]} /><meshStandardMaterial color={flower ? '#c99a64' : RED} /></mesh>
       <mesh position={[0, 0, 0.03]}><boxGeometry args={[1.2, 0.24, 0.01]} /><meshStandardMaterial color={WHITE} /></mesh>
-      <Text position={[0, 0, 0.04]} fontSize={0.13} color={flower ? '#2f7d4c' : RED} anchorX="center" anchorY="middle" fontWeight={800}>{flower ? '워커홀릭의 휴가' : 'Merry Christmas'}</Text>
+      <Text position={[0, 0, 0.04]} fontSize={0.13} color={flower ? '#2f7d4c' : RED} anchorX="center" anchorY="middle" fontWeight={800}>{flower ? '해피 아일랜드' : 'Merry Christmas'}</Text>
     </group>
     {flower
       ? <>

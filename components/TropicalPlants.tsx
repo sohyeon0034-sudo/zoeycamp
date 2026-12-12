@@ -108,11 +108,16 @@ function Traveler() {
 function Hibiscus() {
   const blooms = useMemo(() => Array.from({ length: 9 }, (_, i) => {
     const a = i * 2.4, e = (i % 3) * 0.35 - 0.2;
-    return [Math.cos(a) * Math.cos(e) * 0.62, 0.75 + Math.sin(e) * 0.5, Math.sin(a) * Math.cos(e) * 0.62] as [number, number, number];
+    return [Math.cos(a) * Math.cos(e) * 0.74, 0.75 + Math.sin(e) * 0.58, Math.sin(a) * Math.cos(e) * 0.74] as [number, number, number];
   }), []);
   return <group>
     <mesh position={[0, 0.3, 0]}><cylinderGeometry args={[0.04, 0.06, 0.6, 6]} /><meshStandardMaterial color="#6b4c33" /></mesh>
-    <mesh position={[0, 0.75, 0]} scale={[1, 0.85, 1]} castShadow><sphereGeometry args={[0.6, 16, 12]} /><meshStandardMaterial color="#3f8a3f" /></mesh>
+    {/* Bushy crown: darker core under many small leaf puffs, lighter toward the top */}
+    <mesh position={[0, 0.75, 0]} scale={[0.9, 0.76, 0.9]} castShadow><sphereGeometry args={[0.6, 16, 12]} /><meshStandardMaterial color="#4fae52" /></mesh>
+    {Array.from({ length: 24 }, (_, i) => {
+      const y = 1 - (i / 23) * 1.7, rad = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996;
+      return <mesh key={`l${i}`} position={[Math.cos(a) * rad * 0.58, 0.75 + y * 0.5, Math.sin(a) * rad * 0.58]}><sphereGeometry args={[0.15 + ((i * 13) % 7) / 90, 10, 8]} /><meshStandardMaterial color={y > 0.3 ? '#9ade88' : y > -0.3 ? '#78cf6c' : '#5cbf5c'} roughness={0.8} /></mesh>;
+    })}
     {blooms.map((p, i) => <group key={i} position={p}>
       {Array.from({ length: 5 }, (_, k) => <mesh key={k} position={[Math.cos(k * 1.257) * 0.045, 0, Math.sin(k * 1.257) * 0.045]} scale={[0.055, 0.012, 0.04]}><sphereGeometry args={[1, 8, 6]} /><meshStandardMaterial color={i % 2 ? '#ff4f6d' : '#ff7a3d'} /></mesh>)}
       <mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.006, 0.006, 0.07, 4]} /><meshStandardMaterial color="#ffe27a" /></mesh>

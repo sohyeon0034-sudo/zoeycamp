@@ -12,8 +12,6 @@ import { findActivity, findCourse, HERE_STATION, isBusy, startActivity } from '.
 import { createActivitySpots, createChristmasDecor, createHealingSpots, createHealingCorner, createOrchardItems, createPalmGroves, createTropicalPlaza, CHRISTMAS_PROP_IDS, missingEssentials, createScentedBaths, STARTER_PANTRY, tidyHomeIsland } from './services/retreatActivities';
 import IslandStories from './components/IslandStories';
 import GameHUD from './components/GameHUD';
-import { getCoins, paidPrice, REFUND_RATE, startTourismFresh, stripUnboughtAttractions } from './services/tourism';
-import ManageCard from './components/ManageCard';
 import './ui.css';
 import { decorateFriendIsland, isFriendIslandTheme, LEGACY_ISLAND_NAMES } from './services/friendIslands';
 import { GameState, WeatherType, TimeOfDay, FloorType, WaterTheme, ItemCategory } from './types';
@@ -79,11 +77,13 @@ const createDefaultGameState = (): GameState => decorateBaliRetreat({
     id: 'main_avatar',
     gender: 'FEMALE',
     skinTone: 'TONE1',
-    outfit: 'BLACK_ONEPIECE',
-    shoes: 'BAREFOOT',
-    hairstyle: 'PONYTAIL',
-    blush: 'NONE',
-    accessories: ['EARRINGS_HOOP', 'FLOWER_PIN'],
+    // Signature look from the style concept: long hair with a cream ribbon, lavender crop cardigan,
+    // ivory satin skirt, headphones around the neck and cosy cream boots.
+    outfit: 'LAVENDER_CARDIGAN',
+    shoes: 'CREAM_FLUFFY_BOOTS',
+    hairstyle: 'LONG',
+    blush: 'SOFT_PINK',
+    accessories: ['RIBBON_BOW', 'HEADPHONES_NECK'],
     position: [0, 0, 0],
     rotation: [0, 0, 0],
     pose: 'IDLE'
@@ -263,6 +263,17 @@ const seedOrchard = (state: GameState): GameState => {
       return bp ? [{ ...bp, id, itemId, position: [x, 0, z] as [number, number, number], rotation: [0, rot, 0] as [number, number, number], itemState: { isLit: true } }] : [];
     });
   })());
+  // Back to the no-guest island: a save opened in the tourism build had its objects cleared (backed up). Bring them back once,
+  // keeping anything placed since that this version knows.
+  if (next.storyEvents?.tourismFreshV1 && !next.storyEvents?.tourismUndoneV1) {
+    let backup: GameState['placedItems'] = [];
+    try { backup = JSON.parse(localStorage.getItem('zoey-before-tourism-fresh') ?? '[]'); } catch { backup = []; }
+    const known = new Set(AVAILABLE_ITEMS.map(b => b.id));
+    const restored = Array.isArray(backup) ? backup.filter(i => known.has(i.itemId)) : [];
+    const ids = new Set(restored.map(i => i.id));
+    const kept = next.placedItems.filter(i => known.has(i.itemId) && !ids.has(i.id));
+    next = { ...next, placedItems: [...restored, ...kept], storyEvents: { ...next.storyEvents, tourismUndoneV1: true } };
+  }
   // One-time gift requested by the player: top shells up to 300 for trying out recipes.
   if (!next.storyEvents?.shellGift300) next = { ...next, shells: Math.max(next.shells ?? 0, 300), storyEvents: { ...next.storyEvents, shellGift300: true } };
   return next;
@@ -289,7 +300,7 @@ const applyGiliLayout = (state: GameState, strict: boolean): GameState => {
 };
 
 /** A brand-new player's island: the Gili layout in bright daylight. */
-const freshIsland = (): GameState => startTourismFresh(seedOrchard(normalizeLoadedGameState({ ...applyGiliLayout(seedOrchard(createDefaultGameState()), true), time: TimeOfDay.DAY })));
+const freshIsland = (): GameState => ({ ...applyGiliLayout(seedOrchard(createDefaultGameState()), true), time: TimeOfDay.DAY });
 
 const loadGameStateForUser = (username: string): GameState => {
   if (!canUseStorage()) return createDefaultGameState();
@@ -297,7 +308,7 @@ const loadGameStateForUser = (username: string): GameState => {
   if (!saved) return freshIsland();
 
   try {
-    return startTourismFresh(stripUnboughtAttractions(seedOrchard(normalizeLoadedGameState(JSON.parse(saved)))));
+    return seedOrchard(normalizeLoadedGameState(JSON.parse(saved)));
   } catch (error) {
     console.error('Failed to load user save', error);
     return createDefaultGameState();
@@ -319,7 +330,7 @@ const loadInitialGameState = (): GameState => {
   if (!legacy) return freshIsland();
 
   try {
-    const migratedState = startTourismFresh(stripUnboughtAttractions(normalizeLoadedGameState(JSON.parse(legacy))));
+    const migratedState = normalizeLoadedGameState(JSON.parse(legacy));
     saveGameStateForUser(DEFAULT_PROFILE_ID, migratedState);
     return migratedState;
   } catch (error) {
@@ -360,7 +371,7 @@ function App() {
       // Keep a recoverable copy before applying the requested furnished home.
       try { if (!localStorage.getItem('zoey-before-bali-v1')) localStorage.setItem('zoey-before-bali-v1', JSON.stringify(prev)); }
       catch (error) { console.error('Could not back up the previous island', error); return prev; }
-      return stripUnboughtAttractions(decorateBaliRetreat(prev));
+      return decorateBaliRetreat(prev);
     });
   }, []);
 
@@ -980,15 +991,7 @@ function App() {
     };
   }, [isBgmOn, bgmType]);
 
-  /** The player runs the island: tapping anything opens its management card (earnings, move, remove). */
-  const [manageId, setManageId] = useState<string | null>(null);
-  const openAttraction = (id: string) => { setSelectedItemId(null); setActivityItemId(null); setManageId(id); };
-
   const handleRemoveItem = (id: string) => {
-    // Bought rides and stalls give back half their price when removed.
-    const removed = gameState.placedItems.find(i => i.id === id);
-    const refund = removed && !visiting && removed.itemState?.opened ? Math.floor((paidPrice(removed.itemId) ?? 0) * REFUND_RATE) : 0;
-    if (refund) { setGameState(prev => ({ ...prev, coins: getCoins(prev) + refund })); setToast(`↩️ ${removed!.name}을(를) 철거하고 🪙 ${refund}코인을 돌려받았어요.`); }
     // Check if it's an item, pet, or friend (handled in ControlPanel mostly, but good to have here)
     if (gameState.pets.find(p => p.id === id)) {
         setGameState(prev => ({
@@ -1123,14 +1126,7 @@ function App() {
           selectedItemId={selectedItemId}
           setSelectedItemId={setSelectedItemId}
           isEditMode={isEditMode}
-          onActivityInteract={openAttraction}
-          onTourismEarn={(coins: number, byItem: Record<string, number>) => setGameState(prev => {
-            const revenue = { ...prev.revenue };
-            for (const [k, v] of Object.entries(byItem)) revenue[k] = (revenue[k] ?? 0) + v;
-            return { ...prev, coins: getCoins(prev) + coins, revenue };
-          })}
-          onTourismInfo={(text: string) => setToast(text)}
-          tourismOff={!!visiting}
+          onActivityInteract={(id: string) => { setSelectedItemId(null); setActivityItemId(id); }}
           boatReady={boatReady}
           onTentMusic={() => { handleBgmSelect('PEACEFUL'); setIsBgmMenuOpen(true); }}
           onDockInteract={() => setDockOpen(true)}
@@ -1142,14 +1138,7 @@ function App() {
       <RetreatActivities game={gameState} setGame={setGameState} selectedId={activityItemId} onClose={() => setActivityItemId(null)} />
       <IslandJourney hideTriggers tutorialRequest={helpRequest} open={dockOpen} onClose={() => setDockOpen(false)} visiting={visiting} onTravel={travelTo} onHome={returnHome} onBoatChange={setBoatReady} onInvite={() => { setDockOpen(false); setInviteOpen(true); }} />
       <FriendInvite open={inviteOpen} game={gameState} setGame={setGameState} onClose={() => setInviteOpen(false)} onOpenCode={openShared} visiting={visiting} />
-      {manageId && !isEditMode && (() => {
-        const item = gameState.placedItems.find(i => i.id === manageId);
-        if (!item) return null;
-        return <ManageCard game={gameState} item={item} onClose={() => setManageId(null)}
-          onMove={() => { setManageId(null); if (!isEditMode) handleEditButton(); setSelectedItemId(item.id); }}
-          onRemove={() => { setManageId(null); handleRemoveItem(item.id); }} />;
-      })()}
-      {toast && <div role="status" aria-live="polite" className="toast-bottom bg-teal-900 text-white px-4 py-3 rounded-2xl shadow-xl text-sm whitespace-pre-line">{toast}</div>}
+      {toast && <div role="status" aria-live="polite" className="toast-bottom bg-teal-900 text-white px-4 py-3 rounded-2xl shadow-xl text-sm">{toast}</div>}
       <GameHUD game={gameState} editing={isEditMode} weatherOpen={isWeatherPanelOpen} musicOpen={isBgmMenuOpen} musicOn={isBgmOn} saved={saveStatus === 'saved'} visiting={visiting}
         onLife={resetOverlayState}
         onBuild={() => { setActivityItemId(null); setIsBgmMenuOpen(false); if (!isEditMode) handleEditButton(); else setSelectedItemId(null); }}

@@ -72,7 +72,7 @@ export interface AvatarState {
   gender: 'MALE' | 'FEMALE'; // Added gender
   skinTone: 'TONE1' | 'TONE2' | 'TONE3' | 'TONE4';
   // Female & Male Options Combined for Type Safety
-  outfit: 'WHITE_SPA_ROBE' | 'WHITE_TOWEL_WRAP' | 'GREEN_ONEPIECE' | 'BURGUNDY_SWEAT_JEAN_SKIRT' | 'JEANS_BLOUSE' | 'YELLOW_SHORTS' | 'BLACK_CHIC' | 'BLACK_SUIT' | 'WHITE_SHIRT_JEANS' | 'NAVY_HOODIE' | 'GREY_HOODIE' | 'YELLOW_RAINCOAT' | 'PINK_BIKINI' | 'SKY_BIKINI_SKIRT' | 'PURPLE_BIKINI_GRADIENT_SKIRT' | 'BLACK_ONEPIECE' | 'BLACK_BOXERS' | 'BLACK_RASHGUARD' | 'GPP_HOODIE' | 'NEON_ONEPIECE' | 'WHITE_LONG_DRESS' | 'OFFSHOULDER_SKIRT' | 'GREEN_TANK_FLORAL';
+  outfit: 'WHITE_SPA_ROBE' | 'WHITE_TOWEL_WRAP' | 'GREEN_ONEPIECE' | 'BURGUNDY_SWEAT_JEAN_SKIRT' | 'JEANS_BLOUSE' | 'YELLOW_SHORTS' | 'BLACK_CHIC' | 'BLACK_SUIT' | 'WHITE_SHIRT_JEANS' | 'NAVY_HOODIE' | 'GREY_HOODIE' | 'YELLOW_RAINCOAT' | 'PINK_BIKINI' | 'SKY_BIKINI_SKIRT' | 'PURPLE_BIKINI_GRADIENT_SKIRT' | 'BLACK_ONEPIECE' | 'BLACK_BOXERS' | 'BLACK_RASHGUARD' | 'GPP_HOODIE' | 'NEON_ONEPIECE' | 'WHITE_LONG_DRESS' | 'OFFSHOULDER_SKIRT' | 'GREEN_TANK_FLORAL' | 'LAVENDER_CARDIGAN';
   shoes: 'RED_CANVAS' | 'BLACK_BOOTS' | 'COGNAC_KNEE_BOOTS' | 'CREAM_FLUFFY_BOOTS' | 'GREEN_SNEAKERS' | 'BLACK_SANDALS' | 'GREY_SNEAKERS' | 'BLACK_SNEAKERS_M' | 'BAREFOOT';
   hairstyle: 'LONG' | 'SHORT' | 'PONYTAIL' | 'PONYTAIL_PINK' | 'BUN_GREEN' | 'HIPPIE';
   blush: 'NONE' | 'SOFT_PINK' | 'HOT_PINK' | 'ORANGE';
@@ -138,10 +138,6 @@ export interface GameState {
   seaFinds?: Record<string, number>;
   bookProgress?: Record<string, number>;
   stats?: PlayerStats;
-  /** Coins: tourism money, paid by tourists and spent on rides and stalls. */
-  coins?: number;
-  /** Lifetime coins each placed item earned from guests (by item instance id; '__entrance' for island entry). */
-  revenue?: Record<string, number>;
   /** Shell pieces: the island currency earned by nomad work. */
   shells?: number;
   /** Chosen nomad-work role (see NOMAD_JOBS). */

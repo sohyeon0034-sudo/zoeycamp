@@ -91,34 +91,93 @@ button:focus-visible, input:focus-visible { outline:3px solid #6ca98c; outline-o
 .emote-menu button:disabled { opacity:.4; }
 @media(max-width:800px) { .emote-dock { right:10px; bottom:calc(96px + env(safe-area-inset-bottom, 0px)); } .emote-button { min-height:42px; padding:0 13px; font-size:13px; } }
 
-/* Island tourism: level button + guest panel */
-.need-tour { border:0; background:none; padding:0; font:inherit; color:inherit; cursor:pointer; text-align:left; }
-.need-tour:hover .need-label { text-decoration:underline; }
-.tour-panel { position:absolute; top:calc(100% + 8px); left:0; width:min(290px, calc(100vw - 32px)); padding:12px 14px; border-radius:16px; background:#fffdf6; border:1px solid #fff; box-shadow:0 8px 24px #173e3326; font-size:12px; color:#36584b; z-index:5; }
-.tour-head { display:flex; justify-content:space-between; align-items:center; font-size:13px; }
-.tour-head button { border:0; background:none; font-size:14px; color:#7b8f86; cursor:pointer; padding:2px 4px; }
-.tour-sub { margin:4px 0 0; color:#7b8f86; font-size:11px; }
-.tour-stats { display:flex; gap:10px; margin:8px 0; font-weight:700; }
-.tour-title { margin:6px 0 4px; font-weight:700; }
-.tour-thoughts { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; max-height:160px; overflow:auto; }
-.tour-thoughts li { display:flex; gap:6px; align-items:center; background:#f3f7f2; border-radius:10px; padding:5px 8px; }
-.tour-tip { margin:8px 0 0; font-size:11px; line-height:1.5; color:#8a6544; background:#fbf3e4; border-radius:10px; padding:6px 8px; }
 
-/* Island manager card (tap an item) */
-.manage-card { position:absolute; left:50%; bottom:108px; transform:translateX(-50%); z-index:40; width:min(340px, calc(100vw - 32px)); padding:14px 16px; border-radius:20px; background:#fffdf6; border:1px solid #fff; box-shadow:0 10px 28px #173e3333; color:#36584b; font-size:12px; pointer-events:auto; }
-.manage-head { display:flex; align-items:center; gap:10px; }
-.manage-head strong { display:block; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.manage-head small { color:#7b8f86; font-size:11px; }
-.manage-head button { border:0; background:none; font-size:15px; color:#7b8f86; cursor:pointer; padding:4px; }
-.manage-icon { font-size:28px; width:44px; height:44px; display:grid; place-items:center; border-radius:14px; background:#f3f7f2; }
-.manage-earned { display:flex; justify-content:space-between; align-items:center; margin:12px 0 8px; padding:10px 12px; border-radius:14px; background:#fbf3e4; color:#8a6544; font-weight:700; }
-.manage-earned strong { font-size:18px; color:#6b4a1f; }
-.manage-facts { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
-.manage-facts li { display:flex; justify-content:space-between; padding:4px 2px; border-bottom:1px dashed #e4ebe3; }
-.manage-menu { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
-.manage-menu span { background:#f3f7f2; border-radius:10px; padding:3px 8px; }
-.manage-tip { margin:8px 0 0; font-size:11px; color:#8a6544; }
-.manage-actions { display:flex; gap:8px; margin-top:12px; }
-.manage-actions button { flex:1; border-radius:12px; padding:9px 8px; font-weight:700; font-size:12px; border:1px solid #dfe8dd; background:#fff; color:#36584b; cursor:pointer; }
-.manage-actions button.danger { border-color:#f3c9c2; background:#fff4f2; color:#b0463a; }
-.manage-actions button.danger.confirm { background:#d9574a; color:#fff; border-color:#d9574a; }
+/* =====================================================================
+   Cozy island-life UI (mobile first): cream speech-bubble panels, warm brown
+   text, a rounded hand-friendly font, and chunky buttons that sink when tapped.
+   These rules come last so they restyle the HUD, menus, toasts and panels.
+   ===================================================================== */
+:root {
+  --ac-cream: #fff9e8; --ac-cream-2: #fdf0cf; --ac-edge: #ead9b4;
+  --ac-brown: #6b4f3a; --ac-brown-soft: #a2846a;
+  --ac-green: #7cc96f; --ac-green-dark: #57a653; --ac-yellow: #ffd86b; --ac-teal: #6fd0c6; --ac-pink: #ffb3c7;
+  --ac-pop: 0 4px 0 var(--ac-edge), 0 10px 18px rgba(107, 79, 58, .16);
+}
+.game-hud, .game-hud button, .action-menu, .emote-menu, .cooking-bubble, .toast-bottom, .island-editor { font-family: 'Jua', 'Manrope', system-ui, sans-serif; }
+.game-hud { color: var(--ac-brown); }
+
+/* Panels: cream bubbles with a white rim and a soft "lifted" shadow */
+.island-brand, .utility-button, .island-needs, .island-dock, .island-player, .return-home, .emote-button, .emote-menu, .action-menu, .cooking-bubble, .otter-bubble {
+  background: var(--ac-cream) !important; border: 3px solid #fff !important; color: var(--ac-brown) !important; box-shadow: var(--ac-pop) !important;
+}
+.island-brand { border-radius: 999px; padding: 8px 16px 8px 10px; }
+.island-brand strong { font-size: 16px; font-weight: 400; letter-spacing: 0; }
+.utility-button { border-radius: 999px; min-width: 46px; min-height: 46px; font-weight: 400; font-size: 13px; }
+.utility-button.selected { background: var(--ac-yellow) !important; }
+.island-needs { border-radius: 22px; padding: 10px 14px; gap: 7px; font-size: 13px; }
+.need-label { font-weight: 400; }
+.need-bar { height: 9px; background: #f1e4c6; border-radius: 9px; }
+.need-bar > i { border-radius: 9px; }
+.need-count { font-size: 16px; color: #e0913c; }
+
+/* Bottom dock: a row of round "app" buttons, each with its own pastel colour */
+.island-dock { border-radius: 30px; padding: 8px 10px; gap: 8px; }
+.dock-button { min-width: 60px; min-height: 60px; border-radius: 22px; color: var(--ac-brown); font-size: 12px; font-weight: 400; gap: 3px;
+  box-shadow: 0 3px 0 rgba(107, 79, 58, .18); transition: transform .08s ease, box-shadow .08s ease, background .15s; }
+.dock-button svg { stroke-width: 2.2; }
+.island-dock .dock-button:nth-child(1) { background: #d7f1cf; }
+.island-dock .dock-button:nth-child(2) { background: #ffe7b5; }
+.island-dock .dock-button:nth-child(3) { background: #ffd9e3; }
+.island-dock .dock-button:nth-child(4) { background: #d2eef2; }
+.island-dock .dock-button:nth-child(5) { background: #e7defa; }
+.dock-button:hover { filter: brightness(1.03); }
+.dock-button.active { background: var(--ac-green) !important; color: #fff; box-shadow: 0 3px 0 var(--ac-green-dark); }
+.dock-button:active, .utility-button:active, .emote-button:active, .action-menu button:active, .emote-menu button:active { transform: translateY(3px); box-shadow: none !important; }
+
+/* Quick buttons (dance / umbrella) */
+.emote-button { border-radius: 999px; font-weight: 400; font-size: 14px; }
+.emote-button.selected { background: var(--ac-green) !important; color: #fff !important; }
+.emote-menu { border-radius: 24px; padding: 10px; }
+.emote-menu button, .action-menu button { background: var(--ac-cream-2) !important; color: var(--ac-brown) !important; border-radius: 16px !important; font-weight: 400 !important; font-size: 15px !important; min-height: 46px;
+  box-shadow: 0 3px 0 var(--ac-edge); }
+.emote-menu button:hover, .action-menu button:hover { background: var(--ac-yellow) !important; }
+.action-menu { border-radius: 24px; padding: 10px; gap: 8px; min-width: 170px; }
+
+/* Activity progress bubbles */
+.cooking-bubble { border-radius: 18px; }
+.cooking-bubble::after { background: var(--ac-cream); }
+.cooking-bubble-label { font-weight: 400; }
+
+/* Toasts: a speech bubble with a little tail */
+.toast-bottom { background: var(--ac-cream) !important; color: var(--ac-brown) !important; border: 3px solid #fff; border-radius: 26px !important;
+  box-shadow: var(--ac-pop) !important; font-size: 15px !important; padding: 12px 18px !important; }
+.toast-bottom::after { content: ''; position: absolute; left: 50%; bottom: -9px; width: 16px; height: 16px; margin-left: -8px; background: var(--ac-cream); border-right: 3px solid #fff; border-bottom: 3px solid #fff; transform: rotate(45deg); border-radius: 0 0 4px 0; }
+
+/* Close buttons and the finish-decorating button */
+.dialog-close { background: var(--ac-cream-2); color: var(--ac-brown); box-shadow: 0 3px 0 var(--ac-edge); }
+.finish-edit { background: var(--ac-green); border: 3px solid #fff; border-radius: 999px; box-shadow: 0 4px 0 var(--ac-green-dark), 0 10px 18px rgba(107, 79, 58, .18); font-weight: 400; }
+.return-home { border-radius: 999px; font-size: 14px; }
+
+/* Decorating / dialog panels */
+.island-editor > div { background: var(--ac-cream) !important; border: 3px solid #fff !important; border-radius: 28px !important; box-shadow: var(--ac-pop) !important; color: var(--ac-brown); }
+.catalog-search { border: 2px solid var(--ac-edge); border-radius: 999px; background: #fff; color: var(--ac-brown); font-size: 14px; }
+.catalog-filters button { background: var(--ac-cream-2); color: var(--ac-brown); font-weight: 400; font-size: 13px; border-radius: 999px; box-shadow: 0 2px 0 var(--ac-edge); }
+.catalog-filters button.active { background: var(--ac-green); color: #fff; box-shadow: 0 2px 0 var(--ac-green-dark); }
+
+/* ---------------- Phones ---------------- */
+@media (max-width: 800px) {
+  .island-topbar { top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; }
+  .island-brand { padding: 6px 12px 6px 8px; }
+  .island-brand strong { font-size: 14px; }
+  .utility-button { min-width: 44px; min-height: 44px; padding: 0 10px; }
+  .utility-button span { display: none; }
+  .island-needs { top: calc(max(10px, env(safe-area-inset-top)) + 58px); left: 10px; padding: 8px 12px; font-size: 12px; }
+  .need { min-width: 150px; }
+  .island-bottom { left: 8px; right: 8px; bottom: max(10px, env(safe-area-inset-bottom)); }
+  .island-dock { width: 100%; justify-content: space-between; padding: 7px; gap: 5px; }
+  .dock-button { flex: 1; min-width: 0; min-height: 58px; font-size: 11px; border-radius: 20px; }
+  .emote-dock { right: 10px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .emote-button { min-height: 46px; padding: 0 14px; }
+  .toast-bottom { bottom: calc(100px + env(safe-area-inset-bottom, 0px)); width: min(88vw, 360px); font-size: 14px !important; }
+  .island-editor { left: 8px; right: 8px; width: auto; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+}

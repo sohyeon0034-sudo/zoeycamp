@@ -25,8 +25,8 @@ const CASES: Case[] = [
 ];
 
 const base: AvatarState = {
-  id: 'lab', gender: 'FEMALE', skinTone: 'TONE1', outfit: 'GREEN_ONEPIECE', shoes: 'BAREFOOT', hairstyle: 'PONYTAIL', blush: 'SOFT_PINK',
-  accessories: [], position: [0, 0, 0], rotation: [0, 0, 0], pose: 'IDLE',
+  id: 'lab', gender: 'FEMALE', skinTone: 'TONE1', outfit: 'LAVENDER_CARDIGAN', shoes: 'CREAM_FLUFFY_BOOTS', hairstyle: 'LONG', blush: 'SOFT_PINK',
+  accessories: ['RIBBON_BOW', 'HEADPHONES_NECK'], position: [0, 0, 0], rotation: [0, 0, 0], pose: 'IDLE',
 };
 
 function Cell({ c, x, rowY, outfit, yaw }: { c: Case; x: number; rowY: number; outfit: string; yaw: number }) {
@@ -40,7 +40,7 @@ function Cell({ c, x, rowY, outfit, yaw }: { c: Case; x: number; rowY: number; o
 }
 
 export default function PoseLab() {
-  const [outfit, setOutfit] = useState('GREEN_ONEPIECE');
+  const [outfit, setOutfit] = useState('LAVENDER_CARDIGAN');
   const [yaw, setYaw] = useState(0);
   const cols = 6;
   return <div style={{ position: 'fixed', inset: 0, background: '#e9efe9' }}>

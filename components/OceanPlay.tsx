@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { drawPainting } from '../services/paintings';
 import { KITES } from '../services/timedActivities';
+import { ToyFish } from './SeaToys';
 
 /**
  * Seaside play stations. Every station uses its own frame: local +z points out to sea,
@@ -73,7 +74,7 @@ function Mangrove({ position, s = 1 }: { position: [number, number, number]; s?:
   return <group position={position} scale={s}>
     <mesh position={[0, 0.9, 0]}><cylinderGeometry args={[0.08, 0.11, 1.4, 7]} /><meshStandardMaterial color="#6b5440" /></mesh>
     {roots.map((a, i) => <mesh key={i} position={[Math.cos(a) * 0.32, -0.05, Math.sin(a) * 0.32]} rotation={[Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55]}><cylinderGeometry args={[0.025, 0.035, 0.95, 5]} /><meshStandardMaterial color="#7a634c" /></mesh>)}
-    {[[0, 1.85, 0, 0.75], [0.45, 1.6, 0.2, 0.55], [-0.4, 1.65, -0.2, 0.6], [0.1, 1.55, -0.45, 0.5]].map(([x, y, z, r], i) => <mesh key={i} position={[x, y, z]} scale={[1, 0.7, 1]}><sphereGeometry args={[r, 10, 8]} /><meshStandardMaterial color={i % 2 ? '#3f7d3a' : '#4f8f45'} flatShading /></mesh>)}
+    {[[0, 1.85, 0, 0.75], [0.45, 1.6, 0.2, 0.55], [-0.4, 1.65, -0.2, 0.6], [0.1, 1.55, -0.45, 0.5]].map(([x, y, z, r], i) => <mesh key={i} position={[x, y, z]} scale={[1, 0.7, 1]}><sphereGeometry args={[r, 10, 8]} /><meshStandardMaterial color={i % 2 ? '#62c25a' : '#78d468'} roughness={0.8} /></mesh>)}
   </group>;
 }
 
@@ -94,7 +95,8 @@ export function BoatPier({ active }: { active: boolean }) {
     {/* Moored tour boat (out on tour while you ride) */}
     {!active && <group position={[-1.35, -0.45, 4.2]}><BoatHull kind="cruise" /></group>}
     {/* Mangrove channel beside the jetty */}
-    {([[3.6, 4.3, 1], [5.6, 6.2, 1.1], [5.1, 8.6, 0.9], [2.6, 8.9, 1], [1.6, 6.8, 0.8]] as Array<[number, number, number]>).map(([x, z, s], i) => <Mangrove key={i} position={[x, -0.45, z]} s={s} />)}
+    {/* Mangroves ring the canoe loop (centre CANOE_LOOP, radius 2) with one in the middle, clear of the jetty and the route */}
+    {([[CANOE_LOOP.cx, CANOE_LOOP.cz, 0.8], ...[-0.6, 0.4, 1.4, 4.4, 5.4].map((a, i) => [CANOE_LOOP.cx + Math.cos(a) * 3.5, CANOE_LOOP.cz + Math.sin(a) * 3.5, 0.9 + (i % 2) * 0.2])] as Array<[number, number, number]>).map(([x, z, s], i) => <Mangrove key={i} position={[x, -0.45, z]} s={s} />)}
   </group>;
 }
 
@@ -353,10 +355,7 @@ export function BoatCompanions({ playerRef, kind }: { playerRef: React.RefObject
           <mesh position={[0, 0, -0.78]} rotation={[0, 0, Math.PI / 2]} scale={[0.25, 1, 0.6]}><coneGeometry args={[0.25, 0.3, 3]} /><meshStandardMaterial color="#7a8ea2" /></mesh>
           <mesh position={[0, -0.06, 0.78]} scale={[0.08, 0.06, 0.16]}><sphereGeometry args={[1, 8, 6]} /><meshStandardMaterial color="#9fb0c2" /></mesh>
         </group>
-      : <group>
-          <mesh scale={[0.05, 0.07, 0.14]}><sphereGeometry args={[1, 10, 8]} /><meshStandardMaterial color={['#ff8a2a', '#ffd84a', '#3fb7f0', '#ff7aa2'][i % 4]} /></mesh>
-          <mesh position={[0, 0, -0.15]} rotation={[Math.PI / 2, 0, 0]}><coneGeometry args={[0.05, 0.08, 4]} /><meshStandardMaterial color={['#ff8a2a', '#ffd84a', '#3fb7f0', '#ff7aa2'][i % 4]} /></mesh>
-        </group>}
+      : <group rotation={[0, -Math.PI / 2, 0]} scale={0.7}><ToyFish variant={(['stripe', 'heart', 'butterfly', 'puffer'] as const)[i % 4]} /></group>}
   </group>)}</group>;
 }
 

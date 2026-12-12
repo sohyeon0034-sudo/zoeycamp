@@ -99,36 +99,6 @@ export const AVAILABLE_ITEMS: ItemBlueprint[] = [
   { id: 'nomad_desk', name: '노마드 워크 데스크', icon: '💻', category: ItemCategory.FURNITURE },
   { id: 'fruit_tree', name: '수확하는 과일나무', icon: '🍊', category: ItemCategory.PLANT },
   { id: 'swim_ring_stand', name: '튜브 놀이 거치대', icon: '🛟', category: ItemCategory.FURNITURE },
-  { id: 'snack_bar', name: '해변 매점', icon: '🏪', category: ItemCategory.FURNITURE },
-  { id: 'dining_table', name: '식당 테이블 세트', icon: '🍽️', category: ItemCategory.FURNITURE },
-  { id: 'coconut_stand', name: '코코넛 주스 가게', icon: '🥥', category: ItemCategory.FURNITURE },
-  { id: 'mango_juice', name: '망고 과일주스 가게', icon: '🥭', category: ItemCategory.FURNITURE },
-  { id: 'bingsu_shop', name: '빙수 가게', icon: '🍧', category: ItemCategory.FURNITURE },
-  { id: 'chicken_skewer', name: '닭꼬치 가게', icon: '🍢', category: ItemCategory.FURNITURE },
-  { id: 'burger_shop', name: '햄버거 가게', icon: '🍔', category: ItemCategory.FURNITURE },
-  { id: 'padthai_shop', name: '팟타이 가게', icon: '🍜', category: ItemCategory.FURNITURE },
-  { id: 'table_bistro', name: '비스트로 2인 테이블', icon: '☕', category: ItemCategory.FURNITURE },
-  { id: 'table_long_picnic', name: '롱 피크닉 벤치 테이블', icon: '🪵', category: ItemCategory.FURNITURE },
-  { id: 'table_bamboo', name: '대나무 테이블', icon: '🎋', category: ItemCategory.FURNITURE },
-  { id: 'table_low_korean', name: '평상 좌식 테이블', icon: '🧺', category: ItemCategory.FURNITURE },
-  { id: 'table_bar_high', name: '오션뷰 바 테이블', icon: '🍸', category: ItemCategory.FURNITURE },
-  { id: 'table_spool', name: '원목 실패 테이블', icon: '🪵', category: ItemCategory.FURNITURE },
-  { id: 'table_thatch', name: '초가 파라솔 테이블', icon: '🛖', category: ItemCategory.FURNITURE },
-  { id: 'table_family', name: '패밀리 롱테이블', icon: '🍽️', category: ItemCategory.FURNITURE },
-  { id: 'table_heart', name: '하트 커플 테이블', icon: '💗', category: ItemCategory.FURNITURE },
-  { id: 'sunbed_teak', name: '원목 티크 선베드', icon: '🏖️', category: ItemCategory.FURNITURE },
-  { id: 'sunbed_stripe', name: '스트라이프 비치체어', icon: '🏖️', category: ItemCategory.FURNITURE },
-  { id: 'sunbed_rattan', name: '라탄 라운저', icon: '🏖️', category: ItemCategory.FURNITURE },
-  { id: 'sunbed_double', name: '커플 2인 선베드', icon: '🏖️', category: ItemCategory.FURNITURE },
-  { id: 'sunbed_canopy', name: '캐노피 선베드', icon: '🏖️', category: ItemCategory.FURNITURE },
-  { id: 'tent_dome', name: '손님용 돔 텐트', icon: '⛺', category: ItemCategory.FURNITURE },
-  { id: 'tent_aframe', name: '손님용 A형 텐트', icon: '⛺', category: ItemCategory.FURNITURE },
-  { id: 'tent_teepee', name: '손님용 티피 텐트', icon: '🏕️', category: ItemCategory.FURNITURE },
-  { id: 'tent_safari', name: '손님용 사파리 텐트', icon: '🏕️', category: ItemCategory.FURNITURE },
-  { id: 'tent_bell', name: '글램핑 벨 텐트', icon: '🛖', category: ItemCategory.FURNITURE },
-  { id: 'tent_bubble', name: '별 보는 버블 텐트', icon: '🫧', category: ItemCategory.FURNITURE },
-  { id: 'bike_rental', name: '자전거 대여소', icon: '🚲', category: ItemCategory.FURNITURE },
-  { id: 'souvenir_shop', name: '기념품샵', icon: '🎁', category: ItemCategory.FURNITURE },
   { id: 'bungeoppang_cart', name: '붕어빵 노점', icon: '🐟', category: ItemCategory.FURNITURE },
   { id: 'star_blanket', name: '별 보기 담요와 망원경', icon: '🔭', category: ItemCategory.FURNITURE },
   { id: 'fishing_spot', name: '작은 낚시 데크', icon: '🎣', category: ItemCategory.FURNITURE },
@@ -194,6 +164,7 @@ export const AVAILABLE_ITEMS: ItemBlueprint[] = [
 
 // --- Female Avatar Assets ---
 export const AVATAR_OUTFITS = [
+  { id: 'LAVENDER_CARDIGAN', name: '라벤더 크롭 가디건 + 새틴 스커트', icon: '💜' },
   { id: 'WHITE_TOWEL_WRAP', name: '하얀 수건 두르기', icon: '🧖' },
   { id: 'WHITE_LONG_DRESS', name: '흰 롱 원피스', icon: '🤍' },
   { id: 'OFFSHOULDER_SKIRT', name: '숄더넥 블라우스 + 플리츠 치마', icon: '🎀' },
@@ -231,6 +202,8 @@ export const AVATAR_HAIRSTYLES = [
 ];
 
 export const AVATAR_ACCESSORIES = [
+  { id: 'RIBBON_BOW', name: '크림 리본 핀', icon: '🎀' },
+  { id: 'HEADPHONES_NECK', name: '목에 건 헤드폰', icon: '🎧' },
   { id: 'FLOWER_LEI', name: '하와이 꽃 목걸이', icon: '🌺' },
   { id: 'HAT', name: 'Cap', icon: '🧢' },
   { id: 'HEADSET', name: 'Headset', icon: '🎧' },
@@ -282,6 +255,7 @@ export const AVATAR_BLUSH = [
 
 export const PET_TYPES = [
   { type: 'Maltese', icon: '🐶', label: '말티즈', blurb: '하얀 솜털, 다정한 눈빛', names: ['구름', '솜이', '뭉치'] },
+  { type: 'Dachshund', icon: '🌭', label: '닥스훈트', blurb: '짧은 다리, 긴 허리', names: ['소시지', '초코', '롱이'] },
   { type: 'Poodle', icon: '🐩', label: '푸들', blurb: '살구빛 폼폼 헤어', names: ['살구', '몽글', '푸딩'] },
   { type: 'Bichon', icon: '☁️', label: '비숑', blurb: '동그란 솜사탕 머리', names: ['마시멜로', '솜사탕', '보리'] },
   { type: 'Shiba', icon: '🐕', label: '시바', blurb: '도도한 말린 꼬리', names: ['콩이', '단풍', '시월'] },
