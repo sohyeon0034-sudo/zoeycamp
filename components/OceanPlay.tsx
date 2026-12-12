@@ -69,21 +69,61 @@ export function BoatHull({ kind }: { kind: 'cruise' | 'glass' | 'canoe' }) {
   </group>;
 }
 
-/**
- * Mangrove in the smooth clay-toy style: a short trunk standing on soft arched prop-roots that dip into
- * the water, under one rounded dome canopy.
- */
-function Mangrove({ position, s = 1 }: { position: [number, number, number]; s?: number }) {
-  const roots = useMemo(() => Array.from({ length: 6 }, (_, i) => (i / 6) * Math.PI * 2 + 0.3), []);
-  const bark = '#a87850';
-  return <group position={position} scale={s}>
-    <mesh position={[0, 0.75, 0]}><cylinderGeometry args={[0.09, 0.13, 1.1, 12]} /><meshStandardMaterial color={bark} roughness={0.85} /></mesh>
-    {/* Arched roots: half-rings standing in the water, each reaching out from the trunk */}
-    {roots.map((a, i) => <group key={i} rotation={[0, -a, 0]}>
-      <mesh position={[0.26, -0.04, 0]}><torusGeometry args={[0.24, 0.04, 8, 16, Math.PI]} /><meshStandardMaterial color={bark} roughness={0.85} /></mesh>
-    </group>)}
-    <mesh position={[0, 1.55, 0]} scale={[0.85, 0.6, 0.85]} castShadow><sphereGeometry args={[1, 28, 20]} /><meshStandardMaterial color="#6cc35e" roughness={0.7} /></mesh>
+/** Pastel jet ski: rounded hull, white deck, navy saddle and handlebars (rider sits facing +z). */
+export function JetSki() {
+  return <group>
+    <mesh position={[0, 0.05, 0]} scale={[0.42, 0.2, 1.05]}><sphereGeometry args={[1, 22, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshStandardMaterial color="#6fd6c8" roughness={0.35} side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.4, 1.02, 1]}><circleGeometry args={[1, 24]} /><meshStandardMaterial color="#ffffff" roughness={0.4} /></mesh>
+    <mesh position={[0, 0.13, 0.62]} scale={[0.3, 0.14, 0.42]}><sphereGeometry args={[1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#ff9fb4" roughness={0.35} /></mesh>
+    <mesh position={[0, 0.2, -0.12]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.55]}><capsuleGeometry args={[0.13, 0.5, 6, 14]} /><meshStandardMaterial color="#2f2f52" roughness={0.6} /></mesh>
+    <mesh position={[0, 0.36, 0.42]} rotation={[0.5, 0, 0]}><cylinderGeometry args={[0.04, 0.05, 0.28, 10]} /><meshStandardMaterial color="#ffffff" /></mesh>
+    <mesh position={[0, 0.48, 0.48]} rotation={[0, 0, Math.PI / 2]}><capsuleGeometry args={[0.022, 0.42, 6, 10]} /><meshStandardMaterial color="#2f2f52" /></mesh>
+    <mesh position={[0, 0.27, 0.68]} rotation={[-0.5, 0, 0]}><boxGeometry args={[0.36, 0.02, 0.16]} /><meshStandardMaterial color="#cfefff" transparent opacity={0.7} /></mesh>
+    {[-1, 1].map(s => <mesh key={s} position={[s * 0.36, 0.08, -0.1]} rotation={[Math.PI / 2, 0, 0]}><capsuleGeometry args={[0.035, 0.7, 4, 10]} /><meshStandardMaterial color="#ffd86b" /></mesh>)}
   </group>;
+}
+
+/** Duck pedal boat: round yellow tub, white bench and a big friendly duck head at the bow. */
+export function PedalBoat() {
+  return <group>
+    <mesh position={[0, 0.05, 0]} scale={[0.72, 0.34, 1.0]}><sphereGeometry args={[1, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshStandardMaterial color="#ffd84a" roughness={0.4} side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, 0.05, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.72, 1.0, 1]}><torusGeometry args={[1, 0.06, 10, 40]} /><meshStandardMaterial color="#ffffff" roughness={0.35} /></mesh>
+    <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.68, 0.95, 1]}><circleGeometry args={[1, 28]} /><meshStandardMaterial color="#fff3c4" /></mesh>
+    <mesh position={[0, 0.3, -0.05]}><boxGeometry args={[1.0, 0.07, 0.36]} /><meshStandardMaterial color="#ffffff" /></mesh>
+    <mesh position={[0, 0.5, -0.24]} rotation={[-0.2, 0, 0]}><boxGeometry args={[1.0, 0.36, 0.06]} /><meshStandardMaterial color="#ffffff" /></mesh>
+    {/* Pedal box in front of the seat */}
+    <mesh position={[0, 0.16, 0.42]}><boxGeometry args={[0.5, 0.18, 0.22]} /><meshStandardMaterial color="#8fd3ff" /></mesh>
+    {/* Duck head on a curved neck at the bow */}
+    <mesh position={[0, 0.35, 0.86]} rotation={[0.35, 0, 0]}><cylinderGeometry args={[0.14, 0.2, 0.5, 16]} /><meshStandardMaterial color="#ffd84a" roughness={0.4} /></mesh>
+    <mesh position={[0, 0.68, 0.96]}><sphereGeometry args={[0.24, 20, 16]} /><meshStandardMaterial color="#ffd84a" roughness={0.4} /></mesh>
+    <mesh position={[0, 0.64, 1.2]} rotation={[Math.PI / 2, 0, 0]} scale={[1.3, 1, 0.55]}><coneGeometry args={[0.09, 0.18, 14]} /><meshStandardMaterial color="#ff9f4a" /></mesh>
+    {[-1, 1].map(s => <group key={s}>
+      <mesh position={[s * 0.11, 0.75, 1.16]}><sphereGeometry args={[0.035, 10, 8]} /><meshBasicMaterial color="#2a1a12" /></mesh>
+      <mesh position={[s * 0.17, 0.66, 1.12]} scale={[1, 0.6, 0.4]}><sphereGeometry args={[0.04, 10, 8]} /><meshStandardMaterial color="#ff9fb4" emissive="#ff9fb4" emissiveIntensity={0.2} /></mesh>
+    </group>)}
+    <mesh position={[0, 0.25, -0.98]} rotation={[-0.6, 0, 0]} scale={[1, 0.5, 1]}><coneGeometry args={[0.2, 0.3, 14]} /><meshStandardMaterial color="#ffd84a" /></mesh>
+  </group>;
+}
+
+/** White spray fanning out behind a fast jet ski. Follows the player. */
+export function WakeSpray({ playerRef }: { playerRef: React.RefObject<THREE.Group> }) {
+  const root = useRef<THREE.Group>(null);
+  const drops = useRef<THREE.Mesh[]>([]);
+  useFrame(({ clock }) => {
+    const p = playerRef.current;
+    if (!p || !root.current) return;
+    root.current.position.set(p.position.x, -0.45, p.position.z);
+    root.current.rotation.y = p.rotation.y;
+    const t = clock.elapsedTime;
+    drops.current.forEach((m, i) => {
+      if (!m) return;
+      const k = (t * 1.6 + i / drops.current.length) % 1;
+      const side = i % 2 ? 1 : -1;
+      m.position.set(side * (0.2 + k * 0.7), Math.sin(k * Math.PI) * 0.45, -0.9 - k * 1.6);
+      m.scale.setScalar(Math.max(0.001, (1 - k) * 1.1));
+    });
+  });
+  return <group ref={root}>{Array.from({ length: 18 }, (_, i) => <mesh key={i} ref={el => { if (el) drops.current[i] = el; }}><sphereGeometry args={[0.08, 8, 6]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.85} /></mesh>)}</group>;
 }
 
 export const CANOE_LOOP = { cx: 3.6, cz: 6.6, r: 2.0 };
@@ -102,9 +142,6 @@ export function BoatPier({ active }: { active: boolean }) {
     </group>
     {/* Moored tour boat (out on tour while you ride) */}
     {!active && <group position={[-1.35, -0.45, 4.2]}><BoatHull kind="cruise" /></group>}
-    {/* Mangrove channel beside the jetty */}
-    {/* Mangroves ring the canoe loop (centre CANOE_LOOP, radius 2) with one in the middle, clear of the jetty and the route */}
-    {([[CANOE_LOOP.cx, CANOE_LOOP.cz, 0.8], ...[-0.6, 0.4, 1.4, 4.4, 5.4].map((a, i) => [CANOE_LOOP.cx + Math.cos(a) * 3.5, CANOE_LOOP.cz + Math.sin(a) * 3.5, 0.9 + (i % 2) * 0.2])] as Array<[number, number, number]>).map(([x, z, s], i) => <Mangrove key={i} position={[x, -0.45, z]} s={s} />)}
   </group>;
 }
 

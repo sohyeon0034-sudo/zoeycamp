@@ -8,6 +8,7 @@ import IslandJourney from './components/IslandJourney';
 import FriendInvite from './components/FriendInvite';
 import { decodeCard, decodeSave, extractCode, friendFromCard, islandFromCard } from './services/shareLinks';
 import RetreatActivities from './components/RetreatActivities';
+import TableCookPanel from './components/TableCookPanel';
 import { findActivity, findCourse, HERE_STATION, isBusy, startActivity } from './services/timedActivities';
 import { createActivitySpots, createChristmasDecor, createHealingSpots, createHealingCorner, createOrchardItems, createPalmGroves, createTropicalPlaza, CHRISTMAS_PROP_IDS, missingEssentials, createScentedBaths, STARTER_PANTRY, tidyHomeIsland } from './services/retreatActivities';
 import IslandStories from './components/IslandStories';
@@ -352,6 +353,7 @@ function App() {
   const [dockOpen, setDockOpen] = useState(false);
   const [boatReady, setBoatReady] = useState(false);
   const [visiting, setVisiting] = useState<string | null>(null);
+  useEffect(() => { document.body.dataset.visiting = visiting ? '1' : ''; }, [visiting]);
   const homeRef = useRef<GameState | null>(null);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved'>('idle');
   const bgmRef = useRef<{
@@ -1136,6 +1138,7 @@ function App() {
       {saveStatus === 'saved' && <div role="status" aria-live="polite" className="toast-bottom toast-pill bg-emerald-800 text-white px-5 py-3 rounded-full shadow-lg text-sm font-bold">✓ 저장 완료! 편안한 순간을 담았어요.</div>}
       <IslandStories game={gameState} setGame={setGameState} visiting={visiting} openRequest={storyRequest} hideTrigger />
       <RetreatActivities game={gameState} setGame={setGameState} selectedId={activityItemId} onClose={() => setActivityItemId(null)} />
+      <TableCookPanel game={gameState} setGame={setGameState} />
       <IslandJourney hideTriggers tutorialRequest={helpRequest} open={dockOpen} onClose={() => setDockOpen(false)} visiting={visiting} onTravel={travelTo} onHome={returnHome} onBoatChange={setBoatReady} onInvite={() => { setDockOpen(false); setInviteOpen(true); }} />
       <FriendInvite open={inviteOpen} game={gameState} setGame={setGameState} onClose={() => setInviteOpen(false)} onOpenCode={openShared} visiting={visiting} />
       {toast && <div role="status" aria-live="polite" className="toast-bottom bg-teal-900 text-white px-4 py-3 rounded-2xl shadow-xl text-sm">{toast}</div>}

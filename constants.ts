@@ -137,6 +137,9 @@ export const AVAILABLE_ITEMS: ItemBlueprint[] = [
   { id: 'pond', name: '작은 연못', icon: '💧', category: ItemCategory.DECORATION },
   { id: 'sandcastle', name: '모래성', icon: '🏰', category: ItemCategory.DECORATION },
   { id: 'surfboard', name: '서핑보드', icon: '🏄', category: ItemCategory.DECORATION },
+  { id: 'gingham_diary', name: '체크무늬 다이어리', icon: '📔', category: ItemCategory.DECORATION },
+  { id: 'lily_phonograph', name: '백합 축음기', icon: '📻', category: ItemCategory.FURNITURE },
+  { id: 'beach_pool', name: '비치뷰 인피니티 풀', icon: '🏊', category: ItemCategory.FURNITURE },
   { id: 'mailbox', name: '우편함', icon: '📮', category: ItemCategory.DECORATION },
   { id: 'teddy_bear', name: '곰 인형', icon: '🧸', category: ItemCategory.DECORATION },
   { id: 'books', name: '책 더미', icon: '📚', category: ItemCategory.DECORATION },
@@ -290,4 +293,9 @@ export const RUG_OPTIONS = [
     { id: 'BLUE_FUR', name: 'Blue Mustang', icon: '🔵' },
     { id: 'SILVER', name: 'Silver Foil', icon: '💿' },
     { id: 'VINTAGE', name: 'Vintage Cloth', icon: '📜' },
+];
+
+/** Items that only arrive as gifts (not in the shop). */
+export const GIFT_ITEMS: ItemBlueprint[] = [
+  { id: 'birthday_cake', name: '생일 케이크', icon: '🎂', category: ItemCategory.FOOD },
 ];

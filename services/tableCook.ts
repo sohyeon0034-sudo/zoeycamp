@@ -1,0 +1,137 @@
+import type { GameState } from '../types';
+
+/**
+ * Table cooking ("테이블 요리"): sit at a picnic table with a cooker in the middle and keep adding,
+ * cooking, eating and dipping — a small food-tycoon loop.
+ *
+ * Time model (all derived from timestamps so it survives re-renders and reloads):
+ * - Items that need flipping (meat on the grill / lid): the first side cooks for cook/2 seconds, then
+ *   the item asks to be flipped. If it isn't flipped within `grace` it burns. After flipping, the other
+ *   side cooks for cook/2 and the item is ready; left `grace` longer it burns.
+ * - Everything else is ready after `cook` seconds and burns `grace` seconds later. In the hot pot nothing
+ *   burns, it just gets soft (still edible, fewer points).
+ */
+
+export type CookerId = 'hotpot' | 'grill' | 'lid';
+export type IngredientShape = 'lotus' | 'potato' | 'slab' | 'belly' | 'shrimp' | 'shiitake' | 'enoki' | 'cabbage' | 'corn' | 'onion' | 'scallion' | 'kimchi' | 'garlic' | 'tofu' | 'dumpling' | 'sausage' | 'ricecake' | 'udon' | 'fishcake' | 'pepper';
+
+export interface Cooker { id: CookerId; name: string; dish: string; icon: string; slots: number; broth?: string; description: string }
+export const COOKERS: Cooker[] = [
+  { id: 'hotpot', name: '전골냄비', dish: '샤브샤브', icon: '🍲', slots: 8, broth: '#f3d9a4', description: '맑은 육수에 고기와 채소를 살랑살랑 데쳐 먹어요. 타지 않아요.' },
+  { id: 'grill', name: '작은 불판', dish: '야키니꾸', icon: '🔥', slots: 6, description: '고기는 한 번 뒤집어야 익어요. 너무 오래 두면 타요!' },
+  { id: 'lid', name: '솥뚜껑', dish: '삼겹살', icon: '🥓', slots: 8, description: '솥뚜껑에 삼겹살·김치·마늘을 노릇하게. 고기는 뒤집기!' },
+];
+
+/** 훠궈 broths. Each makes certain ingredients taste even better (×1.3). */
+export interface Broth { id: string; name: string; icon: string; color: string; description: string; pairs: string[] }
+export const HUOGUO_BROTHS: Broth[] = [
+  { id: 'hong', name: '홍탕', icon: '🌶️', color: '#c8321f', description: '고추기름이 둥둥, 얼얼하고 매콤한 마라 육수', pairs: ['beef', 'brisket', 'lamb', 'lotus', 'potato', 'fishcake', 'udon'] },
+  { id: 'bai', name: '백탕', icon: '🥛', color: '#f4ecd8', description: '대추·구기자를 넣은 뽀얗고 순한 사골 육수', pairs: ['shrimp', 'tofu', 'cabbage', 'enoki', 'dumpling', 'shiitake'] },
+  { id: 'tomato', name: '토마토탕', icon: '🍅', color: '#ee5a36', description: '새콤달콤 토마토를 푹 끓인 진한 육수', pairs: ['brisket', 'lamb', 'tofu', 'corn', 'ricecake', 'udon', 'potato'] },
+];
+export const findBroth = (id?: string) => HUOGUO_BROTHS.find(b => b.id === id);
+
+export interface Ingredient {
+  id: string; name: string; icon: string; shape: IngredientShape;
+  /** Raw and cooked colours (burnt is always dark brown). */
+  raw: string; done: string;
+  cook: number; grace: number; flip?: boolean; cost: number; taste: number;
+  /** Which cookers it makes sense in. */
+  on: CookerId[];
+  meat?: boolean;
+}
+
+export const TABLE_INGREDIENTS: Ingredient[] = [
+  { id: 'belly', name: '삼겹살', icon: '🥓', shape: 'belly', raw: '#f29b9b', done: '#c8814f', cook: 10, grace: 7, flip: true, cost: 1, taste: 12, on: ['grill', 'lid'], meat: true },
+  { id: 'beef', name: '소고기', icon: '🥩', shape: 'slab', raw: '#d9535b', done: '#7c4630', cook: 7, grace: 6, flip: true, cost: 2, taste: 14, on: ['grill', 'lid'], meat: true },
+  { id: 'brisket', name: '차돌박이', icon: '🥩', shape: 'slab', raw: '#ee8f97', done: '#b98a72', cook: 4, grace: 12, cost: 2, taste: 12, on: ['hotpot', 'grill'], meat: true },
+  { id: 'shrimp', name: '새우', icon: '🦐', shape: 'shrimp', raw: '#b9c4c8', done: '#ff8a5c', cook: 6, grace: 8, cost: 1, taste: 10, on: ['hotpot', 'grill', 'lid'], meat: true },
+  { id: 'sausage', name: '소시지', icon: '🌭', shape: 'sausage', raw: '#e5867a', done: '#b8553f', cook: 6, grace: 8, cost: 1, taste: 9, on: ['grill', 'lid', 'hotpot'], meat: true },
+  { id: 'dumpling', name: '만두', icon: '🥟', shape: 'dumpling', raw: '#f6ead2', done: '#f2d49a', cook: 8, grace: 14, cost: 1, taste: 9, on: ['hotpot', 'lid'] },
+  { id: 'shiitake', name: '표고버섯', icon: '🍄', shape: 'shiitake', raw: '#8a5a3c', done: '#6e4329', cook: 5, grace: 10, cost: 0, taste: 6, on: ['hotpot', 'grill', 'lid'] },
+  { id: 'enoki', name: '팽이버섯', icon: '🍄', shape: 'enoki', raw: '#fbf4e2', done: '#f1dfb8', cook: 3, grace: 10, cost: 0, taste: 5, on: ['hotpot', 'grill'] },
+  { id: 'cabbage', name: '알배추', icon: '🥬', shape: 'cabbage', raw: '#8fdc6a', done: '#c3e889', cook: 4, grace: 14, cost: 0, taste: 5, on: ['hotpot'] },
+  { id: 'corn', name: '옥수수', icon: '🌽', shape: 'corn', raw: '#ffe066', done: '#ffc93c', cook: 6, grace: 10, cost: 0, taste: 6, on: ['hotpot', 'grill'] },
+  { id: 'onion', name: '양파', icon: '🧅', shape: 'onion', raw: '#f3eef6', done: '#e6c48f', cook: 5, grace: 8, cost: 0, taste: 4, on: ['grill', 'lid'] },
+  { id: 'scallion', name: '대파', icon: '🧄', shape: 'scallion', raw: '#c9ef9a', done: '#a8cf6a', cook: 3, grace: 10, cost: 0, taste: 4, on: ['hotpot', 'grill'] },
+  { id: 'pepper', name: '꽈리고추', icon: '🫑', shape: 'pepper', raw: '#7fcf5a', done: '#5aa63c', cook: 3, grace: 8, cost: 0, taste: 4, on: ['grill', 'lid'] },
+  { id: 'kimchi', name: '김치', icon: '🌶️', shape: 'kimchi', raw: '#ff7a5a', done: '#e2552f', cook: 5, grace: 10, cost: 0, taste: 6, on: ['lid'] },
+  { id: 'garlic', name: '통마늘', icon: '🧄', shape: 'garlic', raw: '#fbf3e4', done: '#e8b86a', cook: 5, grace: 8, cost: 0, taste: 4, on: ['lid', 'grill'] },
+  { id: 'tofu', name: '두부', icon: '⬜', shape: 'tofu', raw: '#fffaf0', done: '#fff0cf', cook: 4, grace: 16, cost: 0, taste: 5, on: ['hotpot'] },
+  { id: 'fishcake', name: '어묵', icon: '🍥', shape: 'fishcake', raw: '#f7d9a8', done: '#efc684', cook: 4, grace: 16, cost: 0, taste: 5, on: ['hotpot'] },
+  { id: 'ricecake', name: '떡', icon: '🍡', shape: 'ricecake', raw: '#fffaf2', done: '#f5e6c8', cook: 5, grace: 14, cost: 0, taste: 5, on: ['hotpot', 'lid', 'grill'] },
+  { id: 'lamb', name: '양고기', icon: '🐑', shape: 'slab', raw: '#e7868c', done: '#b98e7a', cook: 4, grace: 12, cost: 2, taste: 13, on: ['hotpot'], meat: true },
+  { id: 'lotus', name: '연근', icon: '🪷', shape: 'lotus', raw: '#f8f1e4', done: '#efe0c0', cook: 5, grace: 14, cost: 0, taste: 5, on: ['hotpot'] },
+  { id: 'potato', name: '감자', icon: '🥔', shape: 'potato', raw: '#fbe6a8', done: '#f3d27e', cook: 6, grace: 14, cost: 0, taste: 5, on: ['hotpot', 'lid'] },
+  { id: 'udon', name: '우동사리', icon: '🍜', shape: 'udon', raw: '#fff6dc', done: '#f6e3b0', cook: 6, grace: 16, cost: 1, taste: 8, on: ['hotpot'] },
+];
+export const findIngredient = (id: string) => TABLE_INGREDIENTS.find(i => i.id === id);
+
+/** Dipping-sauce bases; mixing 2–3 of them makes a named sauce. */
+export const SAUCE_BASES = [
+  { id: 'soy', name: '간장', icon: '🫙', color: '#5a3320' },
+  { id: 'sesame', name: '참기름', icon: '🌻', color: '#d9a441' },
+  { id: 'salt', name: '소금', icon: '🧂', color: '#f4f1ea' },
+  { id: 'ssamjang', name: '쌈장', icon: '🟤', color: '#8a5a2b' },
+  { id: 'gochujang', name: '고추장', icon: '🌶️', color: '#c8321f' },
+  { id: 'garlic', name: '다진마늘', icon: '🧄', color: '#f3e6c2' },
+  { id: 'wasabi', name: '와사비', icon: '🟢', color: '#a7d36a' },
+  { id: 'lemon', name: '레몬즙', icon: '🍋', color: '#ffe066' },
+  { id: 'sugar', name: '설탕', icon: '🍬', color: '#ffffff' },
+  { id: 'sesame_seed', name: '깨', icon: '⚪', color: '#efe0b8' },
+];
+
+export interface SauceRecipe { id: string; name: string; icon: string; parts: string[]; color: string; pairs: string[] }
+export const SAUCE_RECIPES: SauceRecipe[] = [
+  { id: 'gireumjang', name: '기름장', icon: '🌻', parts: ['sesame', 'salt'], color: '#d9a441', pairs: ['belly', 'beef', 'brisket'] },
+  { id: 'ssam', name: '마늘 쌈장', icon: '🟤', parts: ['ssamjang', 'garlic'], color: '#8a5a2b', pairs: ['belly', 'pepper', 'garlic', 'onion'] },
+  { id: 'ponzu', name: '폰즈', icon: '🍋', parts: ['soy', 'lemon'], color: '#9a6a2a', pairs: ['brisket', 'cabbage', 'tofu', 'enoki', 'shiitake'] },
+  { id: 'wasabi_soy', name: '와사비 간장', icon: '🟢', parts: ['soy', 'wasabi'], color: '#6a5a2a', pairs: ['beef', 'brisket', 'shrimp'] },
+  { id: 'tare', name: '야키니꾸 타레', icon: '🍯', parts: ['soy', 'sugar', 'garlic'], color: '#6b3a1e', pairs: ['beef', 'belly', 'sausage', 'corn'] },
+  { id: 'chojang', name: '매콤 초장', icon: '🌶️', parts: ['gochujang', 'lemon', 'sugar'], color: '#e0442f', pairs: ['shrimp', 'fishcake', 'dumpling', 'ricecake'] },
+  { id: 'sesame_soy', name: '고소 깨간장', icon: '⚪', parts: ['soy', 'sesame', 'sesame_seed'], color: '#7a4b22', pairs: ['dumpling', 'udon', 'tofu', 'fishcake'] },
+];
+
+/** Name and colour for any 1–3 base mix: a known recipe if the parts match, else "my own sauce". */
+export function mixSauce(parts: string[]): { id: string; name: string; icon: string; color: string; pairs: string[] } {
+  const key = [...parts].sort().join('+');
+  const hit = SAUCE_RECIPES.find(r => [...r.parts].sort().join('+') === key);
+  if (hit) return hit;
+  const first = SAUCE_BASES.find(b => b.id === parts[0]);
+  return { id: `custom:${key}`, name: '나만의 소스', icon: '🥣', color: first?.color ?? '#c9a879', pairs: [] };
+}
+
+export interface TablePiece { uid: number; ing: string; slot: number; addedAt: number; flippedAt?: number }
+export interface TableCookSession {
+  tableId: string; cooker: CookerId; pieces: TablePiece[]; nextUid: number;
+  sauceParts: string[]; sauce?: string; broth?: string; score: number; eaten: number; combo: number; startedAt: number;
+}
+
+export type PieceState = 'raw' | 'flip' | 'cooking' | 'ready' | 'soft' | 'burnt';
+
+/** Where a piece is in its life, and 0..1 progress toward ready (for rings and colour). */
+export function pieceState(p: TablePiece, cooker: CookerId, now: number): { state: PieceState; progress: number; flipped: boolean } {
+  const ing = findIngredient(p.ing);
+  if (!ing) return { state: 'burnt', progress: 1, flipped: false };
+  const t = (now - p.addedAt) / 1000;
+  const half = ing.cook / 2;
+  // A forgiving window before things burn.
+  const grace = ing.grace * 1.5;
+  const needsFlip = !!ing.flip && cooker !== 'hotpot';
+  if (needsFlip && !p.flippedAt) {
+    if (t < half) return { state: 'raw', progress: (t / ing.cook), flipped: false };
+    if (t < half + grace) return { state: 'flip', progress: 0.5, flipped: false };
+    return { state: 'burnt', progress: 1, flipped: false };
+  }
+  if (needsFlip && p.flippedAt) {
+    const t2 = (now - p.flippedAt) / 1000;
+    if (t2 < half) return { state: 'cooking', progress: 0.5 + t2 / ing.cook, flipped: true };
+    if (t2 < half + grace) return { state: 'ready', progress: 1, flipped: true };
+    return { state: 'burnt', progress: 1, flipped: true };
+  }
+  if (t < ing.cook) return { state: t < ing.cook * 0.35 ? 'raw' : 'cooking', progress: t / ing.cook, flipped: false };
+  if (t < ing.cook + grace) return { state: 'ready', progress: 1, flipped: false };
+  return { state: cooker === 'hotpot' ? 'soft' : 'burnt', progress: 1, flipped: false };
+}
+
+export const sessionOf = (g: GameState): TableCookSession | null => g.tableCook ?? null;

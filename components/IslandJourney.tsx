@@ -51,8 +51,33 @@ export default function IslandJourney({ open, onClose, visiting, onTravel, onHom
         <div className="text-5xl mt-7 mb-5">{STEPS[step][0]}</div>
         <h2 className="text-xl font-black text-teal-900 mb-3">{STEPS[step][1]}</h2>
         <p className="text-sm leading-7 text-slate-600">{STEPS[step][2]}</p>
+        <BirthdayField />
         <div className="flex justify-between items-center mt-7"><button disabled={step === 0} onClick={() => setStep(step - 1)} className="text-sm text-slate-500 disabled:opacity-0">이전</button><button onClick={() => step === STEPS.length - 1 ? finish() : setStep(step + 1)} className="bg-teal-800 text-white px-5 py-3 rounded-full text-sm font-bold">{step === STEPS.length - 1 ? '나의 휴가 시작하기' : '다음 →'}</button></div>
       </section>
     </div>}
   </>;
+}
+
+/** "My birthday" (month/day), kept on this device. On that day a white goose flies a cake over. */
+function BirthdayField() {
+  const [value, setValue] = useState(() => localStorage.getItem('zoey-birthday') ?? '');
+  const [m, d] = value ? value.split('-').map(Number) : [0, 0];
+  const save = (mm: number, dd: number) => {
+    if (!mm || !dd) return;
+    const v = `${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+    localStorage.setItem('zoey-birthday', v); setValue(v);
+    window.dispatchEvent(new Event('zc-birthday-set'));
+  };
+  return <div className="mt-5 flex items-center justify-center gap-2 rounded-2xl bg-pink-50 px-3 py-2 text-xs text-pink-700">
+    <span className="font-bold">🎂 내 생일</span>
+    <label className="sr-only" htmlFor="bday-m">월</label>
+    <select id="bday-m" value={m || ''} onChange={e => save(Number(e.target.value), d || 1)} className="rounded-lg bg-white px-1 py-1">
+      <option value="">월</option>{Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{i + 1}월</option>)}
+    </select>
+    <label className="sr-only" htmlFor="bday-d">일</label>
+    <select id="bday-d" value={d || ''} onChange={e => save(m || 1, Number(e.target.value))} className="rounded-lg bg-white px-1 py-1">
+      <option value="">일</option>{Array.from({ length: 31 }, (_, i) => <option key={i} value={i + 1}>{i + 1}일</option>)}
+    </select>
+    <span className="text-pink-400">흰 기러기가 케이크를 배달해요</span>
+  </div>;
 }

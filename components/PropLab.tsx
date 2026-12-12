@@ -2,6 +2,8 @@ import React from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Text } from '@react-three/drei';
 import { RetreatModel } from './RetreatModels';
+import { TropicalPlant, TROPICAL_PLANT_IDS } from './TropicalPlants';
+import { CozyItem, COZY_ITEM_IDS, LivelyFire, PrettyMailbox, CuteUmbrellaCanopy, CuteUmbrellaHandle, GooseDelivery } from './CozyExtras';
 import { FoodDish, FOOD_DISH_IDS } from './FoodProps';
 import { ChristmasItem } from './ChristmasItems';
 import { HealingDecorItem, HEALING_DECOR_IDS, SmallLight, SMALL_LIGHT_IDS } from './HealingDecor';
@@ -30,7 +32,7 @@ export default function PropLab() {
       <ambientLight intensity={0.9} />
       <directionalLight position={[5, 10, 8]} intensity={1.2} />
       {ids.map((id, i) => <group key={id} position={[(i - (ids.length - 1) / 2) * sp, 0, 0]}>
-        {id.startsWith('kite:') ? <group position={[0, 1.2, 0]}><KiteShape id={id.slice(5)} /></group> : TREES[id] ? TREES[id] : FOOD_DISH_IDS.includes(id) ? <FoodDish meal={id} /> : id === 'photo_zone' ? <ChristmasItem kind={id} /> : HEALING_DECOR_IDS.includes(id) ? <HealingDecorItem kind={id} /> : SMALL_LIGHT_IDS.includes(id) ? <group scale={3}><SmallLight kind={id} lit /></group> : <RetreatModel item={item(id)} cooking={active} recipe={recipe} />}
+        {id === 'goose' ? <GooseDelivery target={[0, 0, 0]} onDrop={() => {}} onDone={() => {}} /> : COZY_ITEM_IDS.includes(id) ? <CozyItem kind={id} /> : id === 'fire' ? <LivelyFire /> : id === 'mailbox2' ? <PrettyMailbox isOpen={active} /> : id === 'umbrella' ? <group position={[0, 1, 0]}><CuteUmbrellaCanopy /><mesh position={[0, -0.6, 0]}><cylinderGeometry args={[0.012, 0.012, 1.2, 6]} /><meshStandardMaterial color="#f5f0e6" /></mesh><group position={[0, -1.2, 0]}><CuteUmbrellaHandle /></group></group> : TROPICAL_PLANT_IDS.includes(id) ? <TropicalPlant kind={id} /> : id.startsWith('kite:') ? <group position={[0, 1.2, 0]}><KiteShape id={id.slice(5)} /></group> : TREES[id] ? TREES[id] : FOOD_DISH_IDS.includes(id) ? <FoodDish meal={id} /> : id === 'photo_zone' ? <ChristmasItem kind={id} /> : HEALING_DECOR_IDS.includes(id) ? <HealingDecorItem kind={id} /> : SMALL_LIGHT_IDS.includes(id) ? <group scale={3}><SmallLight kind={id} lit /></group> : <RetreatModel item={item(id)} cooking={active} recipe={recipe} />}
         <Text position={[0, 2.9, 0]} fontSize={0.2} color="#203040">{id}</Text>
       </group>)}
       <OrbitControls target={[0, 0.7, 0]} />

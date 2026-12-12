@@ -134,6 +134,8 @@ export interface GameState {
   pantry?: Record<string, number>;
   meals?: Record<string, number>;
   cookingJob?: CookingJob | null;
+  /** Table cooking session (hot pot / grill / lid at a picnic table). */
+  tableCook?: import('./services/tableCook').TableCookSession | null;
   activityJob?: ActivityJob | null;
   seaFinds?: Record<string, number>;
   bookProgress?: Record<string, number>;

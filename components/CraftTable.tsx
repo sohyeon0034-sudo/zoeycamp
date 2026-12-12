@@ -36,13 +36,30 @@ export default function CraftTable({ active, kind }: { active: boolean; kind?: s
     {/* Fabric under the needle */}
     <mesh position={[0.25, 0.69, 0.05]} rotation={[0, 0.2, 0]}><boxGeometry args={[0.28, 0.006, 0.22]} /><meshStandardMaterial color="#ffd3dc" /></mesh>
 
-    {/* Fabric stack (back left) */}
-    {['#a7d3f2', '#ffe8a3', '#f7b6c2', '#c8e6b0'].map((c, i) => <mesh key={c} position={[-0.42, 0.695 + i * 0.022, 0.18]} rotation={[0, i * 0.08, 0]}><boxGeometry args={[0.3, 0.02, 0.2]} /><meshStandardMaterial color={c} /></mesh>)}
-    {/* Tomato pincushion */}
-    <group position={[-0.08, 0.71, 0.2]}>
-      <mesh scale={[1, 0.7, 1]}><sphereGeometry args={[0.05, 14, 10]} /><meshStandardMaterial color="#e5484d" /></mesh>
-      <mesh position={[0, 0.035, 0]}><coneGeometry args={[0.02, 0.02, 5]} /><meshStandardMaterial color="#4f9a45" /></mesh>
-      {[0, 1, 2].map(i => <mesh key={i} position={[Math.cos(i * 2) * 0.03, 0.05, Math.sin(i * 2) * 0.03]}><sphereGeometry args={[0.008, 6, 5]} /><meshStandardMaterial color={['#ffd86b', '#7cc7ff', '#ffffff'][i]} /></mesh>)}
+    {/* Purple polka fabric roll with a sheet unrolled across the table (back left) */}
+    <group position={[-0.36, 0.69, 0.17]}>
+      <mesh position={[0.02, 0.003, -0.02]} rotation={[0, 0.1, 0]}><boxGeometry args={[0.34, 0.006, 0.22]} /><meshStandardMaterial color="#b49cf0" roughness={0.9} /></mesh>
+      <mesh position={[-0.16, 0.045, 0]} rotation={[0.1, 0, 0]}><cylinderGeometry args={[0.045, 0.045, 0.28, 18]} /><meshStandardMaterial color="#a183e8" roughness={0.9} /></mesh>
+      {[-0.1, 0.1].map(z => <mesh key={z} position={[-0.16, 0.045, z * 1.42]} rotation={[Math.PI / 2 + 0.1, 0, 0]}><cylinderGeometry args={[0.018, 0.018, 0.01, 12]} /><meshStandardMaterial color="#d9b77a" /></mesh>)}
+      {[[-0.05, -0.06], [0.08, 0.04], [0.12, -0.08], [-0.02, 0.07]].map(([x, z], i) => <mesh key={i} position={[x, 0.007, z]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.018, 12]} /><meshStandardMaterial color="#c9b6f7" /></mesh>)}
+    </group>
+    {/* Green dome pincushion on a wooden base with colourful pins */}
+    <group position={[-0.08, 0.69, 0.2]}>
+      <mesh position={[0, 0.015, 0]}><cylinderGeometry args={[0.065, 0.07, 0.03, 20]} /><meshStandardMaterial color="#f0d7a8" /></mesh>
+      <mesh position={[0, 0.03, 0]} scale={[1, 0.75, 1]}><sphereGeometry args={[0.062, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#2f8a6c" roughness={0.9} /></mesh>
+      {['#ff6b8a', '#ffd84a', '#7cc7ff', '#b98cff', '#ff9a4a'].map((c, i) => { const a = i * 1.256; return <group key={c} position={[Math.cos(a) * 0.025, 0.06, Math.sin(a) * 0.025]} rotation={[Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35]}>
+        <mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.002, 0.002, 0.06, 4]} /><meshStandardMaterial color="#dfe3e6" metalness={0.7} /></mesh>
+        <mesh position={[0, 0.065, 0]}><boxGeometry args={[0.016, 0.016, 0.016]} /><meshStandardMaterial color={c} roughness={0.35} /></mesh>
+      </group>; })}
+    </group>
+    {/* Wooden box of thread spools */}
+    <group position={[0.06, 0.69, 0.2]} rotation={[0, -0.15, 0]}>
+      <mesh position={[0, 0.008, 0]}><boxGeometry args={[0.2, 0.016, 0.13]} /><meshStandardMaterial color="#e7c48b" /></mesh>
+      {[[-0.1, 0, 0.006, 0.13], [0.1, 0, 0.006, 0.13], [0, -0.062, 0.2, 0.006], [0, 0.062, 0.2, 0.006]].map(([x, z, w, d], i) => <mesh key={i} position={[x, 0.03, z]}><boxGeometry args={[w as number, 0.045, d as number]} /><meshStandardMaterial color="#e7c48b" /></mesh>)}
+      {['#4fb3c8', '#e5568a', '#4a5fc4', '#f0a63c', '#8bc34a', '#9a6ad6'].map((c, i) => <group key={c} position={[-0.06 + (i % 3) * 0.06, 0.04, i < 3 ? -0.03 : 0.03]}>
+        <mesh><cylinderGeometry args={[0.022, 0.022, 0.04, 14]} /><meshStandardMaterial color={c} roughness={0.7} /></mesh>
+        {[-0.022, 0.022].map(y => <mesh key={y} position={[0, y, 0]}><cylinderGeometry args={[0.027, 0.027, 0.006, 6]} /><meshStandardMaterial color="#f3dcae" /></mesh>)}
+      </group>)}
     </group>
     {/* Hand-stitching hoop with thread (visible while hand sewing) */}
     <group position={[-0.08, 0.692, -0.1]}>
@@ -50,12 +67,14 @@ export default function CraftTable({ active, kind }: { active: boolean; kind?: s
       <mesh rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.085, 20]} /><meshStandardMaterial color="#fffaf0" /></mesh>
       <group ref={thread}><mesh position={[0.02, 0.06, 0]} rotation={[0, 0, 0.4]}><cylinderGeometry args={[0.002, 0.002, 0.13, 4]} /><meshStandardMaterial color="#e5484d" /></mesh></group>
     </group>
-    {/* Scissors */}
-    <group position={[0.05, 0.692, 0.22]} rotation={[0, 0.6, 0]}>
-      {[-0.15, 0.15].map(a => <mesh key={a} rotation={[0, a, 0]} position={[0.03, 0, 0]}><boxGeometry args={[0.08, 0.004, 0.008]} /><meshStandardMaterial color="#cfd3d6" metalness={0.8} /></mesh>)}
-      {[-0.015, 0.015].map(z => <mesh key={z} position={[-0.025, 0, z]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.013, 0.004, 5, 12]} /><meshStandardMaterial color="#ff8a9a" /></mesh>)}
+    {/* Black dressmaking scissors */}
+    <group position={[-0.2, 0.696, -0.02]} rotation={[0, 0.7, 0]}>
+      {[-0.12, 0.12].map(a => <group key={a} rotation={[0, a, 0]}>
+        <mesh position={[0.07, 0, 0]} rotation={[0, 0, -Math.PI / 2]} scale={[1, 1, 0.5]}><coneGeometry args={[0.012, 0.13, 8]} /><meshStandardMaterial color="#3a3a46" metalness={0.4} roughness={0.35} /></mesh>
+      </group>)}
+      {[-0.02, 0.02].map(z => <mesh key={z} position={[-0.045, 0, z]} rotation={[Math.PI / 2, 0, 0]} scale={[1.3, 1, 1]}><torusGeometry args={[0.016, 0.006, 8, 16]} /><meshStandardMaterial color="#2a2a33" roughness={0.4} /></mesh>)}
+      <mesh position={[0, 0.006, 0]}><cylinderGeometry args={[0.006, 0.006, 0.01, 8]} /><meshStandardMaterial color="#c0c4c8" metalness={0.8} /></mesh>
     </group>
-
     {/* Bead tray with little compartments of colourful beads */}
     <group position={[-0.42, 0.69, -0.12]}>
       <mesh><boxGeometry args={[0.3, 0.02, 0.16]} /><meshStandardMaterial color="#ffffff" /></mesh>

@@ -1,5 +1,5 @@
 import { PAINT_SCENES, paintingDataUrl } from './paintings';
-import { CUP_RECIPES, INGREDIENT_ICONS, RECIPES, STARTER_PANTRY } from './retreatActivities';
+import { CUP_RECIPES, INGREDIENT_ICONS, RECIPES, STARTER_PANTRY, saunaScale } from './retreatActivities';
 import { ActivityJob, GameItem, GameState, PlayerStats, PoseType, TimeOfDay } from '../types';
 
 /**
@@ -96,7 +96,7 @@ export const knowledgeLevel = (knowledge: number) => ({
   progress: (knowledge % KNOWLEDGE_PER_LEVEL) / KNOWLEDGE_PER_LEVEL,
 });
 
-const addRest = (prev: GameState, gain: number, now: number): PlayerStats => ({
+export const addRest = (prev: GameState, gain: number, now: number): PlayerStats => ({
   ...getStats(prev),
   rest: Math.min(REST_MAX, currentRest(prev, now) + gain),
   restAt: now,
@@ -134,7 +134,7 @@ const backToShore = (station: GameItem): [number, number, number] => {
 };
 
 /** Position `dist` in front of the station along its facing direction. */
-const inFront = (station: GameItem, dist: number): [number, number, number] => {
+export const inFront = (station: GameItem, dist: number): [number, number, number] => {
   const a = station.rotation[1];
   return [station.position[0] + Math.sin(a) * dist, 0, station.position[2] + Math.cos(a) * dist];
 };
@@ -664,7 +664,7 @@ export const TIMED_ACTIVITIES: TimedActivityDef[] = [
   },
   {
     id: 'soak',
-    stationItemIds: ['japanese_onsen', 'nordic_sauna', 'blue_lagoon', 'onsen_hinoki', 'onsen_rock_pool', 'onsen_milky', 'onsen_yuzu', 'onsen_foot', 'onsen_greentea', 'onsen_sakura', 'onsen_lavender', 'onsen_rose'],
+    stationItemIds: ['japanese_onsen', 'nordic_sauna', 'beach_pool', 'blue_lagoon', 'onsen_hinoki', 'onsen_rock_pool', 'onsen_milky', 'onsen_yuzu', 'onsen_foot', 'onsen_greentea', 'onsen_sakura', 'onsen_lavender', 'onsen_rose'],
     pose: 'SIT',
     verb: '휴식',
     storyEvent: 'rested',
@@ -680,14 +680,14 @@ export const TIMED_ACTIVITIES: TimedActivityDef[] = [
         return { position: [station.position[0] - Math.sin(a) * 0.45, 0.02, station.position[2] - Math.cos(a) * 0.45], rotation: [0, a, 0] };
       }
       // Seat height so the water comes up to the chest in each bath.
-      const y = ({ nordic_sauna: 0.22, onsen_hinoki: 0.02, onsen_yuzu: 0.05, onsen_greentea: 0.05, onsen_sakura: 0.05, onsen_lavender: 0.05, onsen_rose: 0.05, onsen_rock_pool: -0.14 } as Record<string, number>)[station.itemId] ?? -0.1;
-      return { position: [station.position[0], y, station.position[2]], rotation: [0, station.rotation[1], 0] };
+      const y = ({ beach_pool: -0.35, nordic_sauna: 0.22, onsen_hinoki: 0.02, onsen_yuzu: 0.05, onsen_greentea: 0.05, onsen_sakura: 0.05, onsen_lavender: 0.05, onsen_rose: 0.05, onsen_rock_pool: -0.14 } as Record<string, number>)[station.itemId] ?? -0.1;
+      return { position: [station.position[0], y * saunaScale(station), station.position[2]], rotation: [0, station.rotation[1], 0] };
     },
-    returnAvatar: station => inFront(station, ({ nordic_sauna: 2.1, blue_lagoon: 2.8, onsen_rock_pool: 2.6, onsen_hinoki: 1.8, onsen_yuzu: 1.6, onsen_greentea: 1.6, onsen_sakura: 1.6, onsen_lavender: 1.6, onsen_rose: 1.6, onsen_foot: 0.9 } as Record<string, number>)[station.itemId] ?? 2),
+    returnAvatar: station => inFront(station, saunaScale(station) * (({ beach_pool: 2.6, nordic_sauna: 2.1, blue_lagoon: 2.8, onsen_rock_pool: 2.6, onsen_hinoki: 1.8, onsen_yuzu: 1.6, onsen_greentea: 1.6, onsen_sakura: 1.6, onsen_lavender: 1.6, onsen_rose: 1.6, onsen_foot: 0.9 } as Record<string, number>)[station.itemId] ?? 2)),
     complete: (prev, course, station, _roll, now) => {
       if (course.id === 'loyly') return { patch: { stats: addRest(prev, 55, now) }, message: '💨 치이익— 뜨끈한 증기에 온몸이 풀렸어요 · 휴식 +55' };
       const gain = course.id === 'long' ? 45 : 20;
-      const place = ({ nordic_sauna: '🧖 개운한 사우나', blue_lagoon: '🩵 우윳빛 블루라군', onsen_hinoki: '🪵 은은한 히노키 향 노천탕', onsen_rock_pool: '🪨 물소리 가득한 암반 온천', onsen_milky: '🥛 매끈매끈 유황 온천', onsen_yuzu: '🍋 상큼한 유자탕', onsen_greentea: '🍵 쌉싸름하고 향긋한 녹차탕', onsen_sakura: '🌸 꽃잎 동동 벚꽃탕', onsen_lavender: '💜 마음이 차분해지는 라벤더탕', onsen_rose: '🌹 로맨틱한 장미 꽃잎탕', onsen_foot: '🦶 발끝까지 따뜻한 족욕' } as Record<string, string>)[station?.itemId ?? ''] ?? '♨️ 따끈한 온천';
+      const place = ({ beach_pool: '🏊 바다가 보이는 인피니티 풀', nordic_sauna: '🧖 개운한 사우나', blue_lagoon: '🩵 우윳빛 블루라군', onsen_hinoki: '🪵 은은한 히노키 향 노천탕', onsen_rock_pool: '🪨 물소리 가득한 암반 온천', onsen_milky: '🥛 매끈매끈 유황 온천', onsen_yuzu: '🍋 상큼한 유자탕', onsen_greentea: '🍵 쌉싸름하고 향긋한 녹차탕', onsen_sakura: '🌸 꽃잎 동동 벚꽃탕', onsen_lavender: '💜 마음이 차분해지는 라벤더탕', onsen_rose: '🌹 로맨틱한 장미 꽃잎탕', onsen_foot: '🦶 발끝까지 따뜻한 족욕' } as Record<string, string>)[station?.itemId ?? ''] ?? '♨️ 따끈한 온천';
       return { patch: { stats: addRest(prev, gain, now) }, message: `${place} · 휴식 +${gain}` };
     },
   },
@@ -1037,7 +1037,7 @@ export const findActivity = (id?: string | null) => TIMED_ACTIVITIES.find(a => a
 export const findCourse = (job: Pick<ActivityJob, 'activityId' | 'courseId'>) => findActivity(job.activityId)?.courses.find(c => c.id === job.courseId);
 export const activityForStation = (itemId: string) => TIMED_ACTIVITIES.find(a => a.stationItemIds.includes(itemId));
 
-export const isBusy = (game: GameState) => !!(game.cookingJob || game.activityJob);
+export const isBusy = (game: GameState) => !!(game.cookingJob || game.activityJob || game.tableCook);
 
 export function startActivity(prev: GameState, activityId: string, courseId: string, stationId: string): GameState {
   const activity = findActivity(activityId);
@@ -1153,8 +1153,8 @@ const BOAT_LOG: CollectionEntry[] = [
   { id: 'flyingfish', name: '날치', icon: '🐟', note: '물 위를 휙 날아갔어요' },
   { id: 'glass_turtle', name: '유리 아래 바다거북', icon: '🐢', note: '배 밑으로 느긋하게 지나갔어요' },
   { id: 'glass_coral', name: '테이블 산호', icon: '🪸', note: '유리 바닥 아래 산호 숲' },
-  { id: 'mudskipper', name: '짱뚱어', icon: '🐸', note: '맹그로브 뿌리 위로 폴짝' },
-  { id: 'mangrove_crab', name: '맹그로브 게', icon: '🦀', note: '뿌리 사이로 옆걸음질' },
+  { id: 'mudskipper', name: '짱뚱어', icon: '🐸', note: '갯벌 위로 폴짝' },
+  { id: 'mangrove_crab', name: '라군 꽃게', icon: '🦀', note: '모래 사이로 옆걸음질' },
   { id: 'kingfisher', name: '물총새', icon: '🐦', note: '파란 깃털이 번쩍' },
 ];
 TIMED_ACTIVITIES.push({
@@ -1168,14 +1168,16 @@ TIMED_ACTIVITIES.push({
   courses: [
     { id: 'cruise', name: '해질녘 돌고래 크루즈', icon: '🐬', seconds: 20, motion: '돌고래가 나란히 헤엄쳐요', description: '섬을 한 바퀴 돌며 돌고래 만나기 · 휴식 +25', finds: ['dolphin', 'dolphin', 'flyingfish'] },
     { id: 'glass', name: '유리바닥 보트', icon: '🪟', seconds: 16, motion: '발밑 유리로 산호 구경 중', description: '배 바닥 유리로 산호와 물고기 · 휴식 +20', finds: ['glass_coral', 'glass_coral', 'glass_turtle'] },
-    { id: 'canoe', name: '맹그로브 숲 카누', icon: '🌿', seconds: 16, motion: '맹그로브 뿌리 사이로 노 젓는 중', description: '초록 숲 수로 탐험 · 휴식 +20', finds: ['mudskipper', 'mangrove_crab', 'kingfisher'] },
+    { id: 'canoe', name: '라군 카누', icon: '🛶', seconds: 16, motion: '잔잔한 라군에서 노 젓는 중', description: '맑은 물 위 카누 산책 · 휴식 +20', finds: ['mudskipper', 'mangrove_crab', 'kingfisher'] },
+    { id: 'jetski', name: '제트스키', icon: '🚤', seconds: 14, motion: '부아앙~ 물보라를 가르며 질주!', description: '섬 바깥을 신나게 한 바퀴 · 휴식 +22', finds: ['flyingfish', 'dolphin', 'flyingfish'] },
+    { id: 'pedal', name: '오리 패들보트', icon: '🦆', seconds: 18, motion: '페달 콩콩 밟으며 둥실둥실', description: '얕은 바다를 느긋하게 한 바퀴 · 휴식 +20', finds: ['glass_turtle', 'kingfisher', 'glass_coral'] },
   ],
   placeAvatar: station => local(station, 0, 5, 0),
   returnAvatar: station => inFront(station, -1.3),
   complete: (prev, course, _s, roll, now) => {
     const id = pick(course.finds, roll);
     const f = BOAT_LOG.find(x => x.id === id);
-    const gain = course.id === 'cruise' ? 25 : 20;
+    const gain = course.id === 'cruise' ? 25 : course.id === 'jetski' ? 22 : 20;
     return { patch: { seaFinds: addFind(prev, id), stats: addRest(prev, gain, now) }, message: `${f?.icon} ${f?.name}을(를) 만났어요! ${f?.note} · 휴식 +${gain}` };
   },
 });

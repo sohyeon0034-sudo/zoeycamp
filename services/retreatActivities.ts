@@ -1,4 +1,4 @@
-export const ACTIVITY_ITEMS = ['bicycle', 'yoga_mat', 'nordic_sauna', 'japanese_onsen', 'vegetable_patch', 'outdoor_kitchen', 'snorkel_spot', 'reading_nook', 'nomad_desk', 'fruit_tree', 'cocktail_bar', 'swim_ring_stand', 'blue_lagoon', 'palm_hammock', 'campfire', 'coastal_bench', 'star_blanket', 'fishing_spot', 'surfboard_rack', 'flower_bowl', 'mailbox', 'singing_bowl', 'bungeoppang_cart', 'photo_zone', 'photo_zone_flower', 'ukulele_stool', 'onsen_hinoki', 'onsen_rock_pool', 'onsen_milky', 'onsen_yuzu', 'onsen_foot', 'onsen_greentea', 'onsen_sakura', 'onsen_lavender', 'onsen_rose',
+export const ACTIVITY_ITEMS = ['bicycle', 'beach_pool', 'yoga_mat', 'nordic_sauna', 'japanese_onsen', 'vegetable_patch', 'outdoor_kitchen', 'snorkel_spot', 'reading_nook', 'nomad_desk', 'fruit_tree', 'cocktail_bar', 'swim_ring_stand', 'blue_lagoon', 'palm_hammock', 'campfire', 'coastal_bench', 'star_blanket', 'fishing_spot', 'surfboard_rack', 'flower_bowl', 'mailbox', 'singing_bowl', 'bungeoppang_cart', 'photo_zone', 'photo_zone_flower', 'ukulele_stool', 'onsen_hinoki', 'onsen_rock_pool', 'onsen_milky', 'onsen_yuzu', 'onsen_foot', 'onsen_greentea', 'onsen_sakura', 'onsen_lavender', 'onsen_rose',
   'volunteer_hut', 'sea_slide', 'craft_table', 'outdoor_cinema', 'selfcare_bath', 'sand_bath', 'ocean_swing', 'kayak_stand', 'boat_pier', 'treasure_sign', 'swim_buoys', 'tide_pool', 'plankton_cove', 'volleyball_court', 'kite_stand', 'sea_easel', 'tree_palm', 'tree_twin_palm',
   // Props with a quick interaction (see QUICK_ACTIONS in timedActivities).
   'beach_shower', 'lifeguard_tower', 'striped_parasol', 'bali_parasol', 'bali_daybed', 'outrigger_canoe', 'camping_chair', 'xmas_sleigh', 'pond', 'sandcastle', 'teddy_bear', 'snowman', 'snow_pile', 'radio', 'game_console', 'laptop', 'suitcase', 'coffee_cup', 'coconut_juice', 'coffee_pot', 'marshmallow', 'tangerine', 'tteokbokki', 'pineapple_skewer', 'asparagus_skewer', 'choco_cookie', 'gingerbread_house', 'pot', 'ramen_pot', 'camping_burner', 'xmas_tree', 'xmas_gifts', 'xmas_reindeer', 'snow_globe', 'lantern', 'candle', 'surfboard', 'duck_float'];
@@ -293,3 +293,8 @@ export function missingEssentials(placed: Array<{ itemId: string }>) {
   return ESSENTIAL_SPOTS.filter(([, itemId]) => !have.has(itemId)).map(([id, itemId, name, icon, x, z, angle]) =>
     ({ id, itemId, name, icon, category: 'FURNITURE', position: [x, 0, z] as [number, number, number], rotation: [0, angle, 0] as [number, number, number] }));
 }
+
+/** Sauna cabin sizes. Unset counts as L (the island's sauna is placed large). */
+export const SAUNA_SIZES = [{ id: 'S', scale: 0.8 }, { id: 'M', scale: 1 }, { id: 'L', scale: 1.3 }] as const;
+export const saunaScale = (item: { itemId: string; itemState?: any }) =>
+  item.itemId === 'nordic_sauna' ? (SAUNA_SIZES.find(z => z.id === (item.itemState?.size ?? 'L'))?.scale ?? 1.3) : 1;
