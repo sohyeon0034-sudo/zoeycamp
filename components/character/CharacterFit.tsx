@@ -114,10 +114,10 @@ export interface RoundOpts {
   /** A-line: how much wider the bottom is than the top. */
   flare?: number;
 }
-export const TORSO_ROUND: RoundOpts = { topRound: 0.17, topShrink: 0.5, botRound: 0.08, botShrink: 0.82, pear: 0.035, n: 2.6, belly: 0.035 };
+export const TORSO_ROUND: RoundOpts = { topRound: 0.17, topShrink: 0.5, botRound: 0.08, botShrink: 0.82, pear: 0.015, n: 2.6, belly: 0 };
 const bellyAt = (t: number, o: RoundOpts) => (o.belly ?? 0) * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.05) / 0.8))), 1.3);
 /** Strapless tops and short shells: straight across the top, softly rounded edges. */
-export const TUBE_ROUND: RoundOpts = { topRound: 0.12, topShrink: 0.9, botRound: 0.1, botShrink: 0.86, pear: 0.035, n: 2.6, belly: 0.035 };
+export const TUBE_ROUND: RoundOpts = { topRound: 0.12, topShrink: 0.9, botRound: 0.1, botShrink: 0.86, pear: 0.015, n: 2.6, belly: 0 };
 /** A-line skirt: straight at the waist, gently flared at the hem. */
 export const SKIRT_ROUND: RoundOpts = { topRound: 0.12, topShrink: 0.8, botRound: 0.06, botShrink: 0.94, pear: 0, n: 2.4, flare: 0.14 };
 export const BAND_ROUND: RoundOpts = { topRound: 0.2, topShrink: 0.94, botRound: 0.2, botShrink: 0.94, pear: 0, n: 2.6 };
