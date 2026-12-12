@@ -432,11 +432,33 @@ function CliffWaterfall() {
   </group>;
 }
 
+/** Bougainvillea and oleander bushes in magenta, pink, white and coral ringing the back of the beach. */
+function MediterraneanBlooms() {
+  const bushes = useMemo(() => Array.from({ length: 26 }, (_, i) => {
+    const a = Math.PI * 1.06 + (i / 25) * Math.PI * 0.88;
+    const r = ISLAND_RADIUS - 2.4 + ((i * 5) % 3) * 0.5;
+    return { p: [Math.cos(a) * r, 0, Math.sin(a) * r] as [number, number, number], s: 0.8 + ((i * 7) % 4) * 0.15, c: ['#e0338c', '#ff7fb6', '#ffffff', '#ff6f61', '#c2185b'][i % 5], k: i };
+  }), []);
+  return <group>{bushes.map(b => <group key={b.k} position={b.p} scale={b.s}>
+    {[[0, 0.45, 0, 0.55], [0.35, 0.35, 0.15, 0.4], [-0.35, 0.35, -0.1, 0.42], [0.05, 0.75, -0.1, 0.38]].map(([x, y, z, r], j) => <mesh key={j} position={[x, y, z]}><sphereGeometry args={[r, 10, 8]} /><meshStandardMaterial color={j % 2 ? '#3f7d3a' : '#4f8f45'} roughness={0.9} /></mesh>)}
+    {Array.from({ length: 30 }, (_, j) => { const a = j * 2.4, e = 0.05 + (j % 5) * 0.28; return <mesh key={`f${j}`} position={[Math.cos(a) * 0.58 * Math.cos(e), 0.45 + Math.sin(e) * 0.6, Math.sin(a) * 0.58 * Math.cos(e)]}><sphereGeometry args={[0.17, 7, 5]} /><meshStandardMaterial color={j % 3 === 0 ? '#ffffff' : b.c} roughness={0.6} /></mesh>; })}
+  </group>)}</group>;
+}
+
+/** Bougainvillea spilling over the top of the waterfall cliffs. */
+function CliffFlowers() {
+  return <group position={[44, 0, -30]} rotation={[0, -0.9, 0]}>
+    {Array.from({ length: 22 }, (_, i) => <mesh key={i} position={[-16 + i * 1.5, 10.6 + (i % 2) * 1.4 - (i % 3) * 0.8, 0.6 + (i % 2) * 0.4]} scale={[1.2, 0.8, 0.6]}><sphereGeometry args={[0.8, 8, 6]} /><meshStandardMaterial color={i % 3 === 1 ? '#ff7fb6' : '#e0338c'} roughness={0.8} /></mesh>)}
+  </group>;
+}
+
 export function AntalyaScenery() {
   return <group>
     {/* Snow-capped Taurus mountains rising behind the coast */}
     <MountainRange rock="#8d8f86" hills={['#4f7d4c', '#5d8a55']} snowLine={0.72} />
     <CliffWaterfall />
+    <CliffFlowers />
+    <MediterraneanBlooms />
     <Gulet position={[-12, 0, 32]} rotation={0.4} />
     <Gulet position={[20, 0, 30]} rotation={-0.6} />
     <ShoreBand color="#ece4d6" pebble="#d8cdbb" inner={ISLAND_RADIUS - 4} />

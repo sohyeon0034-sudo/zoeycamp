@@ -15,7 +15,7 @@ export const REDSEA_THEME = 'egypt-red-sea-v1';
 export const REDSEA_ISLAND = '이집트 홍해';
 export const GILI_THEME = 'bali-gili-v1';
 export const GILI_ISLAND = '발리 길리섬';
-export const OLUDENIZ_THEME = 'turkiye-antalya-v1';
+export const OLUDENIZ_THEME = 'turkiye-antalya-v2';
 export const OLUDENIZ_ISLAND = '튀르키예 안탈리아';
 export const GREEK_THEME = 'greece-cyclades-v1';
 export const GREEK_ISLAND = '그리스 산토리니 섬';
@@ -261,6 +261,12 @@ function decorateOludeniz(base: GameState): GameState {
   place('kayak_stand', 14, 12, -0.8);
   place('swim_ring_stand', 9, 16, -0.5);
   place('rocky_point', 19, -4, -1.2);
+  // Flowers everywhere: hibiscus and frangipani along the promenade, a flower arch and lavender pots
+  [[-9, -6], [9, -6], [-5, -10], [5, -10]].forEach(([x, z]) => place('tree_hibiscus', x, z));
+  place('tree_plumeria', -11, 5); place('tree_plumeria', 11, 5);
+  place('flower_arch', 0, 9.5, 0);
+  place('herb_planter', -3, 7); place('herb_planter', 3, 7); place('herb_planter', -5, -2);
+  place('flower_bowl', -2, 3); place('flower_bowl', 2, 3);
   return {
     ...base,
     islandTheme: OLUDENIZ_THEME,

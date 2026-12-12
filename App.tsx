@@ -494,7 +494,8 @@ function App() {
         if (isFriendIslandTheme(previous.islandTheme)) island = previous;
         else {
           // Refresh the old starter layout while preserving items the player added.
-          island.placedItems.push(...previous.placedItems.filter(item => !item.id.startsWith('start_tree_') && item.id !== 'host-shelter'));
+          // Starter pieces (prefix_N ids) come from the new layout; keep only what the player placed.
+          island.placedItems.push(...previous.placedItems.filter(item => !item.id.startsWith('start_tree_') && item.id !== 'host-shelter' && !/^[a-z]+_\d+$/.test(item.id)));
         }
       } catch { /* Keep the new retreat layout if the older save cannot be read. */ }
     }
