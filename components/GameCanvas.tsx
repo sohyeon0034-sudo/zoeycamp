@@ -2788,6 +2788,28 @@ const MittenHand = ({ r, side, color }: { r: number; side: number; color: string
     <mesh position={[-side * r * 0.42, r * 0.12, r * 0.62]} rotation={[0.3, 0, -side * 0.5]} scale={[0.8, 1.15, 0.8]}><sphereGeometry args={[r * 0.4, 12, 10]} /><meshToonMaterial color={color} /></mesh>
 </group>;
 
+/** A soft rounded leg: fuller at the thigh, a little slimmer at the ankle, tucked up into the hips. */
+const SoftLeg = ({ length, legW, color }: { length: number; legW: number; color: string }) => {
+    const geo = useMemo(() => {
+        const r0 = legW * 0.56, r1 = legW * 0.47, top = 0.03, pts: THREE.Vector2[] = [new THREE.Vector2(0, top + r0 * 0.3)];
+        for (let i = 1; i <= 5; i++) { const a = (i / 5) * Math.PI / 2; pts.push(new THREE.Vector2(Math.sin(a) * r0, top + Math.cos(a) * r0 * 0.3)); }
+        for (let i = 1; i <= 10; i++) { const t = i / 10; pts.push(new THREE.Vector2(r0 + (r1 - r0) * Math.pow(t, 0.8), top - t * (length + top - r1 * 0.3))); }
+        const yEnd = -length + r1 * 0.3;
+        for (let i = 1; i <= 4; i++) { const a = (i / 4) * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * r1, yEnd - Math.sin(a) * r1 * 0.3)); }
+        pts[pts.length - 1].x = 0;
+        return new THREE.LatheGeometry(pts, 20);
+    }, [length, legW]);
+    useEffect(() => () => geo.dispose(), [geo]);
+    return <mesh geometry={geo}><meshToonMaterial color={color} /></mesh>;
+};
+
+/** A round chunky sneaker: a puffy upper on a flat cream sole, toe pointing forward. */
+const RoundSneaker = ({ color, legH, footW, footH, footD }: { color: string; legH: number; footW: number; footH: number; footD: number }) => <group position={[0, -legH, 0.025]}>
+    <mesh position={[0, 0.014, 0]} scale={[footW * 0.54, 0.014, footD * 0.54]}><cylinderGeometry args={[1, 1, 2, 24]} /><meshToonMaterial color="#fbf6ec" /></mesh>
+    <mesh position={[0, 0.028, 0.004]} scale={[footW * 0.5, footH * 0.9, footD * 0.5]}><sphereGeometry args={[1, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshToonMaterial color={color} /></mesh>
+    <mesh position={[0, 0.03, footD * 0.3]} scale={[footW * 0.36, footH * 0.42, footD * 0.2]}><sphereGeometry args={[1, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshToonMaterial color={new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.25).getStyle()} /></mesh>
+</group>;
+
 /** A cocktail glass whose drink level drops slowly while it is being sipped. */
 const SippedGlass = ({ gradient }: { gradient: string[] }) => {
     const level = useRef<THREE.Group>(null);
@@ -4622,41 +4644,35 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
       <group position={[0, 0, 0]}>
         <group position={[0, hipY, 0]}>
            <group ref={leftLeg} position={[-legX, 0, 0]}>
-              <mesh position={[0, -visibleLegH / 2, 0]}>
-                 <SoftBoxGeometry args={[legW, visibleLegH, legD]} />
-                 <meshToonMaterial color={isShorts ? skinColor : getLegColor()} />
-              </mesh>
-              {avatar.shoes === 'RED_CANVAS' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#e74c3c" /></mesh>}
-              {avatar.shoes === 'GREEN_SNEAKERS' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#2ecc71" /></mesh>}
+              <SoftLeg length={visibleLegH} legW={legW} color={isShorts ? skinColor : getLegColor()} />
+              {avatar.shoes === 'RED_CANVAS' && <RoundSneaker color="#e74c3c" legH={legH} footW={footW} footH={footH} footD={footD} />}
+              {avatar.shoes === 'GREEN_SNEAKERS' && <RoundSneaker color="#2ecc71" legH={legH} footW={footW} footH={footH} footD={footD} />}
               {avatar.shoes === 'BLACK_BOOTS' && <mesh position={[0, bootY, 0.025]}><SoftBoxGeometry args={[footW, bootH, footD]} /><meshToonMaterial color="#2d3436" /></mesh>}
               {avatar.shoes === 'BLACK_SANDALS' && <mesh position={[0, sandalY, 0.025]}><SoftBoxGeometry args={[footW, footH * 0.5, footD]} /><meshStandardMaterial color="#2d3436" /></mesh>}
               {(avatar.shoes === 'COGNAC_KNEE_BOOTS' || avatar.shoes === 'CREAM_FLUFFY_BOOTS') && <FancyBoot kind={avatar.shoes} legLength={legH} legW={legW} legD={legD} footW={footW} footD={footD} />}
-              {avatar.shoes === 'GREY_SNEAKERS' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#95a5a6" /></mesh>}
-              {avatar.shoes === 'BLACK_SNEAKERS_M' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#2d3436" /></mesh>}
+              {avatar.shoes === 'GREY_SNEAKERS' && <RoundSneaker color="#95a5a6" legH={legH} footW={footW} footH={footH} footD={footD} />}
+              {avatar.shoes === 'BLACK_SNEAKERS_M' && <RoundSneaker color="#2d3436" legH={legH} footW={footW} footH={footH} footD={footD} />}
               <ExtraShoe kind={avatar.shoes} legH={legH} legW={legW} legD={legD} footW={footW} footH={footH} footD={footD} bareFootH={bareFootH} skin={skinColor} />
               {avatar.shoes === 'BAREFOOT' && (
-                  <mesh position={[0, bareFootY, 0.02]}>
-                      <SoftBoxGeometry args={[footW * 0.9, bareFootH, footD * 0.9]} />
+                  <mesh position={[0, -legH, 0.022]} scale={[footW * 0.46, bareFootH * 1.25, footD * 0.48]}>
+                      <sphereGeometry args={[1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
                       <meshToonMaterial color={skinColor} />
                   </mesh>
               )}
            </group>
            <group ref={rightLeg} position={[legX, 0, 0]}>
-               <mesh position={[0, -visibleLegH / 2, 0]}>
-                 <SoftBoxGeometry args={[legW, visibleLegH, legD]} />
-                 <meshToonMaterial color={isShorts ? skinColor : getLegColor()} />
-              </mesh>
-              {avatar.shoes === 'RED_CANVAS' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#e74c3c" /></mesh>}
-              {avatar.shoes === 'GREEN_SNEAKERS' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#2ecc71" /></mesh>}
+               <SoftLeg length={visibleLegH} legW={legW} color={isShorts ? skinColor : getLegColor()} />
+              {avatar.shoes === 'RED_CANVAS' && <RoundSneaker color="#e74c3c" legH={legH} footW={footW} footH={footH} footD={footD} />}
+              {avatar.shoes === 'GREEN_SNEAKERS' && <RoundSneaker color="#2ecc71" legH={legH} footW={footW} footH={footH} footD={footD} />}
               {avatar.shoes === 'BLACK_BOOTS' && <mesh position={[0, bootY, 0.025]}><SoftBoxGeometry args={[footW, bootH, footD]} /><meshToonMaterial color="#2d3436" /></mesh>}
               {avatar.shoes === 'BLACK_SANDALS' && <mesh position={[0, sandalY, 0.025]}><SoftBoxGeometry args={[footW, footH * 0.5, footD]} /><meshStandardMaterial color="#2d3436" /></mesh>}
               {(avatar.shoes === 'COGNAC_KNEE_BOOTS' || avatar.shoes === 'CREAM_FLUFFY_BOOTS') && <FancyBoot kind={avatar.shoes} legLength={legH} legW={legW} legD={legD} footW={footW} footD={footD} />}
-              {avatar.shoes === 'GREY_SNEAKERS' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#95a5a6" /></mesh>}
-              {avatar.shoes === 'BLACK_SNEAKERS_M' && <mesh position={[0, footY, 0.025]}><SoftBoxGeometry args={[footW, footH, footD]} /><meshToonMaterial color="#2d3436" /></mesh>}
+              {avatar.shoes === 'GREY_SNEAKERS' && <RoundSneaker color="#95a5a6" legH={legH} footW={footW} footH={footH} footD={footD} />}
+              {avatar.shoes === 'BLACK_SNEAKERS_M' && <RoundSneaker color="#2d3436" legH={legH} footW={footW} footH={footH} footD={footD} />}
               <ExtraShoe kind={avatar.shoes} legH={legH} legW={legW} legD={legD} footW={footW} footH={footH} footD={footD} bareFootH={bareFootH} skin={skinColor} />
               {avatar.shoes === 'BAREFOOT' && (
-                  <mesh position={[0, bareFootY, 0.02]}>
-                      <SoftBoxGeometry args={[footW * 0.9, bareFootH, footD * 0.9]} />
+                  <mesh position={[0, -legH, 0.022]} scale={[footW * 0.46, bareFootH * 1.25, footD * 0.48]}>
+                      <sphereGeometry args={[1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
                       <meshToonMaterial color={skinColor} />
                   </mesh>
               )}

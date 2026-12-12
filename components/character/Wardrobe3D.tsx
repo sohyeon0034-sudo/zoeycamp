@@ -71,6 +71,9 @@ function TeeCollar({ h, rim }: { h: number; rim: string }) {
   </group>;
 }
 
+const SHORTS_LEG_ROUND = { ...BAND_ROUND, botShrink: 0.97 };
+const CROP_ROUND = { ...BAND_ROUND, topRound: 0.3, topShrink: 0.5, pear: 0 };
+
 export function MixOutfit({ top, bottom, skin, legMode, w, h, d, legH, layer = false }: { top?: string; bottom?: string; skin: string; legMode: LegMode; w: number; h: number; d: number; legH: number; layer?: boolean }) {
   // layer: worn over a swimsuit, so only the pieces that are set are drawn (slightly larger) and no skin torso.
   const T = findTop(top), B = findBottom(bottom);
@@ -92,7 +95,7 @@ export function MixOutfit({ top, bottom, skin, legMode, w, h, d, legH, layer = f
       {[-1, 1].map(s => <mesh key={s} position={[s * (w / 4 + 0.01), topY, d / 2 + 0.005]}><SoftBoxGeometry args={[w / 2 - 0.03, topH, 0.03]} /><meshToonMaterial color={T.color} /></mesh>)}
       {[0.06, 0, -0.06].map(y => <mesh key={y} position={[0.025, topY + y, d / 2 + 0.024]}><sphereGeometry args={[0.009, 8, 6]} /><meshToonMaterial color={T.trim ?? '#ffffff'} /></mesh>)}
     </> : crop
-      ? <mesh position={[0, topY, 0]}><RoundTorsoGeometry args={[w + 0.03, topH, d + 0.04]} opts={{ ...BAND_ROUND, topRound: 0.3, topShrink: 0.5, pear: 0 }} /><meshToonMaterial color={topMap ? '#ffffff' : T.color} map={topMap} /></mesh>
+      ? <mesh position={[0, topY, 0]}><RoundTorsoGeometry args={[w + 0.03, topH, d + 0.04]} opts={CROP_ROUND} /><meshToonMaterial color={topMap ? '#ffffff' : T.color} map={topMap} /></mesh>
       : <mesh position={[0, topY + 0.03, 0]}><RoundTorsoGeometry args={[w + 0.03, h, d + 0.04]} /><meshToonMaterial color={topMap ? '#ffffff' : T.color} map={topMap} /></mesh>}
     {/* Rounded shoulder line: a soft yoke across the top so the torso flows into the sleeves instead of a boxy corner */}
     {T.style === 'cardigan' && <mesh position={[0, h / 2 - 0.05, T.style === 'cardigan' ? -0.02 : 0]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, (d + 0.04) / 0.11]}><capsuleGeometry args={[0.055, w - 0.07, 6, 16]} /><meshToonMaterial color={topMap ? (T.print === 'stripe' ? '#ffffff' : T.color) : T.color} /></mesh>}
@@ -111,8 +114,8 @@ export function MixOutfit({ top, bottom, skin, legMode, w, h, d, legH, layer = f
     {B.style === 'shorts' && <>
       <mesh position={[0, hipY + 0.06, 0]}><RoundTorsoGeometry args={[w + 0.04, 0.12, d + 0.05]} opts={BAND_ROUND} /><meshToonMaterial color={B.color} /></mesh>
       {legMode !== 'seated' && legMode !== 'cross' && [-1, 1].map(s => <group key={s}>
-        <mesh position={[s * 0.085, hipY - 0.04, 0]}><SoftBoxGeometry args={[0.15, 0.12, d + 0.04]} /><meshToonMaterial color={B.color} /></mesh>
-        <mesh position={[s * 0.085, hipY - 0.1, 0]}><SoftBoxGeometry args={[0.16, 0.03, d + 0.05]} /><meshToonMaterial color={B.trim ?? B.color} /></mesh>
+        <mesh position={[s * 0.088, hipY - 0.035, 0]}><RoundTorsoGeometry args={[0.16, 0.13, d * 0.8]} opts={SHORTS_LEG_ROUND} /><meshToonMaterial color={B.color} /></mesh>
+        <mesh position={[s * 0.088, hipY - 0.1, 0]}><RoundTorsoGeometry args={[0.165, 0.026, d * 0.8 + 0.008]} opts={BAND_ROUND} /><meshToonMaterial color={B.trim ?? B.color} /></mesh>
       </group>)}
     </>}
     {B.style === 'pants' && <mesh position={[0, hipY + 0.06, 0]}><RoundTorsoGeometry args={[w + 0.035, 0.12, d + 0.045]} opts={BAND_ROUND} /><meshToonMaterial color={B.color} /></mesh>}
