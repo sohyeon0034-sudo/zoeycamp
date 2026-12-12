@@ -2764,6 +2764,30 @@ const TeeSleeve = ({ armW, color }: { armW: number; color: string }) => {
     </group>;
 };
 
+/** One soft arm from shoulder to wrist: full at the top, slimmer at the wrist, rounded at both ends. */
+const SoftArm = ({ length, armW, color }: { length: number; armW: number; color: string }) => {
+    const geo = useMemo(() => {
+        const top = 0.02, r0 = armW * 0.62, r1 = armW * 0.46, pts: THREE.Vector2[] = [];
+        // Rounded shoulder cap
+        for (let i = 0; i <= 6; i++) { const a = (i / 6) * Math.PI / 2; pts.push(new THREE.Vector2(Math.sin(a) * r0, top - r0 + Math.cos(a) * r0)); }
+        // Taper toward the wrist with a soft elbow
+        for (let i = 1; i <= 10; i++) { const t = i / 10; const r = r0 + (r1 - r0) * t + Math.sin(Math.PI * t) * armW * 0.03; pts.push(new THREE.Vector2(r, top - r0 - t * (length - r0 - r1 * 0.6))); }
+        // Rounded wrist end (tucked inside the hand)
+        const yEnd = top - length + r1 * 0.4;
+        for (let i = 1; i <= 5; i++) { const a = (i / 5) * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * r1, yEnd - Math.sin(a) * r1 * 0.6)); }
+        pts[pts.length - 1].x = 0;
+        return new THREE.LatheGeometry(pts, 20);
+    }, [length, armW]);
+    useEffect(() => () => geo.dispose(), [geo]);
+    return <mesh geometry={geo}><meshToonMaterial color={color} /></mesh>;
+};
+
+/** A small round mitten hand with a little thumb on the front, inner side. side: -1 = left arm, 1 = right arm. */
+const MittenHand = ({ r, side, color }: { r: number; side: number; color: string }) => <group>
+    <mesh scale={[0.9, 1.12, 0.82]}><sphereGeometry args={[r, 18, 14]} /><meshToonMaterial color={color} /></mesh>
+    <mesh position={[-side * r * 0.42, r * 0.12, r * 0.62]} rotation={[0.3, 0, -side * 0.5]} scale={[0.8, 1.15, 0.8]}><sphereGeometry args={[r * 0.4, 12, 10]} /><meshToonMaterial color={color} /></mesh>
+</group>;
+
 /** A cocktail glass whose drink level drops slowly while it is being sipped. */
 const SippedGlass = ({ gradient }: { gradient: string[] }) => {
     const level = useRef<THREE.Group>(null);
@@ -4538,7 +4562,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   const legX = 0.1;
   // Pivot the arms a little below and inside the torso's top corner, so the rounded
   // shoulder ball (below) bridges arm and torso at any arm angle.
-  const armX = torsoW / 2 + shoulderW / 2 + 0.008;
+  const armX = torsoW / 2 + shoulderW / 2 + 0.008; // arms rest against the rounded body
   const armPivotY = shoulderY - 0.045;
   const shoulderBallR = armW * 0.66;
   const footY = -legH + footH / 2;
@@ -4682,10 +4706,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
            {/* Left Arm Pivot */}
            <group ref={leftArm} position={[-armX, 0, 0]} rotation={[0, 0, 0]}>
               {/* One smooth tapered limb from shoulder to wrist (no stacked blocks), so the arm reads as one piece */}
-              <mesh position={[0, -(taperH + armHUsed) / 2 + 0.01, 0]}>
-                  <capsuleGeometry args={[armW * 0.58, taperH + armHUsed - armW * 0.9, 6, 14]} />
-                  <meshToonMaterial color={getArmColor()} />
-              </mesh>
+              <SoftArm length={taperH + armHUsed} armW={armW} color={getArmColor()} />
               {(avatar.outfit === 'MIX' || SWIM_OUTFITS.includes(avatar.outfit)) && avatar.top && mixSleeve(avatar.top) && <TeeSleeve armW={armW} color={mixSleeve(avatar.top)!} />}
               {avatar.outfit === 'BURGUNDY_SWEAT_JEAN_SKIRT' && (
                   <mesh position={[0, -(taperH + armHUsed) + 0.02, 0]}>
@@ -4693,10 +4714,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                       <meshStandardMaterial color="#ffffff" roughness={0.6} />
                   </mesh>
               )}
-              <mesh position={[0, -(taperH + armHUsed + handHUsed / 2) + 0.018, 0]} scale={[1, 1.15, 1]}>
-                  <sphereGeometry args={[handW * 0.52, 16, 12]} />
-                  <meshToonMaterial color={skinColor} />
-              </mesh>
+              <group position={[0, -(taperH + armHUsed + handHUsed / 2) + 0.018, 0]}><MittenHand r={handW * 0.5} side={-1} color={skinColor} /></group>
               {avatar.accessories.includes('KEYBOARD') && (
                   <group position={[0, -(taperH + armH + handH / 2) + 0.02, 0.15]} rotation={[0, 0, -0.2]}>
                       <SoftBoxGeometry args={[0.2, 0.4, 0.05]} />
@@ -4712,10 +4730,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
            {/* Right Arm Pivot */}
            <group ref={rightArm} position={[armX, 0, 0]} rotation={[0, 0, 0]}>
               {/* One smooth tapered limb from shoulder to wrist (no stacked blocks), so the arm reads as one piece */}
-              <mesh position={[0, -(taperH + armHUsed) / 2 + 0.01, 0]}>
-                  <capsuleGeometry args={[armW * 0.58, taperH + armHUsed - armW * 0.9, 6, 14]} />
-                  <meshToonMaterial color={getArmColor()} />
-              </mesh>
+              <SoftArm length={taperH + armHUsed} armW={armW} color={getArmColor()} />
               {(avatar.outfit === 'MIX' || SWIM_OUTFITS.includes(avatar.outfit)) && avatar.top && mixSleeve(avatar.top) && <TeeSleeve armW={armW} color={mixSleeve(avatar.top)!} />}
               {avatar.outfit === 'BURGUNDY_SWEAT_JEAN_SKIRT' && (
                   <mesh position={[0, -(taperH + armHUsed) + 0.02, 0]}>
@@ -4723,10 +4738,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                       <meshStandardMaterial color="#ffffff" roughness={0.6} />
                   </mesh>
               )}
-              <mesh position={[0, -(taperH + armHUsed + handHUsed / 2) + 0.018, 0]} scale={[1, 1.15, 1]}>
-                  <sphereGeometry args={[handW * 0.52, 16, 12]} />
-                  <meshToonMaterial color={skinColor} />
-              </mesh>
+              <group position={[0, -(taperH + armHUsed + handHUsed / 2) + 0.018, 0]}><MittenHand r={handW * 0.5} side={1} color={skinColor} /></group>
               {avatar.pose === 'EAT' && !CUP_RECIPES.includes(mealId ?? '') && !mealId?.startsWith('cocktail:') && !mealId?.startsWith('snack:') && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.04]} rotation={[0.6, 0, 0]}>
                   {mealId?.startsWith('table:')
                     ? [-0.012, 0.012].map(x => <mesh key={x} position={[x, -0.04, 0]}><cylinderGeometry args={[0.005, 0.007, 0.22, 6]} /><meshStandardMaterial color={x < 0 ? '#e0553f' : '#2f2f52'} /></mesh>)

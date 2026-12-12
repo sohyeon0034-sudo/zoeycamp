@@ -112,7 +112,7 @@ export interface RoundOpts {
   /** Extra roundness pushed out at the front of the tummy only (back stays flat for bags). */
   belly?: number;
 }
-export const TORSO_ROUND: RoundOpts = { topRound: 0.17, topShrink: 0.5, botRound: 0.08, botShrink: 0.82, pear: 0.06, n: 2.6, belly: 0.03 };
+export const TORSO_ROUND: RoundOpts = { topRound: 0.17, topShrink: 0.5, botRound: 0.08, botShrink: 0.82, pear: 0.035, n: 2.6, belly: 0.035 };
 const bellyAt = (t: number, o: RoundOpts) => (o.belly ?? 0) * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.05) / 0.8))), 1.3);
 export const BAND_ROUND: RoundOpts = { topRound: 0.2, topShrink: 0.94, botRound: 0.2, botShrink: 0.94, pear: 0, n: 2.6 };
 
@@ -131,7 +131,8 @@ export function roundFrontZ(w: number, h: number, d: number, x: number, y: numbe
   const a = (w / 2) * k, b = (d / 2) * k;
   const u = Math.min(0.999, Math.abs(x) / a);
   const t = Math.min(1, Math.max(0, (y + h / 2) / h));
-  return b * Math.pow(1 - Math.pow(u, o.n), 1 / o.n) + bellyAt(t, o) * Math.pow(Math.max(0, 1 - u * u), 1.5);
+  const sn = Math.pow(u, o.n / 2), cs = Math.sqrt(Math.max(0, 1 - sn * sn)); // same angle the mesh uses
+  return b * Math.pow(1 - Math.pow(u, o.n), 1 / o.n) + bellyAt(t, o) * Math.pow(cs, 1.5);
 }
 
 /** A soft, seamless body shape (closed top and bottom) that fits the same w×h×d box as SoftBoxGeometry. */
