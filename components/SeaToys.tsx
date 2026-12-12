@@ -144,3 +144,25 @@ export function BeachCrabs({ groundY, radius = 20.6 }: { groundY: (x: number, z:
   });
   return <group>{crabs.map((_, i) => <group key={i} ref={el => { if (el) refs.current[i] = el; }} scale={0.9}><ToyCrab /></group>)}</group>;
 }
+
+const tubeTexCache = new Map<string, THREE.CanvasTexture>();
+function tubeStripes(color: string) {
+  let t = tubeTexCache.get(color);
+  if (t) return t;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 8;
+  const ctx = c.getContext('2d')!;
+  for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#ffffff' : color; ctx.fillRect(i * 32, 0, 32, 8); }
+  t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  tubeTexCache.set(color, t);
+  return t;
+}
+
+/** Smooth inflatable swim ring with clean alternating stripes and a small valve. Lies in the XY plane. */
+export function SwimTube({ radius = 0.34, tube = 0.13, color = '#ff8fb1' }: { radius?: number; tube?: number; color?: string }) {
+  const map = tubeStripes(color);
+  return <group>
+    <mesh castShadow><torusGeometry args={[radius, tube, 20, 48]} /><meshStandardMaterial map={map} roughness={0.35} /></mesh>
+    <mesh position={[0, radius, tube * 0.95]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[tube * 0.18, tube * 0.22, tube * 0.2, 12]} /><meshStandardMaterial color="#ffffff" /></mesh>
+    <mesh position={[radius * 0.55, radius * 0.55, tube * 0.85]} scale={[1.4, 0.6, 0.3]}><sphereGeometry args={[tube * 0.25, 10, 8]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.7} /></mesh>
+  </group>;
+}

@@ -21,11 +21,11 @@ export const RainShelter = ({ lit = false }: { lit?: boolean }) => (
   </group>
 );
 
-export const FlowerLei = ({ halfWidth = 0.215, halfDepth = 0.15 }: { halfWidth?: number; halfDepth?: number }) => (
+export const FlowerLei = ({ halfWidth = 0.215, halfDepth = 0.15, drop = 0.12 }: { halfWidth?: number; halfDepth?: number; drop?: number }) => (
   <group>
     {Array.from({ length: 18 }, (_, i) => {
       const a = i / 18 * Math.PI * 2;
-      return <group key={i} position={necklacePoint(a, halfWidth, halfDepth, 0.12)} rotation={[0, Math.PI / 2 - a, 0]}>
+      return <group key={i} position={necklacePoint(a, halfWidth, halfDepth, drop)} rotation={[0, Math.PI / 2 - a, 0]}>
         {Array.from({ length: 5 }, (_, p) => <mesh key={p} position={[Math.cos(p * Math.PI * 0.4) * 0.024, Math.sin(p * Math.PI * 0.4) * 0.024, 0]}><sphereGeometry args={[0.023, 8, 6]} /><meshToonMaterial color={i % 3 === 0 ? '#ff93b8' : '#fff5d6'} /></mesh>)}
         <mesh position={[0, 0, 0.014]}><sphereGeometry args={[0.014, 8, 6]} /><meshToonMaterial color="#f5c64d" /></mesh>
       </group>;

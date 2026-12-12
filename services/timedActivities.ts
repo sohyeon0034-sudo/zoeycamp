@@ -344,10 +344,10 @@ export const TIMED_ACTIVITIES: TimedActivityDef[] = [
       return {
         patch: { bookProgress: { ...progress, [course.id]: after }, stats: addKnowledge(prev, gain) },
         message: finished
-          ? `🎉 『${course.name}』 완독! 지식 +${gain}`
+          ? `🎉 『${course.name}』 완독! 취미 +${gain}`
           : reread
-            ? `${course.icon} 『${course.name}』 다시 읽기 · 지식 +${gain}`
-            : `${course.icon} 『${course.name}』 ${after}/${READS_PER_BOOK} 읽었어요 · 지식 +${gain}`,
+            ? `${course.icon} 『${course.name}』 다시 읽기 · 취미 +${gain}`
+            : `${course.icon} 『${course.name}』 ${after}/${READS_PER_BOOK} 읽었어요 · 취미 +${gain}`,
       };
     },
   },
@@ -904,7 +904,7 @@ TIMED_ACTIVITIES.push({
     { id: 'ifwe', name: '어쩌면, 그때 우리', icon: '☂️', seconds: 15, motion: '비 오는 밤… 눈물 한 방울', description: '한 우산 아래 두 사람의 멜로 · 휴식 +22' },
     { id: 'sunrise', name: '해 뜨기 전, 비엔나행 기차', icon: '🚆', seconds: 15, motion: '대사 하나하나에 설레는 중', description: '밤새 이야기하는 기차 로맨스 · 휴식 +22' },
     { id: 'walking_house', name: '언덕을 걷는 덜컹 오두막', icon: '🏚️', seconds: 15, motion: '덜컹덜컹 오두막이 걸어가요', description: '구름 위를 걷는 따뜻한 판타지 애니 · 휴식 +22' },
-    { id: 'ocean', name: '바다 다큐: 고래의 노래', icon: '🐋', seconds: 15, motion: '고래가 지나가요… 우와', description: '잔잔한 자연 다큐 · 휴식 +22 · 지식 +1' },
+    { id: 'ocean', name: '바다 다큐: 고래의 노래', icon: '🐋', seconds: 15, motion: '고래가 지나가요… 우와', description: '잔잔한 자연 다큐 · 휴식 +22 · 취미 +1' },
   ],
   placeAvatar: station => ({ position: [station.position[0], 0.02, station.position[2]], rotation: [0, station.rotation[1], 0] }),
   returnAvatar: station => inFront(station, -1.4),
@@ -912,7 +912,7 @@ TIMED_ACTIVITIES.push({
     const gain = 22;
     const knowledge = course.id === 'ocean' ? { knowledge: (getStats(prev).knowledge ?? 0) + 1 } : {};
     const line = ({ magic: '🪄 나도 지팡이 하나 갖고 싶어졌어요', ninja: '🍥 엔딩곡까지 따라 불렀어요!', ifwe: '☂️ 마지막 장면에서 눈물이 핑…', sunrise: '🚆 해 뜨는 장면이 오래 남아요', walking_house: '🏚️ 덜컹 오두막에 살고 싶어졌어요', ocean: '🐋 고래 노랫소리가 아직도 귓가에 맴돌아요' } as Record<string, string>)[course.id] ?? '🎬 재밌게 봤어요';
-    return { patch: { stats: { ...addRest(prev, gain, now), ...knowledge } }, message: `${line} · 휴식 +${gain}${course.id === 'ocean' ? ' · 지식 +1' : ''}` };
+    return { patch: { stats: { ...addRest(prev, gain, now), ...knowledge } }, message: `${line} · 휴식 +${gain}${course.id === 'ocean' ? ' · 취미 +1' : ''}` };
   },
 });
 
@@ -1100,6 +1100,8 @@ export function cancelActivity(prev: GameState): GameState {
  * Completes a finished job. Returns the new state and a message for the player.
  * `roll` is passed in so a React state updater stays pure (same roll → same reward).
  */
+const HOBBY_ACTIVITIES = ['fish', 'surf', 'weave', 'letter', 'uke', 'craft', 'craftshow', 'dance', 'photo', 'paint', 'kite', 'mix', 'paddle', 'volley', 'beachcomb', 'tidepool'];
+
 export function completeActivity(prev: GameState, now: number, roll: number): { state: GameState; message?: string } {
   const job = prev.activityJob;
   if (!job || now < job.finishAt) return { state: prev };
@@ -1107,10 +1109,14 @@ export function completeActivity(prev: GameState, now: number, roll: number): { 
   const course = findCourse(job);
   if (!activity || !course) return { state: { ...prev, activityJob: null, avatar: { ...prev.avatar, pose: 'IDLE' } } };
   const station = prev.placedItems.find(i => i.id === job.stationId);
-  const { patch, message, next } = activity.complete(prev, course, station, roll, now);
+  const { patch, message: baseMessage, next } = activity.complete(prev, course, station, roll, now);
+  // Hobby activities also raise the hobby score (reading and movies already add their own).
+  const hobby = HOBBY_ACTIVITIES.includes(job.activityId);
+  const message = hobby && baseMessage ? `${baseMessage} · 취미 +1` : baseMessage;
   const done: GameState = {
       ...prev,
       ...patch,
+      ...(hobby ? { stats: { ...(patch.stats ?? getStats(prev)), knowledge: (patch.stats ?? getStats(prev)).knowledge + 1 } } : {}),
       activityJob: null,
       // Keep avatar changes from the reward (e.g. a lei now worn), then step out of the pose.
       avatar: endAvatar(patch.avatar ? { ...prev, avatar: patch.avatar } : prev),
@@ -1276,10 +1282,12 @@ TIMED_ACTIVITIES.push({
 });
 
 export const KITES = [
-  { id: 'ray', name: '가오리연', icon: '🪁', colors: ['#ff7aa2', '#ffd86b'] },
-  { id: 'shield', name: '방패연', icon: '🛡️', colors: ['#ffffff', '#e5484d'] },
-  { id: 'rainbow', name: '무지개 연', icon: '🌈', colors: ['#ff6b6b', '#ffd86b', '#7fe0a8', '#7fd3ff', '#b89cff'] },
-  { id: 'octopus', name: '문어 연', icon: '🐙', colors: ['#ff9f6b', '#ffcfb0'] },
+  { id: 'ray', name: '리본 가오리연', icon: '🪁', colors: ['#ff8fb1', '#ffd6e4', '#ffd86b'] },
+  { id: 'fish', name: '라벤더 물고기 연', icon: '🐟', colors: ['#b89cff', '#e3d8ff', '#ffd86b'] },
+  { id: 'rainbow', name: '무지개 연', icon: '🌈', colors: ['#ff8a8a', '#ffc46b', '#ffe98a', '#8fe0a8', '#8fcfff', '#c1a6ff'] },
+  { id: 'star', name: '반짝 별 연', icon: '⭐', colors: ['#ffd84a', '#fff2a8', '#ff9fb4'] },
+  { id: 'heart', name: '하트 연', icon: '💗', colors: ['#ff6f91', '#ffc2d1', '#ffffff'] },
+  { id: 'octopus', name: '문어 연', icon: '🐙', colors: ['#ff9f7a', '#ffd2bd', '#ff7a8a'] },
 ];
 TIMED_ACTIVITIES.push({
   id: 'kite',

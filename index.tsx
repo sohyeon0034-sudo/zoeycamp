@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import PoseLab from './components/PoseLab';
 import PropLab from './components/PropLab';
+import { SeaLab } from './components/GameCanvas';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -12,7 +13,7 @@ if (!rootElement) {
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
-    {window.location.hash === '#poselab' ? <PoseLab /> : window.location.hash === '#proplab' ? <PropLab /> : <App />}
+    {window.location.hash === '#poselab' ? <PoseLab /> : window.location.hash === '#proplab' ? <PropLab /> : window.location.hash === '#sealab' ? <SeaLab /> : <App />}
   </React.StrictMode>
 );
 // Offline cache for the installed app (production builds only; the dev server stays uncached).

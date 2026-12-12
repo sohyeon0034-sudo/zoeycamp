@@ -33,6 +33,7 @@ button:focus-visible, input:focus-visible { outline:3px solid #6ca98c; outline-o
 .activity-bubble .cooking-bubble-track > div { background:#4fa3b8; }
 /* Progress bubbles: compact, and anchored by their bottom edge above the avatar so they never cover it. */
 .progress-bubble-anchor { transform:translate(-50%, -100%); pointer-events:none; }
+.progress-bubble-anchor.progress-bubble-side { transform:translate(6px, -50%); }
 .progress-bubble-anchor .cooking-bubble { width:auto; min-width:96px; max-width:132px; padding:4px 7px 5px; border-radius:11px; opacity:.94; }
 .progress-bubble-anchor .cooking-bubble-row { gap:3px; line-height:14px; }
 .progress-bubble-anchor .cooking-bubble-row > span:first-child { font-size:12px; }

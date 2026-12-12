@@ -6,12 +6,13 @@ import { Player } from './GameCanvas';
 import type { SocialKind } from './GameCanvas';
 import { AvatarState, PoseType } from '../types';
 import { AVATAR_OUTFITS } from '../constants';
+import { ScenicItem } from './ScenicIslands';
 
 /**
  * Debug page (#poselab): every pose side by side with the same outfit, to inspect arms and joints.
  * Not part of the game; open /zoeycamp/#poselab.
  */
-type Case = { label: string; pose: PoseType; mealId?: string; social?: SocialKind; recipe?: string; y?: number };
+type Case = { label: string; pose: PoseType; mealId?: string; social?: SocialKind; recipe?: string; y?: number; mood?: 'bliss' | 'sleep' | 'excited' | 'sleepy' | 'happy' | 'yummy' | 'joy'; outfit?: string };
 const CASES: Case[] = [
   { label: 'IDLE', pose: 'IDLE' }, { label: 'SIT', pose: 'SIT' }, { label: 'COOK', pose: 'COOK' }, { label: 'COOK drip', pose: 'COOK', recipe: 'drip' },
   { label: 'YOGA', pose: 'YOGA' }, { label: 'READ', pose: 'READ' }, { label: 'WORK', pose: 'WORK' }, { label: 'MIX', pose: 'MIX' },
@@ -24,6 +25,13 @@ const CASES: Case[] = [
   { label: 'SOC wave', pose: 'SOCIAL', social: 'wave' }, { label: 'SOC highfive', pose: 'SOCIAL', social: 'highfive' }, { label: 'SOC hug', pose: 'SOCIAL', social: 'hug' }, { label: 'SOC photo', pose: 'SOCIAL', social: 'photo' },
 ];
 
+/** ?faces=1 — expressions side by side. */
+const FACE_CASES: Case[] = [
+  { label: 'default', pose: 'IDLE' }, { label: 'happy', pose: 'IDLE', mood: 'happy' }, { label: 'yummy', pose: 'EAT', mealId: 'pancake', mood: 'yummy' },
+  { label: 'joy', pose: 'IDLE', mood: 'joy' }, { label: 'excited', pose: 'IDLE', mood: 'excited' }, { label: 'sauna', pose: 'IDLE', mood: 'bliss', outfit: 'WHITE_TOWEL_WRAP' },
+  { label: 'meditate', pose: 'MEDITATE' }, { label: 'tube', pose: 'IDLE', mood: 'happy', outfit: 'SKY_BIKINI_SKIRT' },
+];
+
 const base: AvatarState = {
   id: 'lab', gender: 'FEMALE', skinTone: 'TONE1', outfit: 'LAVENDER_CARDIGAN', shoes: 'CREAM_FLUFFY_BOOTS', hairstyle: 'LONG', blush: 'SOFT_PINK',
   accessories: ['RIBBON_BOW', 'HEADPHONES_NECK'], position: [0, 0, 0], rotation: [0, 0, 0], pose: 'IDLE',
@@ -31,15 +39,29 @@ const base: AvatarState = {
 
 function Cell({ c, x, rowY, outfit, yaw }: { c: Case; x: number; rowY: number; outfit: string; yaw: number }) {
   const ref = useRef<THREE.Group>(null);
-  const avatar = useMemo(() => ({ ...base, outfit: outfit as AvatarState['outfit'], pose: c.pose, position: [x, c.y ?? 0, 0] as [number, number, number], rotation: [0, yaw, 0] as [number, number, number] }), [c, x, outfit, yaw]);
+  const avatar = useMemo(() => ({ ...base, accessories: new URLSearchParams(window.location.search).get('lei') ? ['RIBBON_BOW', 'FLOWER_LEI'] : base.accessories, outfit: (c.outfit ?? outfit) as AvatarState['outfit'], pose: c.pose, position: [x, c.y ?? 0, 0] as [number, number, number], rotation: [0, yaw, 0] as [number, number, number] }), [c, x, outfit, yaw]);
   // Rows are stacked vertically by a parent group so each Player still stands on y = 0 locally.
   return <group position={[0, rowY, 0]}>
-    <Player avatar={avatar} playerRef={ref} mealId={c.mealId} socialKind={c.social} cookingRecipe={c.recipe} getGroundY={() => 0} />
+    <Player avatar={avatar} playerRef={ref} eyeMood={c.mood} mealId={c.mealId} socialKind={c.social} cookingRecipe={c.recipe} getGroundY={() => 0} umbrella={!!new URLSearchParams(window.location.search).get('umb')} />
     <Text position={[x, 1.75, 0]} fontSize={0.18} color="#203040" anchorX="center">{c.label}</Text>
   </group>;
 }
 
+/** ?nap=1 — lying in the palm hammock, with a lei, from three angles. */
+function NapLab({ outfit }: { outfit: string }) {
+  const ref = useRef<THREE.Group>(null);
+  const avatar = useMemo(() => ({ ...base, accessories: ['RIBBON_BOW', 'FLOWER_LEI'], outfit: outfit as AvatarState['outfit'], pose: 'NAP' as PoseType, position: [0.72, 0.6, 0] as [number, number, number], rotation: [0, Math.PI / 2, 0] as [number, number, number] }), [outfit]);
+  return <Canvas camera={{ position: [0, 2.6, 3.4], fov: 40 }}>
+    <ambientLight intensity={0.9} /><directionalLight position={[5, 10, 8]} intensity={1.2} />
+    <ScenicItem kind="palm_hammock" />
+    <Player avatar={avatar} playerRef={ref} eyeMood="sleep" getGroundY={() => 0} />
+    <OrbitControls target={[0, 0.6, 0]} />
+  </Canvas>;
+}
+
 export default function PoseLab() {
+  if (new URLSearchParams(window.location.search).get('nap')) return <div style={{ position: 'fixed', inset: 0, background: '#e9efe9' }}><KeyboardControls map={[{ name: 'forward', keys: ['ArrowUp'] }]}><NapLab outfit="LAVENDER_CARDIGAN" /></KeyboardControls></div>;
+  const faces = !!new URLSearchParams(window.location.search).get('faces');
   const [outfit, setOutfit] = useState('LAVENDER_CARDIGAN');
   const [yaw, setYaw] = useState(0);
   const cols = 6;
@@ -49,11 +71,11 @@ export default function PoseLab() {
       {[0, Math.PI / 2, Math.PI, -Math.PI / 2].map((y, i) => <button key={i} onClick={() => setYaw(y)} style={{ background: yaw === y ? '#2f6f57' : '#fff', color: yaw === y ? '#fff' : '#000', borderRadius: 6, padding: '2px 8px' }}>{['front', 'right', 'back', 'left'][i]}</button>)}
     </div>
     <KeyboardControls map={[{ name: 'forward', keys: ['ArrowUp'] }, { name: 'backward', keys: ['ArrowDown'] }, { name: 'left', keys: ['ArrowLeft'] }, { name: 'right', keys: ['ArrowRight'] }, { name: 'jump', keys: ['Space'] }]}>
-      <Canvas orthographic camera={{ position: [0, -6, 30], zoom: 42 }}>
+      <Canvas orthographic camera={{ position: faces ? [0, 1.25, 30] : [0, -6, 30], zoom: faces ? 150 : 42 }}>
         <ambientLight intensity={0.9} />
         <directionalLight position={[5, 10, 8]} intensity={1.2} />
-        {CASES.map((c, i) => <Cell key={c.label} c={c} x={(i % cols - (cols - 1) / 2) * 1.6} rowY={-Math.floor(i / cols) * 2.3} outfit={outfit} yaw={yaw} />)}
-        <OrbitControls target={[0, -6, 0]} />
+        {(faces ? FACE_CASES : CASES).map((c, i) => <Cell key={c.label} c={c} x={(i % cols - (cols - 1) / 2) * 1.6} rowY={-Math.floor(i / cols) * 2.3} outfit={outfit} yaw={yaw} />)}
+        <OrbitControls target={faces ? [0, 1.25, 0] : [0, -6, 0]} />
       </Canvas>
     </KeyboardControls>
   </div>;

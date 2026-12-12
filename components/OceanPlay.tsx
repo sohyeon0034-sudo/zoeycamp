@@ -69,12 +69,20 @@ export function BoatHull({ kind }: { kind: 'cruise' | 'glass' | 'canoe' }) {
   </group>;
 }
 
+/**
+ * Mangrove in the smooth clay-toy style: a short trunk standing on soft arched prop-roots that dip into
+ * the water, under one rounded dome canopy.
+ */
 function Mangrove({ position, s = 1 }: { position: [number, number, number]; s?: number }) {
-  const roots = useMemo(() => Array.from({ length: 7 }, (_, i) => i * 0.9), []);
+  const roots = useMemo(() => Array.from({ length: 6 }, (_, i) => (i / 6) * Math.PI * 2 + 0.3), []);
+  const bark = '#a87850';
   return <group position={position} scale={s}>
-    <mesh position={[0, 0.9, 0]}><cylinderGeometry args={[0.08, 0.11, 1.4, 7]} /><meshStandardMaterial color="#6b5440" /></mesh>
-    {roots.map((a, i) => <mesh key={i} position={[Math.cos(a) * 0.32, -0.05, Math.sin(a) * 0.32]} rotation={[Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55]}><cylinderGeometry args={[0.025, 0.035, 0.95, 5]} /><meshStandardMaterial color="#7a634c" /></mesh>)}
-    {[[0, 1.85, 0, 0.75], [0.45, 1.6, 0.2, 0.55], [-0.4, 1.65, -0.2, 0.6], [0.1, 1.55, -0.45, 0.5]].map(([x, y, z, r], i) => <mesh key={i} position={[x, y, z]} scale={[1, 0.7, 1]}><sphereGeometry args={[r, 10, 8]} /><meshStandardMaterial color={i % 2 ? '#62c25a' : '#78d468'} roughness={0.8} /></mesh>)}
+    <mesh position={[0, 0.75, 0]}><cylinderGeometry args={[0.09, 0.13, 1.1, 12]} /><meshStandardMaterial color={bark} roughness={0.85} /></mesh>
+    {/* Arched roots: half-rings standing in the water, each reaching out from the trunk */}
+    {roots.map((a, i) => <group key={i} rotation={[0, -a, 0]}>
+      <mesh position={[0.26, -0.04, 0]}><torusGeometry args={[0.24, 0.04, 8, 16, Math.PI]} /><meshStandardMaterial color={bark} roughness={0.85} /></mesh>
+    </group>)}
+    <mesh position={[0, 1.55, 0]} scale={[0.85, 0.6, 0.85]} castShadow><sphereGeometry args={[1, 28, 20]} /><meshStandardMaterial color="#6cc35e" roughness={0.7} /></mesh>
   </group>;
 }
 
@@ -223,21 +231,86 @@ export function VolleyballCourt({ active }: { active: boolean }) {
 
 // ------------------------------------------------------------------ kites
 
+/** Thick, softly bevelled clay piece from a 2D outline (faces +z, centred on the origin). */
+function ClayPiece({ shape, color, depth = 0.05, z = 0 }: { shape: THREE.Shape; color: string; depth?: number; z?: number }) {
+  const geo = useMemo(() => {
+    const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 20 });
+    g.translate(0, 0, -depth / 2 + z);
+    return g;
+  }, [shape, depth, z]);
+  return <mesh geometry={geo}><meshStandardMaterial color={color} roughness={0.6} /></mesh>;
+}
+
+const kiteShapes = {
+  diamond: (w: number, h: number) => { const s = new THREE.Shape(); s.moveTo(0, h * 0.6); s.quadraticCurveTo(w * 0.5, h * 0.12, w * 0.5, 0.05 * h); s.quadraticCurveTo(w * 0.3, -h * 0.2, 0, -h * 0.4); s.quadraticCurveTo(-w * 0.3, -h * 0.2, -w * 0.5, 0.05 * h); s.quadraticCurveTo(-w * 0.5, h * 0.12, 0, h * 0.6); return s; },
+  heart: (r: number) => { const s = new THREE.Shape(); s.moveTo(0, -r); s.bezierCurveTo(-r * 1.4, -r * 0.1, -r * 1.1, r * 1.05, 0, r * 0.45); s.bezierCurveTo(r * 1.1, r * 1.05, r * 1.4, -r * 0.1, 0, -r); return s; },
+  star: (ro: number, ri: number) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? ri : ro; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i) s.lineTo(x, y); else s.moveTo(x, y); } s.closePath(); return s; },
+  fish: (L: number) => { const s = new THREE.Shape(); s.moveTo(L * 0.5, 0); s.quadraticCurveTo(L * 0.2, L * 0.36, -L * 0.2, L * 0.12); s.lineTo(-L * 0.5, L * 0.3); s.quadraticCurveTo(-L * 0.42, 0, -L * 0.5, -L * 0.3); s.lineTo(-L * 0.2, -L * 0.12); s.quadraticCurveTo(L * 0.2, -L * 0.36, L * 0.5, 0); return s; },
+  arch: (ro: number, ri: number) => { const s = new THREE.Shape(); s.absarc(0, 0, ro, 0, Math.PI, false); s.absarc(0, 0, ri, Math.PI, 0, true); s.closePath(); return s; },
+};
+
+/** Ribbon tail with little bows, hanging below a kite. */
+function KiteTail({ color, bow, y = -0.42, n = 4 }: { color: string; bow: string; y?: number; n?: number }) {
+  return <group position={[0, y, 0]}>
+    <mesh position={[0, -n * 0.11, 0]}><boxGeometry args={[0.025, n * 0.22, 0.01]} /><meshStandardMaterial color={color} /></mesh>
+    {Array.from({ length: n }, (_, i) => <group key={i} position={[Math.sin(i * 1.3) * 0.03, -0.12 - i * 0.2, 0]}>
+      {[-1, 1].map(s => <mesh key={s} position={[s * 0.045, 0, 0]} rotation={[0, 0, s * Math.PI / 2]} scale={[1, 1, 0.4]}><coneGeometry args={[0.04, 0.08, 10]} /><meshStandardMaterial color={bow} /></mesh>)}
+      <mesh><sphereGeometry args={[0.022, 8, 6]} /><meshStandardMaterial color={bow} /></mesh>
+    </group>)}
+  </group>;
+}
+
+/** Tiny happy face for character kites. */
+function KiteFace({ y = 0, s = 1 }: { y?: number; s?: number }) {
+  return <group position={[0, y, 0.06]} scale={s}>
+    {[-1, 1].map(k => <mesh key={k} position={[k * 0.08, 0.02, 0]}><sphereGeometry args={[0.025, 10, 8]} /><meshBasicMaterial color="#3a2618" /></mesh>)}
+    <mesh position={[0, -0.04, 0]} rotation={[0, 0, Math.PI]}><torusGeometry args={[0.03, 0.009, 6, 12, Math.PI]} /><meshBasicMaterial color="#3a2618" /></mesh>
+    {[-1, 1].map(k => <mesh key={`c${k}`} position={[k * 0.13, -0.03, -0.005]} scale={[1.4, 0.8, 0.4]}><sphereGeometry args={[0.022, 8, 6]} /><meshBasicMaterial color="#ff9fb4" /></mesh>)}
+  </group>;
+}
+
 export function KiteShape({ id }: { id: string }) {
   const k = KITES.find(x => x.id === id) ?? KITES[0];
-  if (id === 'shield') return <group>
-    <mesh><planeGeometry args={[0.7, 0.9]} /><meshStandardMaterial color={k.colors[0]} side={THREE.DoubleSide} /></mesh>
-    <mesh position={[0, 0, 0.005]}><circleGeometry args={[0.15, 18]} /><meshStandardMaterial color={k.colors[1]} side={THREE.DoubleSide} /></mesh>
+  const [c0, c1, c2] = k.colors;
+  const shapes = useMemo(() => ({
+    diamond: kiteShapes.diamond(0.8, 1.0), diamondIn: kiteShapes.diamond(0.48, 0.6),
+    heart: kiteShapes.heart(0.36), heartIn: kiteShapes.heart(0.2),
+    star: kiteShapes.star(0.46, 0.22), fish: kiteShapes.fish(1.0),
+    arches: (k.colors).map((_, i) => kiteShapes.arch(0.55 - i * 0.075, 0.48 - i * 0.075)),
+  }), [k]);
+  if (id === 'fish') return <group>
+    <ClayPiece shape={shapes.fish} color={c0} />
+    {[0.0, 0.14, -0.14].map((x, i) => <mesh key={i} position={[x - 0.02, 0, 0.055]} scale={[1, 1.3, 0.3]}><sphereGeometry args={[0.06, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color={c1} /></mesh>)}
+    <mesh position={[0.3, 0.05, 0.06]}><sphereGeometry args={[0.035, 10, 8]} /><meshBasicMaterial color="#3a2618" /></mesh>
+    <group rotation={[0, 0, Math.PI / 2]} position={[-0.42, 0, 0]}><KiteTail color={c2} bow={c1} y={0} n={3} /></group>
+  </group>;
+  if (id === 'rainbow') return <group position={[0, -0.15, 0]}>
+    {shapes.arches.map((sh, i) => <ClayPiece key={i} shape={sh} color={k.colors[i]} depth={0.04} z={i * 0.004} />)}
+    {[-0.52, 0.52].map(x => <group key={x} position={[x, -0.02, 0.02]}>{[[0, 0, 0.1], [0.09, 0.02, 0.08], [-0.09, 0.02, 0.08]].map(([px, py, r], j) => <mesh key={j} position={[px, py, 0]}><sphereGeometry args={[r, 12, 10]} /><meshStandardMaterial color="#ffffff" /></mesh>)}</group>)}
+  </group>;
+  if (id === 'star') return <group>
+    <ClayPiece shape={shapes.star} color={c0} depth={0.06} />
+    <KiteFace s={0.9} />
+    <KiteTail color={c1} bow={c2} y={-0.3} />
+  </group>;
+  if (id === 'heart') return <group>
+    <ClayPiece shape={shapes.heart} color={c0} />
+    <ClayPiece shape={shapes.heartIn} color={c1} depth={0.02} z={0.05} />
+    <KiteTail color={c2} bow={c0} y={-0.38} />
   </group>;
   if (id === 'octopus') return <group>
-    <mesh scale={[1, 1.1, 0.4]}><sphereGeometry args={[0.32, 14, 10]} /><meshStandardMaterial color={k.colors[0]} /></mesh>
-    {Array.from({ length: 6 }, (_, i) => <mesh key={i} position={[-0.25 + i * 0.1, -0.6, 0]}><boxGeometry args={[0.05, 0.6, 0.01]} /><meshStandardMaterial color={k.colors[1]} /></mesh>)}
+    <mesh scale={[1, 1.05, 0.55]}><sphereGeometry args={[0.32, 22, 16]} /><meshStandardMaterial color={c0} roughness={0.6} /></mesh>
+    {[[-0.12, 0.14], [0.13, 0.1], [0.02, 0.22]].map(([x, y], i) => <mesh key={i} position={[x, y, 0.16]} scale={[1, 1, 0.4]}><sphereGeometry args={[0.035, 8, 6]} /><meshStandardMaterial color={c1} /></mesh>)}
+    <KiteFace y={-0.05} s={1.1} />
+    {Array.from({ length: 6 }, (_, i) => <group key={i} position={[-0.25 + i * 0.1, -0.3, 0]}>
+      {[0, 1, 2].map(j => <mesh key={j} position={[Math.sin(j * 1.4 + i) * 0.03, -j * 0.1, 0]} scale={[1, 1.2, 0.6]}><sphereGeometry args={[0.04 - j * 0.007, 10, 8]} /><meshStandardMaterial color={j === 2 ? c2 : c0} /></mesh>)}
+    </group>)}
   </group>;
+  // ray: rounded diamond with a lighter inset, a bow at the nose and a long ribbon tail
   return <group>
-    <mesh rotation={[0, 0, Math.PI / 4]}><planeGeometry args={[0.6, 0.6]} /><meshStandardMaterial color={k.colors[0]} side={THREE.DoubleSide} /></mesh>
-    {id === 'rainbow' && k.colors.map((c, i) => <mesh key={c} position={[0, 0.28 - i * 0.14, 0.004]}><planeGeometry args={[0.85 - Math.abs(i - 2) * 0.28, 0.12]} /><meshStandardMaterial color={c} side={THREE.DoubleSide} /></mesh>)}
-    {id === 'ray' && <mesh position={[0, -0.6, 0]}><boxGeometry args={[0.03, 0.8, 0.01]} /><meshStandardMaterial color={k.colors[1]} /></mesh>}
-    {[0, 1, 2].map(i => <mesh key={i} position={[0, -0.5 - i * 0.18, 0]} rotation={[0, 0, Math.PI / 4]}><planeGeometry args={[0.06, 0.06]} /><meshStandardMaterial color={k.colors[k.colors.length - 1]} side={THREE.DoubleSide} /></mesh>)}
+    <ClayPiece shape={shapes.diamond} color={c0} />
+    <ClayPiece shape={shapes.diamondIn} color={c1} depth={0.02} z={0.05} />
+    <KiteTail color={c2} bow={c0} y={-0.4} n={5} />
   </group>;
 }
 
@@ -245,7 +318,7 @@ export function KiteStand() {
   return <group>
     {[-0.6, 0.6].map(x => <mesh key={x} position={[x, 0.75, 0]}><cylinderGeometry args={[0.035, 0.035, 1.5, 6]} /><meshStandardMaterial color={DARK_WOOD} /></mesh>)}
     <mesh position={[0, 1.45, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.03, 0.03, 1.3, 6]} /><meshStandardMaterial color={DARK_WOOD} /></mesh>
-    {['ray', 'shield', 'rainbow'].map((id, i) => <group key={id} position={[-0.42 + i * 0.42, 1.05, 0.05]} scale={0.5}><KiteShape id={id} /></group>)}
+    {['ray', 'star', 'heart'].map((id, i) => <group key={id} position={[-0.42 + i * 0.42, 1.05, 0.05]} scale={0.5}><KiteShape id={id} /></group>)}
     <mesh position={[0.85, 0.2, 0.2]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.1, 0.1, 0.16, 14]} /><meshStandardMaterial color={WOOD} /></mesh>
   </group>;
 }

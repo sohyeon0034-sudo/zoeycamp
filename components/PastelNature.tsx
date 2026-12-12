@@ -10,6 +10,64 @@ import PalmTree from './PalmTree';
  */
 
 const ISLAND_RADIUS = 22;
+/** Where the sloping beach meets the water surface (y = -0.5). */
+export const WATERLINE_R = ISLAND_RADIUS + 1.9;
+
+/** Beach profile (radius, height) from the island's flat top down under the lagoon. */
+const BEACH_PROFILE: Array<[number, number]> = [
+  [ISLAND_RADIUS - 0.3, 0.0], [ISLAND_RADIUS + 0.3, -0.03], [ISLAND_RADIUS + 0.9, -0.13], [ISLAND_RADIUS + 1.5, -0.3],
+  [ISLAND_RADIUS + 2.1, -0.52], [ISLAND_RADIUS + 2.9, -0.74], [ISLAND_RADIUS + 4.2, -0.95], [ISLAND_RADIUS + 6.5, -1.15],
+  [ISLAND_RADIUS + 10, -1.35], [ISLAND_RADIUS + 16, -1.6], [ISLAND_RADIUS + 30, -1.9], [90, -2.2],
+];
+const beachY = (r: number) => {
+  for (let i = 1; i < BEACH_PROFILE.length; i++) {
+    const [r0, y0] = BEACH_PROFILE[i - 1], [r1, y1] = BEACH_PROFILE[i];
+    if (r <= r1) return y0 + (y1 - y0) * Math.max(0, (r - r0) / (r1 - r0));
+  }
+  return BEACH_PROFILE[BEACH_PROFILE.length - 1][1];
+};
+
+/** A flat ring laid on the beach slope (shared by the sand and the caustic light on it). */
+function slopeRing(r0: number, r1: number, rings: number, lift: number, colorAt?: (r: number, y: number) => THREE.Color) {
+  const seg = 128;
+  const pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [];
+  for (let j = 0; j <= rings; j++) {
+    const r = r0 + (r1 - r0) * Math.pow(j / rings, 1.6);
+    const y = beachY(r) + lift;
+    const c = colorAt?.(r, y);
+    for (let i = 0; i <= seg; i++) {
+      const a = (i / seg) * Math.PI * 2;
+      pos.push(Math.cos(a) * r, y, Math.sin(a) * r);
+      uv.push(i / seg, r);
+      if (c) col.push(c.r, c.g, c.b);
+    }
+  }
+  for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) {
+    const a = j * (seg + 1) + i, b = a + seg + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  if (colorAt) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * Sandy beach that slopes smoothly from the island top down into the lagoon and on to the sea floor,
+ * so dry sand, wet sand and the sandy shallows read as one continuous shore (no cliff edge).
+ */
+export function BeachSlope({ topColor }: { topColor: string }) {
+  const geo = useMemo(() => {
+    // One continuous gradient by distance only (no wet/dry bands): island sand → pale shallows → soft far sand.
+    const dry = new THREE.Color(topColor), pale = new THREE.Color('#fbf0d6'), far = new THREE.Color('#efdcb0');
+    const ss = (e0: number, e1: number, x: number) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+    return slopeRing(ISLAND_RADIUS - 0.3, 90, 48, 0, r => dry.clone().lerp(pale, ss(ISLAND_RADIUS - 0.3, ISLAND_RADIUS + 6, r)).lerp(far, ss(ISLAND_RADIUS + 8, ISLAND_RADIUS + 45, r)));
+  }, [topColor]);
+  return <mesh geometry={geo} receiveShadow><meshStandardMaterial vertexColors roughness={1} side={THREE.DoubleSide} /></mesh>;
+}
 
 export type SkyMood = 'day' | 'sunset' | 'pink' | 'dawn' | 'sunrise' | 'night';
 
@@ -55,10 +113,8 @@ function cloudPuffs(seed: number) {
   for (let i = 0; i < 9; i++) { const u = i / 8 - 0.5; puffs.push({ p: [u * width, 0.4 + rnd() * 0.3, (rnd() - 0.5) * 1.6], r: 1.5 + rnd() * 0.6 }); }
   // dome
   for (let i = 0; i < 6; i++) { const u = i / 5 - 0.5; const h = Math.cos(u * Math.PI) ; puffs.push({ p: [u * width * 0.7, 1.4 + h * 1.6 + rnd() * 0.4, (rnd() - 0.5) * 1.4], r: 1.6 + h * 0.9 + rnd() * 0.4 }); }
-  // small rim puffs for a detailed outline
-  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI; const rr = width * 0.5 + 0.4; puffs.push({ p: [Math.cos(a) * rr * (0.85 + rnd() * 0.2), 0.6 + Math.sin(a) * (2.6 + rnd() * 0.6), (rnd() - 0.5) * 2.2], r: 0.55 + rnd() * 0.45 }); }
-  // soft pink belly
-  for (let i = 0; i < 5; i++) { const u = i / 4 - 0.5; puffs.push({ p: [u * width * 0.8, -0.15, 0.6 + (rnd() - 0.5)], r: 1.2 + rnd() * 0.4, pink: true }); }
+  // flat, soft white underside (no small rim balls, no pink)
+  for (let i = 0; i < 4; i++) { const u = i / 3 - 0.5; puffs.push({ p: [u * width * 0.75, 0.0, (rnd() - 0.5) * 0.8], r: 1.6 + rnd() * 0.3, pink: true }); }
   return puffs;
 }
 
@@ -70,11 +126,9 @@ export function PuffyClouds({ tint = '#ffd6ea' }: { tint?: string }) {
   ].map(([a, r, y, s], i) => ({ pos: [Math.cos(a) * r, y, Math.sin(a) * r] as [number, number, number], s, puffs: cloudPuffs(i + 1) })), []);
   useFrame((_, delta) => { if (group.current) group.current.rotation.y += delta * 0.004; });
   return <group ref={group}>{clouds.map((c, i) => <group key={i} position={c.pos} scale={c.s} rotation={[0, -Math.atan2(c.pos[2], c.pos[0]) + Math.PI / 2, 0]}>
-    {c.puffs.map((p, k) => <mesh key={k} position={p.p} scale={p.pink ? [1.3, 0.45, 0.9] : [1, 0.92, 0.9]}>
+    {c.puffs.map((p, k) => <mesh key={k} position={p.p} scale={p.pink ? [1.4, 0.5, 0.95] : [1, 0.92, 0.9]}>
       <sphereGeometry args={[p.r, 20, 14]} />
-      {p.pink
-        ? <meshStandardMaterial color={tint} emissive={tint} emissiveIntensity={0.25} roughness={1} />
-        : <meshStandardMaterial color="#ffffff" emissive="#f4f8ff" emissiveIntensity={0.28} roughness={1} />}
+      <meshStandardMaterial color="#ffffff" emissive="#f4f8ff" emissiveIntensity={0.28} roughness={1} />
     </mesh>)}
   </group>)}</group>;
 }
@@ -103,28 +157,23 @@ export function ShoreWater({ night = false }: { night?: boolean }) {
     foamTex.offset.x = t * 0.004;
   });
   return <group>
-    {/* Shallow lagoon colour around the island */}
-    <mesh position={[0, -0.485, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
-      <ringGeometry args={[ISLAND_RADIUS - 1, ISLAND_RADIUS + 9, 96, 1]} />
-      <meshBasicMaterial color={night ? '#3a6f8f' : '#9ff2e6'} transparent opacity={0.45} depthWrite={false} />
-    </mesh>
     <mesh ref={foamA} position={[0, -0.47, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
-      <ringGeometry args={[ISLAND_RADIUS - 0.4, ISLAND_RADIUS + 0.9, 128, 1]} />
+      <ringGeometry args={[WATERLINE_R - 0.5, WATERLINE_R + 0.6, 128, 1]} />
       <meshBasicMaterial map={foamTex} color="#ffffff" transparent opacity={0.9} depthWrite={false} />
     </mesh>
     <mesh ref={foamB} position={[0, -0.475, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
-      <ringGeometry args={[ISLAND_RADIUS + 1.2, ISLAND_RADIUS + 1.6, 128, 1]} />
+      <ringGeometry args={[WATERLINE_R + 0.9, WATERLINE_R + 1.2, 128, 1]} />
       <meshBasicMaterial color="#ffffff" transparent opacity={0.4} depthWrite={false} />
     </mesh>
   </group>;
 }
 
 /** Four-point star sparkles twinkling on the water near the island. */
-export function StarSparkles({ count = 36 }: { count?: number }) {
+export function StarSparkles({ count = 70 }: { count?: number }) {
   const refs = useRef<THREE.Group[]>([]);
   const stars = useMemo(() => Array.from({ length: count }, (_, i) => {
-    const a = i * 2.399 + 0.3, r = ISLAND_RADIUS + 3 + ((i * 37) % 100) / 100 * 22;
-    return { x: Math.cos(a) * r, z: Math.sin(a) * r, s: 0.35 + (i % 4) * 0.12, phase: i * 1.37, speed: 1.2 + (i % 5) * 0.35 };
+    const a = i * 2.399 + 0.3, r = WATERLINE_R + 2 + Math.pow(((i * 37) % 100) / 100, 0.8) * 30;
+    return { x: Math.cos(a) * r, z: Math.sin(a) * r, s: 0.3 + (i % 4) * 0.1, phase: i * 1.37, speed: 1.6 + (i % 5) * 0.45 };
   }), [count]);
   useFrame(({ clock, camera }) => {
     const t = clock.elapsedTime;
@@ -132,12 +181,13 @@ export function StarSparkles({ count = 36 }: { count?: number }) {
       if (!g) return;
       const st = stars[i];
       const k = Math.max(0, Math.sin(t * st.speed + st.phase));
-      g.scale.setScalar(st.s * k * k);
+      g.scale.setScalar(st.s * Math.pow(k, 3));
       g.quaternion.copy(camera.quaternion);
     });
   });
-  return <group>{stars.map((s, i) => <group key={i} ref={el => { if (el) refs.current[i] = el; }} position={[s.x, -0.2, s.z]}>
-    {[0, Math.PI / 2].map(r => <mesh key={r} rotation={[0, 0, r]}><planeGeometry args={[1.2, 0.12]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.95} depthWrite={false} blending={THREE.AdditiveBlending} /></mesh>)}
+  return <group>{stars.map((s, i) => <group key={i} ref={el => { if (el) refs.current[i] = el; }} position={[s.x, -0.4, s.z]}>
+    {[0, Math.PI / 2].map(r => <mesh key={r} rotation={[0, 0, r]}><planeGeometry args={[1.3, 0.1]} /><meshBasicMaterial color={i % 3 ? '#ffffff' : '#fff4c2'} transparent opacity={0.95} depthWrite={false} blending={THREE.AdditiveBlending} /></mesh>)}
+    <mesh><circleGeometry args={[0.12, 12]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.9} depthWrite={false} blending={THREE.AdditiveBlending} /></mesh>
   </group>)}</group>;
 }
 
@@ -151,4 +201,52 @@ export function DistantIslets() {
     {Array.from({ length: it.palms }, (_, k) => <group key={k} position={[(k - (it.palms - 1) / 2) * 1.6, 1.2, -0.6]} scale={0.7}><PalmTree height={2.6} lean={0.2 + k * 0.1} seed={i * 3 + k} /></group>)}
     {[[-3.4, 0.6], [3.2, 0.9]].map(([x, z], k) => <mesh key={k} position={[x, 0.2, z]} scale={[1, 0.7, 0.9]}><dodecahedronGeometry args={[0.6, 1]} /><meshStandardMaterial color="#d9cbb4" roughness={0.9} /></mesh>)}
   </group>)}</group>;
+}
+
+/**
+ * Dancing light ripples (caustics) on the sandy lagoon floor: a soft web of bright lines laid on the
+ * seabed slope and drifting slowly, added on top of the sand.
+ */
+export function SeabedCaustics() {
+  const geo = useMemo(() => slopeRing(WATERLINE_R + 0.2, ISLAND_RADIUS + 26, 24, 0.02), []);
+  const tex = useMemo(() => {
+    const S = 256, c = document.createElement('canvas'); c.width = S; c.height = S;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, S, S);
+    // Cells: jittered grid points; draw each cell's rounded outline as a glowing line.
+    // One jittered point per grid cell; only the 3x3 neighbouring cells are checked (fast to build).
+    const G = 6, cell = S / G;
+    const pt = (gx: number, gy: number): [number, number] => {
+      const x = ((gx % G) + G) % G, y = ((gy % G) + G) % G;
+      return [(gx + 0.2 + ((x * 7 + y * 13) % 10) / 16) * cell, (gy + 0.2 + ((x * 11 + y * 5) % 10) / 16) * cell];
+    };
+    const img = ctx.getImageData(0, 0, S, S);
+    for (let yy = 0; yy < S; yy++) for (let xx = 0; xx < S; xx++) {
+      let d1 = 1e9, d2 = 1e9;
+      const cx = Math.floor(xx / cell), cy = Math.floor(yy / cell);
+      for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+        const [px, py] = pt(cx + ox, cy + oy);
+        const d = Math.hypot(xx - px, yy - py);
+        if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+      }
+      const edge = Math.max(0, 1 - (d2 - d1) / 4);
+      const v = Math.pow(edge, 1.6) * 255;
+      const k = (yy * S + xx) * 4; img.data[k] = v; img.data[k + 1] = v; img.data[k + 2] = v; img.data[k + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(44, 0.34);
+    return t;
+  }, []);
+  const tex2 = useMemo(() => { const t = tex.clone(); t.needsUpdate = true; t.repeat.set(34, 0.27); return t; }, [tex]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    tex.offset.set(t * 0.004, t * 0.02);
+    tex2.offset.set(-t * 0.003, -t * 0.015 + 0.3);
+  });
+  // Warm-white light web, brightest in the shallows and fading toward deeper water.
+  return <group>
+    {[tex, tex2].map((m, i) => <mesh key={i} geometry={geo} renderOrder={0}>
+      <meshBasicMaterial map={m} color={i ? '#fff3c4' : '#ffffff'} transparent opacity={i ? 0.1 : 0.16} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+    </mesh>)}
+  </group>;
 }

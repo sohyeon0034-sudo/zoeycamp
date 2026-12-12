@@ -6,9 +6,12 @@ import * as THREE from 'three';
 import SeaSlide from './SeaSlide';
 import CraftTable from './CraftTable';
 import { FoodDish, FOOD_DISH_IDS } from './FoodProps';
+import { ToyFruit } from './SmoothNature';
 import OutdoorCinema from './OutdoorCinema';
 import SelfCareBath from './SelfCareBath';
 import { BoatPier, KayakStand, KiteStand, PlanktonCove, SeaEasel, SwimBuoys, TidePool, TreasureSign, VolleyballCourt } from './OceanPlay';
+import { SwimTube } from './SeaToys';
+import { CuteFryPan, CuteKettle, CutePot, CuteSquarePan } from './CuteCookware';
 import { CRAFT_GOODS } from '../services/timedActivities';
 import { useFrame } from '@react-three/fiber';
 import { GameItem } from '../types';
@@ -104,59 +107,47 @@ function Cookware({ kind, recipe }: { kind: string; recipe: string }) {
   const handle = (len = 0.22, x = 0.2) => <mesh position={[x, 0.03, 0]} rotation={[0, 0, Math.PI / 2 - 0.15]}><cylinderGeometry args={[0.012, 0.014, len, 8]} /><meshStandardMaterial color="#2b2b2e" /></mesh>;
   switch (kind) {
     case 'wok': return <group>
-      <mesh position={[0, 0.05, 0]}><sphereGeometry args={[0.15, 20, 10, 0, Math.PI * 2, Math.PI / 1.7, Math.PI - Math.PI / 1.7]} />{metal}</mesh>
-      {handle(0.25, 0.25)}
-      {[0.06, 0.045, 0.03].map((r, i) => <mesh key={r} position={[0, 0.0 + i * 0.006, 0]} rotation={[Math.PI / 2, 0, i]}><torusGeometry args={[r, 0.009, 4, 18]} /><meshStandardMaterial color="#f0c46a" /></mesh>)}
-      <mesh position={[0.03, 0.01, 0.03]}><sphereGeometry args={[0.016, 8, 6]} /><meshStandardMaterial color="#e1442f" /></mesh>
+      <CuteFryPan color="#f4cf4d" r={0.16} />
+      {[0.06, 0.045, 0.03].map((r, i) => <mesh key={r} position={[0, 0.02 + i * 0.006, 0]} rotation={[Math.PI / 2, 0, i]}><torusGeometry args={[r, 0.009, 4, 18]} /><meshStandardMaterial color="#f0c46a" /></mesh>)}
+      <mesh position={[0.03, 0.03, 0.03]}><sphereGeometry args={[0.016, 8, 6]} /><meshStandardMaterial color="#e1442f" /></mesh>
     </group>;
     case 'tamago': return <group>
-      <mesh position={[0, 0.02, 0]}><boxGeometry args={[0.2, 0.035, 0.16]} />{metal}</mesh>
-      <mesh position={[0, 0.032, 0]}><boxGeometry args={[0.18, 0.012, 0.14]} /><meshStandardMaterial color="#f7d35a" /></mesh>
-      <mesh position={[-0.03, 0.05, 0]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.025, 0.025, 0.13, 14]} /><meshStandardMaterial color="#f2c94e" /></mesh>
-      {handle(0.22, 0.2)}
+      <CuteSquarePan color="#ff9fb4" />
+      <mesh position={[0, 0.048, 0]}><boxGeometry args={[0.16, 0.012, 0.12]} /><meshStandardMaterial color="#f7d35a" /></mesh>
+      <mesh position={[-0.03, 0.068, 0]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.025, 0.025, 0.13, 14]} /><meshStandardMaterial color="#f2c94e" /></mesh>
     </group>;
     case 'grill': return <group>
-      <mesh position={[0, 0.015, 0]}><boxGeometry args={[0.26, 0.025, 0.18]} />{metal}</mesh>
-      {[-0.08, -0.04, 0, 0.04, 0.08].map(x => <mesh key={x} position={[x, 0.03, 0]}><boxGeometry args={[0.008, 0.01, 0.17]} /><meshStandardMaterial color="#2b2b2e" /></mesh>)}
-      <mesh position={[0, 0.045, 0]} scale={[0.1, 0.022, 0.04]}><sphereGeometry args={[1, 14, 8]} /><meshStandardMaterial color="#c98a45" /></mesh>
-      {handle(0.18, 0.21)}
+      <CuteSquarePan color="#9fd8e0" w={0.24} d={0.18} ridges />
+      <mesh position={[0, 0.06, 0]} scale={[0.1, 0.022, 0.04]}><sphereGeometry args={[1, 14, 8]} /><meshStandardMaterial color="#c98a45" /></mesh>
     </group>;
     case 'shallow': return <group>
-      <mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.16, 0.14, 0.05, 24, 1, true]} /><meshStandardMaterial color="#3f4a50" metalness={0.6} side={THREE.DoubleSide} /></mesh>
-      <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.15, 24]} /><meshStandardMaterial color="#d63b2b" /></mesh>
+      <CuteFryPan color="#9fe0c0" r={0.17} />
+      <mesh position={[0, 0.032, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.15, 24]} /><meshStandardMaterial color="#d63b2b" /></mesh>
       {Array.from({ length: 6 }, (_, i) => <mesh key={i} position={[Math.cos(i * 1.05) * 0.07, 0.04, Math.sin(i * 1.05) * 0.07]} rotation={[Math.PI / 2, 0, i]}><capsuleGeometry args={[0.011, 0.04, 4, 6]} /><meshStandardMaterial color="#ffd9c8" /></mesh>)}
-      {[-1, 1].map(s => <mesh key={s} position={[s * 0.17, 0.045, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.02, 0.006, 4, 10, Math.PI]} /><meshStandardMaterial color="#2b2b2e" /></mesh>)}
     </group>;
     case 'jeongol': return <group position={[0, -0.04, 0]}><FoodModel meal="shabu" /></group>;
     case 'ramenpot': return <group>
-      <mesh position={[0, 0.06, 0]}><cylinderGeometry args={[0.11, 0.1, 0.1, 20, 1, true]} /><meshStandardMaterial color="#e8c35a" metalness={0.7} roughness={0.3} side={THREE.DoubleSide} /></mesh>
-      <mesh position={[0, 0.012, 0]}><cylinderGeometry args={[0.1, 0.1, 0.01, 20]} /><meshStandardMaterial color="#e8c35a" metalness={0.7} /></mesh>
+      <CutePot color="#f4cf4d" r={0.11} h={0.1} />
       <mesh position={[0, 0.09, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.105, 20]} /><meshStandardMaterial color="#e0823a" /></mesh>
       {[0.05, 0.035].map((r, i) => <mesh key={r} position={[0, 0.095, 0]} rotation={[Math.PI / 2, 0, i]}><torusGeometry args={[r, 0.006, 4, 16]} /><meshStandardMaterial color="#f2d16b" /></mesh>)}
-      {[-1, 1].map(s => <mesh key={s} position={[s * 0.12, 0.09, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.018, 0.005, 4, 10, Math.PI]} /><meshStandardMaterial color="#e8c35a" metalness={0.7} /></mesh>)}
     </group>;
     case 'stockpot': return <group>
-      <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[0.12, 0.12, 0.2, 22]} />{metal}</mesh>
+      <CutePot color="#ff9fb4" r={0.12} h={0.2} />
       <mesh position={[0, 0.2, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.115, 22]} /><meshStandardMaterial color="#d9432c" /></mesh>
       <mesh position={[0.05, 0.25, 0]} rotation={[0, 0, -0.5]}><cylinderGeometry args={[0.008, 0.008, 0.2, 6]} /><meshStandardMaterial color="#a77b4f" /></mesh>
-      {[-1, 1].map(s => <mesh key={s} position={[s * 0.13, 0.17, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.022, 0.007, 4, 10, Math.PI]} /><meshStandardMaterial color="#2b2b2e" /></mesh>)}
     </group>;
     case 'takoyaki': return <group>
       <mesh position={[0, 0.02, 0]}><boxGeometry args={[0.24, 0.03, 0.18]} /><meshStandardMaterial color="#2b2b2e" metalness={0.5} /></mesh>
       {Array.from({ length: 12 }, (_, i) => <mesh key={i} position={[-0.09 + (i % 4) * 0.06, 0.04, -0.05 + Math.floor(i / 4) * 0.05]}><sphereGeometry args={[0.022, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color={i % 3 ? '#c98a45' : '#e8c27a'} /></mesh>)}
       {handle(0.14, 0.18)}
     </group>;
-    case 'kettle': return <group>
-      <mesh position={[0, 0.08, 0]} scale={[1, 0.85, 1]}><sphereGeometry args={[0.09, 18, 14]} /><meshStandardMaterial color={recipe === 'drip' ? '#c9ced2' : '#e8eef0'} metalness={0.6} roughness={0.25} /></mesh>
-      <mesh position={[0.1, 0.1, 0]} rotation={[0, 0, -0.9]}><cylinderGeometry args={[0.008, 0.016, 0.12, 8]} /><meshStandardMaterial color="#c9ced2" metalness={0.6} /></mesh>
-      <mesh position={[0, 0.17, 0]} rotation={[0, 0, 0]}><torusGeometry args={[0.05, 0.008, 6, 14, Math.PI]} /><meshStandardMaterial color="#2b2b2e" /></mesh>
-    </group>;
+    case 'kettle': return <CuteKettle color={recipe === 'drip' ? '#9fd8e0' : '#ffd6e4'} />;
     default: return null;
   }
 }
 
 /** Outdoor kitchen: long counter, four-burner cooktop, cutting board, spice shelf and hanging utensils. */
-function OutdoorKitchen({ recipe, meal }: { recipe?: string; meal?: string }) {
+function OutdoorKitchen({ recipe, meal, stationId }: { recipe?: string; meal?: string; stationId?: string }) {
   const burners: Array<[number, number]> = [[0.45, -0.15], [0.85, -0.15], [0.45, 0.17], [0.85, 0.17]];
   const ware = recipe ? COOKWARE[recipe] : undefined;
   const onBoard = ware === 'board';
@@ -203,7 +194,11 @@ function OutdoorKitchen({ recipe, meal }: { recipe?: string; meal?: string }) {
       {onBoard && recipe === 'riceball' && <group position={[0, 0.0, 0]}><mesh position={[-0.1, 0.05, 0]}><sphereGeometry args={[0.07, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#fffaf0" /></mesh><mesh position={[-0.1, 0.012, 0]}><cylinderGeometry args={[0.09, 0.07, 0.03, 16]} /><meshStandardMaterial color="#5a8fb0" /></mesh></group>}
     </group>
     {/* Finished dish waiting on the counter */}
-    {meal && <group position={[-0.05, 0.535, 0.12]}><FoodModel meal={meal} /></group>}
+    {meal && <group position={[-0.05, 0.535, 0.12]} onPointerDown={e => e.stopPropagation()} onPointerUp={e => { e.stopPropagation(); window.dispatchEvent(new CustomEvent('zc-meal-tap', { detail: { stationId, meal } })); }}>
+      <FoodModel meal={meal} />
+      {/* Generous invisible tap target around the plate */}
+      <mesh position={[0, 0.08, 0]} visible={false}><boxGeometry args={[0.42, 0.22, 0.36]} /><meshBasicMaterial /></mesh>
+    </group>}
     {/* Spice tray on the counter */}
     <mesh position={[-0.6, 0.54, -0.33]}><boxGeometry args={[0.78, 0.02, 0.12]} /><meshStandardMaterial color="#8a6544" /></mesh>
     {['#e0443a', '#f2c14e', '#6aa84f', '#b98a57', '#ffffff', '#7a4a2b'].map((c, i) => <group key={i} position={[-0.9 + i * 0.12, 0.6, -0.33]}>
@@ -702,8 +697,7 @@ function SwimRingStand({ active }: { active: boolean }) {
     {[-0.62, 0.62].map(x => <mesh key={x} position={[x, 0.5, 0]}><boxGeometry args={[0.07, 1, 0.07]} /><meshStandardMaterial color="#8a6544" /></mesh>)}
     <mesh position={[0, 0.95, 0]}><boxGeometry args={[1.35, 0.06, 0.07]} /><meshStandardMaterial color="#8a6544" /></mesh>
     {rings.filter((_, i) => !(active && i === 0)).map(r => <group key={r.x} position={[r.x, 0.62, 0.06]}>
-      <mesh><torusGeometry args={[0.25, 0.1, 12, 28]} /><meshStandardMaterial color={r.c} /></mesh>
-      {[0, 1, 2, 3].map(i => <mesh key={i} position={[Math.cos(i * Math.PI / 2) * 0.25, Math.sin(i * Math.PI / 2) * 0.25, 0]} rotation={[0, 0, i * Math.PI / 2]}><torusGeometry args={[0.1, 0.035, 6, 10, Math.PI]} /><meshStandardMaterial color="#ffffff" /></mesh>)}
+      <SwimTube radius={0.25} tube={0.1} color={r.c} />
     </group>)}
   </group>;
 }
@@ -713,11 +707,10 @@ function FruitTree({ crop, plantedAt }: { crop: string | null; plantedAt?: numbe
   const growth = plantedAt ? Math.min(1, (Date.now() - plantedAt) / FRUIT_GROW_TIME) : 0;
   const color = FRUIT_TREES.find(f => f.id === crop)?.color ?? '#ffe14d';
   const scale = crop ? 0.6 + growth * 0.4 : 0.55;
-  const leaf = crop === 'cherry' ? '#78b45a' : crop === 'lime' ? '#4f9a45' : '#5aa04a';
-  const leafLight = crop === 'cherry' ? '#93c76c' : '#72b85a';
+  const leafLight = crop === 'cherry' ? '#8fd468' : crop === 'lime' ? '#6cc35e' : '#7fcf5a';
   // Crown ellipsoid (centre and radii) — fruit sits slightly outside this surface.
   const cy = 1.55, rx = 0.82, ry = 0.62;
-  const spots = Array.from({ length: 14 }, (_, i) => {
+  const spots = Array.from({ length: 9 }, (_, i) => {
     const a = i * 2.39 + 0.3;
     const e = [-0.45, -0.1, 0.25, 0.55][i % 4];
     return [Math.cos(e) * Math.cos(a) * rx * 1.06, cy + Math.sin(e) * ry * 1.06, Math.cos(e) * Math.sin(a) * rx * 1.06] as [number, number, number];
@@ -725,26 +718,10 @@ function FruitTree({ crop, plantedAt }: { crop: string | null; plantedAt?: numbe
   return <group>
     <mesh position={[0, 0.06, 0]}><cylinderGeometry args={[0.45, 0.5, 0.12, 16]} /><meshStandardMaterial color="#805735" /></mesh>
     <group scale={scale}>
-      {/* Trunk in two slightly bent segments, with a short branch */}
-      <mesh position={[0.02, 0.45, 0]} rotation={[0, 0, -0.06]} castShadow><cylinderGeometry args={[0.08, 0.12, 0.8, 8]} /><meshStandardMaterial color="#7a5636" /></mesh>
-      <mesh position={[-0.02, 1.05, 0]} rotation={[0, 0, 0.1]} castShadow><cylinderGeometry args={[0.06, 0.08, 0.6, 8]} /><meshStandardMaterial color="#7a5636" /></mesh>
-      <mesh position={[0.16, 1.05, 0.05]} rotation={[0.2, 0, -0.8]}><cylinderGeometry args={[0.03, 0.045, 0.4, 6]} /><meshStandardMaterial color="#7a5636" /></mesh>
-      {/* Rounded crown: a darker core covered in many small leaf puffs (lighter toward the top) */}
-      <mesh position={[0, cy, 0]} scale={[rx * 0.92, ry * 0.92, rx * 0.92]} castShadow><sphereGeometry args={[1, 20, 14]} /><meshStandardMaterial color={leaf} roughness={0.85} /></mesh>
-      {Array.from({ length: 28 }, (_, i) => {
-        const y = 1 - (i / 27) * 1.75, rad = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996;
-        const j = 0.95 + ((i * 37) % 9) / 80;
-        return <mesh key={i} position={[Math.cos(a) * rad * rx * j, cy + y * ry * j, Math.sin(a) * rad * rx * j]}><sphereGeometry args={[0.2 + ((i * 13) % 7) / 70, 12, 10]} /><meshStandardMaterial color={y > 0.3 ? '#9ade88' : y > -0.3 ? leafLight : leaf} roughness={0.8} /></mesh>;
-      })}
-      {crop && growth >= 1 && spots.map((p, i) => crop === 'cherry'
-        ? <group key={i} position={p}>
-            <mesh position={[0, 0.06, 0]} rotation={[0, 0, 0.3]}><cylinderGeometry args={[0.006, 0.006, 0.12, 4]} /><meshStandardMaterial color="#4f7a32" /></mesh>
-            {[-0.04, 0.04].map(x => <mesh key={x} position={[x, -0.02, 0]}><sphereGeometry args={[0.065, 12, 10]} /><meshStandardMaterial color={color} roughness={0.35} /></mesh>)}
-          </group>
-        : <group key={i} position={p}>
-            <mesh scale={crop === 'lemon' || crop === 'lime' ? [1, 1.2, 1] : 1}><sphereGeometry args={[0.11, 14, 12]} /><meshStandardMaterial color={color} roughness={0.45} /></mesh>
-            <mesh position={[0.03, 0.11, 0]} rotation={[0, 0, -0.6]} scale={[1, 0.35, 0.6]}><sphereGeometry args={[0.045, 8, 6]} /><meshStandardMaterial color="#4f8a3a" /></mesh>
-          </group>)}
+      {/* Straight tapered trunk under one smooth dome canopy (clay-toy style) */}
+      <mesh position={[0, 0.6, 0]} castShadow><cylinderGeometry args={[0.09, 0.13, 1.2, 14]} /><meshStandardMaterial color="#b97a45" roughness={0.85} /></mesh>
+      <mesh position={[0, cy, 0]} scale={[rx, ry, rx]} castShadow><sphereGeometry args={[1, 32, 24]} /><meshStandardMaterial color={leafLight} roughness={0.7} /></mesh>
+      {crop && growth >= 1 && spots.map((p, i) => <group key={i} position={p}><ToyFruit kind={crop} color={color} /></group>)}
       {crop && growth < 1 && spots.slice(0, 9).map((p, i) => <mesh key={i} position={p}><sphereGeometry args={[0.05, 8, 6]} /><meshStandardMaterial color={crop === 'cherry' ? '#ffd6e8' : '#fffaf0'} /></mesh>)}
     </group>
   </group>;
@@ -895,7 +872,7 @@ export function RetreatModel({ item, cooking = false, recipe }: { item: GameItem
       </group>))}
     </group>;
   }
-  if (item.itemId === 'outdoor_kitchen') return <OutdoorKitchen recipe={recipe} meal={item.itemState?.meal} />;
+  if (item.itemId === 'outdoor_kitchen') return <OutdoorKitchen recipe={recipe} meal={item.itemState?.meal} stationId={item.id} />;
   if (item.itemId === 'snorkel_spot') return <SnorkelSpot active={cooking} />;
   if (item.itemId === 'reading_nook') return <ReadingNook />;
   if (item.itemId === 'blue_lagoon') return <BlueLagoon />;

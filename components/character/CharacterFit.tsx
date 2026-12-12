@@ -58,10 +58,10 @@ export function FancyBoot({ kind, legLength, legW, legD, footW, footD }: { kind:
 }
 
 /** How the legs are posed: hems follow this so they never cut through thighs or seats. */
-export type LegMode = 'standing' | 'active' | 'seated';
-export const SEATED_POSES = ['SIT', 'READ', 'WORK', 'EAT', 'FLOAT', 'RIDE', 'LOYLY', 'ROAST', 'FISH', 'WEAVE', 'MEDITATE'];
+export type LegMode = 'standing' | 'active' | 'seated' | 'cross';
+export const SEATED_POSES = ['SIT', 'READ', 'WORK', 'EAT', 'FLOAT', 'RIDE', 'LOYLY', 'ROAST', 'FISH', 'WEAVE'];
 export const ACTIVE_POSES = ['YOGA', 'SNORKEL', 'SURF'];
-export const legModeFor = (pose: string): LegMode => SEATED_POSES.includes(pose) ? 'seated' : ACTIVE_POSES.includes(pose) ? 'active' : 'standing';
+export const legModeFor = (pose: string): LegMode => pose === 'MEDITATE' ? 'cross' : SEATED_POSES.includes(pose) ? 'seated' : ACTIVE_POSES.includes(pose) ? 'active' : 'standing';
 
 /**
  * Lower part of a dress, robe, skirt or coat, in torso-centred coordinates.
@@ -75,6 +75,16 @@ export function Hem({ color, map, width, depth, topY, hipY, below, legLength, mo
   color: string; map?: THREE.Texture; width: number; depth: number; topY: number; hipY: number; below: number; legLength: number; mode: LegMode;
 }) {
   const material = <meshToonMaterial color={color} map={map} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />;
+  if (mode === 'cross') {
+    // Cross-legged: the skirt pools in a wide soft circle over the folded legs, like sitting on a cushion.
+    const upper = topY - hipY;
+    const r = Math.max(width, legLength * 1.15);
+    return <group>
+      {upper > 0.02 && <mesh position={[0, hipY + upper / 2, 0]}><SoftBoxGeometry args={[width, upper, depth]} />{material}</mesh>}
+      <mesh position={[0, hipY - 0.02, 0.06]} scale={[1, 0.32, 0.8]}><sphereGeometry args={[r, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />{material}</mesh>
+      <mesh position={[0, hipY - 0.02, 0.06]} rotation={[-Math.PI / 2, 0, 0]} scale={[1, 0.8, 1]}><circleGeometry args={[r, 24]} />{material}</mesh>
+    </group>;
+  }
   if (mode !== 'seated') {
     const drop = mode === 'active' ? Math.min(below, 0.05) : below;
     const height = topY - hipY + drop;

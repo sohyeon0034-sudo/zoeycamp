@@ -16,8 +16,11 @@ import { BirdModel } from './PetModels';
 import { ToyPet, ToyTurtle, TOY_PET_TYPES } from './ToyPets';
 import { BoraBoraScenery, IcelandScenery, PhuketScenery, RedSeaScenery, ScenicItem, SCENIC_ITEM_IDS } from './ScenicIslands';
 import { BORA_THEME, ICELAND_THEME, isFriendIslandTheme, KAIKOURA_THEME, PHUKET_THEME, REDSEA_THEME } from '../services/friendIslands';
+import { BeachSlope, SeabedCaustics, WATERLINE_R } from './PastelNature';
 import { DistantIslets, GradientSky, PuffyClouds, ShoreWater, StarSparkles } from './PastelNature';
-import { BeachCrabs, ToyFish, ToyFishVariant } from './SeaToys';
+import { BeachCrabs, SwimTube, ToyFish, ToyFishVariant } from './SeaToys';
+import { PINE_COLORS, SmoothPine, SmoothRoundTree } from './SmoothNature';
+import { BigBlush, HappyEyes, HappyMouth, HeadEmotes, OutfitPoof, type EmoteKind, type FaceMood } from './FaceFX';
 import { COCKTAILS, currentRest, getStats, isBusy, MAX_PHOTOS, QUICK_ACTIONS, SLIDE_LOOP_MS, CRAFT_GOODS, SELFCARE_KINDS, PADDLE_LOOP, SWIM_LANE, UKE_SONGS, VOLUNTEER_TASKS } from '../services/timedActivities';
 import { CUP_RECIPES, TEA_COLORS } from '../services/retreatActivities';
 import { FishBread, FoodModel, GradientGlass, RetreatModel, UkuleleModel } from './RetreatModels';
@@ -507,6 +510,24 @@ const createSandTextures = () => {
     return { map, bump };
 };
 
+/**
+ * Crystal-clear lagoon (style concept 21): the water is almost glass-clear near the beach so the sandy
+ * floor, light ripples and fish show through, then deepens to turquoise and soft blue further out.
+ */
+const clearLagoonShader = (shader: THREE.WebGLProgramParametersWithUniforms) => {
+    shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying float vLagoonR;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLagoonR = length(position.xy);');
+    shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vLagoonR;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+            float deep = smoothstep(${(WATERLINE_R + 1.5).toFixed(2)}, ${(WATERLINE_R + 32).toFixed(2)}, vLagoonR);
+            float far = smoothstep(${(WATERLINE_R + 18).toFixed(2)}, 70.0, vLagoonR);
+            diffuseColor.rgb = mix(vec3(0.1, 0.88, 0.92), diffuseColor.rgb, 0.25 + 0.75 * deep);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.25, 0.7, 0.95), far * 0.6);
+            diffuseColor.a *= (mix(0.3, 0.6, deep) + 0.3 * far) * smoothstep(${(WATERLINE_R - 0.6).toFixed(2)}, ${(WATERLINE_R + 0.8).toFixed(2)}, vLagoonR);`);
+};
+
 const WaterPlane = ({ textures, color, roughness, metalness, bumpScale, displacementScale, opacity }: { textures: { map: THREE.Texture; bump: THREE.Texture }; color: string; roughness: number; metalness: number; bumpScale: number; displacementScale: number; opacity: number }) => {
     useFrame((_, delta) => {
         textures.map.offset.x += delta * 0.01;
@@ -517,8 +538,10 @@ const WaterPlane = ({ textures, color, roughness, metalness, bumpScale, displace
 
     return (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.5, 0]}>
-            <ringGeometry args={[0, 80, 96, 6]} />
+            <ringGeometry args={[0, 80, 96, 24]} />
             <meshStandardMaterial
+                onBeforeCompile={clearLagoonShader}
+                customProgramCacheKey={() => 'clear-lagoon'}
                 color={color}
                 map={textures.map}
                 bumpMap={textures.bump}
@@ -759,55 +782,13 @@ const Tree = ({ type }: { type: number }) => {
     return <CandyTree type={type} />;
 }
 
-/**
- * Candy-pastel trees (style concept 12). Canopies are built from many small leaf puffs spread over a
- * rounded shell (darker in the middle, lighter on top) instead of a few big balls, so the outline reads
- * as soft bumpy foliage. 0 = layered pine, 1 = wide zelkova, 2 = round tree, 3 = white-trunk birch.
- */
-const CANDY_TREES: Record<number, { leaves: [string, string, string]; trunk: string; crown: [number, number, number]; center: number; puffs: number; puff: number }> = {
-    0: { trunk: '#c89466', leaves: ['#3f9e66', '#55b678', '#73cc8e'], crown: [0.55, 0.9, 0.55], center: 1.15, puffs: 0, puff: 0 },
-    1: { trunk: '#c08a5c', leaves: ['#4fae52', '#68c262', '#8ad67a'], crown: [0.72, 0.5, 0.66], center: 1.1, puffs: 30, puff: 0.19 },
-    2: { trunk: '#c89466', leaves: ['#5cbf5c', '#78cf6c', '#9ade88'], crown: [0.52, 0.5, 0.5], center: 1.05, puffs: 24, puff: 0.17 },
-    3: { trunk: '#f3efe8', leaves: ['#84cc6c', '#a0da88', '#bde7a6'], crown: [0.42, 0.48, 0.42], center: 1.08, puffs: 20, puff: 0.15 },
-};
-const leafCluster = (spec: typeof CANDY_TREES[number]) => {
-    const out: Array<{ p: [number, number, number]; r: number; c: string }> = [];
-    const n = spec.puffs;
-    for (let i = 0; i < n; i++) {
-        // Fibonacci points over the upper ~85% of a sphere, scaled to the crown's shape.
-        const y = 1 - (i / (n - 1)) * 1.7;
-        const rad = Math.sqrt(Math.max(0, 1 - y * y));
-        const a = i * 2.39996;
-        const jitter = 0.92 + ((i * 37) % 9) / 60;
-        const p: [number, number, number] = [Math.cos(a) * rad * spec.crown[0] * jitter, y * spec.crown[1] * jitter, Math.sin(a) * rad * spec.crown[2] * jitter];
-        out.push({ p, r: spec.puff * (0.85 + ((i * 13) % 7) / 20), c: y > 0.35 ? spec.leaves[2] : y > -0.3 ? spec.leaves[1] : spec.leaves[0] });
-    }
-    return out;
-};
 const CandyTree = ({ type }: { type: number }) => {
-    const spec = CANDY_TREES[type] ?? CANDY_TREES[2];
-    const puffs = useMemo(() => leafCluster(spec), [spec]);
-    return <group>
-        <mesh position={[0, 0.35, 0]} castShadow><capsuleGeometry args={[0.075, 0.55, 6, 12]} /><meshStandardMaterial color={spec.trunk} roughness={0.9} /></mesh>
-        {/* A couple of short branches reaching into the crown */}
-        {type !== 0 && [-1, 1].map(s => <mesh key={s} position={[s * 0.1, 0.72, 0]} rotation={[0, 0, -s * 0.6]}><capsuleGeometry args={[0.035, 0.2, 4, 8]} /><meshStandardMaterial color={spec.trunk} roughness={0.9} /></mesh>)}
-        {type === 3 && [0.25, 0.42, 0.58].map(y => <mesh key={y} position={[0, y, 0.07]} scale={[1, 0.35, 0.3]}><sphereGeometry args={[0.03, 8, 6]} /><meshStandardMaterial color="#6b6058" /></mesh>)}
-        {type === 0
-            ? [0, 1, 2].map(i => {
-                const r = 0.6 - i * 0.15, y = 0.75 + i * 0.33;
-                return <group key={i} position={[0, y, 0]}>
-                    <mesh castShadow><coneGeometry args={[r * 0.92, 0.55, 20]} /><meshStandardMaterial color={spec.leaves[i]} roughness={0.8} /></mesh>
-                    {/* Scalloped skirt of small puffs around each tier */}
-                    {Array.from({ length: 12 - i * 2 }, (_, k) => { const a = (k / (12 - i * 2)) * Math.PI * 2; return <mesh key={k} position={[Math.cos(a) * r * 0.85, -0.24, Math.sin(a) * r * 0.85]}><sphereGeometry args={[0.11 - i * 0.015, 10, 8]} /><meshStandardMaterial color={spec.leaves[i]} roughness={0.8} /></mesh>; })}
-                </group>;
-            })
-            : <group position={[0, spec.center, 0]}>
-                {/* Darker core fills the gaps between puffs */}
-                <mesh scale={spec.crown}><sphereGeometry args={[0.88, 20, 14]} /><meshStandardMaterial color={spec.leaves[0]} roughness={0.85} /></mesh>
-                {puffs.map((p, i) => <mesh key={i} position={p.p} castShadow={i % 3 === 0}><sphereGeometry args={[p.r, 12, 10]} /><meshStandardMaterial color={p.c} roughness={0.8} /></mesh>)}
-                {(type === 1 || type === 2) && puffs.filter((_, i) => i % 7 === 2).map((p, i) => <mesh key={`b${i}`} position={[p.p[0] * 1.12, p.p[1] * 1.12 + 0.02, p.p[2] * 1.12]}><sphereGeometry args={[0.035, 8, 6]} /><meshStandardMaterial color={i % 2 ? '#ffd6e8' : '#ffffff'} /></mesh>)}
-            </group>}
-    </group>;
+    // Smooth clay-toy trees (components/SmoothNature.tsx): 0 = tiered pine, 1 = tall egg tree,
+    // 2 = round lollipop tree, 3 = small butter-yellow egg tree.
+    if (type === 0) return <SmoothPine color={PINE_COLORS[1]} />;
+    if (type === 1) return <SmoothRoundTree shape="egg" color="#7fcf5a" />;
+    if (type === 3) return <SmoothRoundTree shape="egg" color="#f1d36a" size={0.85} />;
+    return <SmoothRoundTree shape="round" color="#9ad85a" />;
 };
 
 const createPinkSkyTexture = () => {
@@ -2013,26 +1994,56 @@ const CatModel = ({ base = "#f2a54a", spot = "#d9822b", spots = false }: { base?
 
 
 // --- Camera Controller ---
-const CameraController = ({ playerRef, controlsRef, isEditMode }: { playerRef: React.RefObject<THREE.Group>, controlsRef: React.RefObject<any>, isEditMode?: boolean }) => {
+/** What the camera should close in on: a point (e.g. the pan on the stove) or the player, at a distance. */
+export type CameraFocus = { point?: [number, number, number]; dist: number; elev?: number } | null;
+
+const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null }: { playerRef: React.RefObject<THREE.Group>, controlsRef: React.RefObject<any>, isEditMode?: boolean, focus?: CameraFocus }) => {
   const prevPos = useRef(new THREE.Vector3());
   const isInitialized = useRef(false);
-  useFrame((state) => {
+  // A close-up glides in once when a focus starts (or changes), then leaves the camera alone:
+  // it never snaps back, and the player can zoom or orbit freely from there.
+  const glide = useRef(0);
+  const focusKey = focus ? `${focus.point?.join(',') ?? 'p'}:${focus.dist}:${focus.elev ?? ''}` : '';
+  const lastKey = useRef('');
+  const hooked = useRef<any>(null);
+  const tmpT = useMemo(() => new THREE.Vector3(), []);
+  const tmpC = useMemo(() => new THREE.Vector3(), []);
+  useFrame((state, dt) => {
     if (!playerRef.current || !controlsRef.current) return;
     
     // In edit mode, keep camera still
     if (isEditMode) return;
     
+    const controls = controlsRef.current;
     const currentPos = playerRef.current.position;
     if (!isInitialized.current) {
       prevPos.current.copy(currentPos);
       isInitialized.current = true;
-      controlsRef.current.target.set(currentPos.x, currentPos.y + 1, currentPos.z);
+      controls.target.set(currentPos.x, currentPos.y + 1, currentPos.z);
+      return;
+    }
+    // Any drag/pinch/wheel by the player cancels the glide right away.
+    if (hooked.current !== controls) { hooked.current = controls; controls.addEventListener('start', () => { glide.current = 0; }); }
+    if (focusKey !== lastKey.current) { lastKey.current = focusKey; glide.current = focus ? 1.4 : 0; }
+    if (focus && glide.current > 0) {
+      glide.current -= dt;
+      const k = 1 - Math.exp(-dt * 3.5);
+      controls.minDistance = 1.2;
+      // Aim at the player's face (or halfway to the pan), with the camera out in front of where they face.
+      const p = playerRef.current;
+      tmpT.set(currentPos.x, currentPos.y + 0.95, currentPos.z);
+      if (focus.point) tmpT.lerp(tmpC.set(...focus.point), 0.5);
+      const yaw = p.rotation.y, e = focus.elev ?? 0.32;
+      tmpC.set(Math.sin(yaw) * Math.cos(e), Math.sin(e), Math.cos(yaw) * Math.cos(e)).multiplyScalar(focus.dist).add(tmpT);
+      controls.target.lerp(tmpT, k);
+      state.camera.position.lerp(tmpC, k);
+      prevPos.current.copy(currentPos);
       return;
     }
     const delta = new THREE.Vector3().subVectors(currentPos, prevPos.current);
     if (delta.lengthSq() > 0) {
       state.camera.position.add(delta);
-      controlsRef.current.target.add(delta);
+      controls.target.add(delta);
     }
     prevPos.current.copy(currentPos);
   });
@@ -2162,12 +2173,12 @@ const ReefFish = ({ species }: { species: FishSpecies }) => {
 const TropicalFishSchools = () => {
     const schools = useMemo(() => [
         // Toy-style reef fish (components/SeaToys.tsx)
-        { species: 'stripe' as ToyFishVariant, radius: 24.2, speed: 0.06, phase: 0.2, depth: -0.85, count: 4 },
-        { species: 'discus' as ToyFishVariant, radius: 25.6, speed: -0.05, phase: 2.1, depth: -0.95, count: 3 },
-        { species: 'butterfly' as ToyFishVariant, radius: 27, speed: 0.04, phase: 4, depth: -0.9, count: 4 },
-        { species: 'heart' as ToyFishVariant, radius: 26.2, speed: -0.07, phase: 5.2, depth: -0.8, count: 5 },
-        { species: 'needle' as ToyFishVariant, radius: 28.4, speed: 0.08, phase: 1.3, depth: -0.75, count: 2 },
-        { species: 'puffer' as ToyFishVariant, radius: 23.6, speed: -0.03, phase: 3.3, depth: -0.95, count: 2 },
+        { species: 'stripe' as ToyFishVariant, radius: 27.2, speed: 0.06, phase: 0.2, depth: -0.85, count: 4 },
+        { species: 'discus' as ToyFishVariant, radius: 28.6, speed: -0.05, phase: 2.1, depth: -0.95, count: 3 },
+        { species: 'butterfly' as ToyFishVariant, radius: 30, speed: 0.04, phase: 4, depth: -0.9, count: 4 },
+        { species: 'heart' as ToyFishVariant, radius: 29.2, speed: -0.07, phase: 5.2, depth: -0.8, count: 5 },
+        { species: 'needle' as ToyFishVariant, radius: 31.4, speed: 0.08, phase: 1.3, depth: -0.75, count: 2 },
+        { species: 'puffer' as ToyFishVariant, radius: 27.6, speed: -0.03, phase: 3.3, depth: -0.95, count: 2 },
     ], []);
     const fish = useRef<THREE.Group[][]>([]);
     useFrame(({ clock }) => {
@@ -2184,22 +2195,16 @@ const TropicalFishSchools = () => {
             });
         });
     });
-    return <group>{schools.map((sc, si) => Array.from({ length: sc.count }, (_, i) => <group key={`${si}-${i}`} scale={1.2} ref={el => { if (!fish.current[si]) fish.current[si] = []; if (el) fish.current[si][i] = el; }}>
+    return <group>{schools.map((sc, si) => Array.from({ length: sc.count }, (_, i) => <group key={`${si}-${i}`} scale={1.6} ref={el => { if (!fish.current[si]) fish.current[si] = []; if (el) fish.current[si][i] = el; }}>
         <ToyFish variant={sc.species} />
     </group>))}</group>;
 };
 
 /** Sandy lagoon floor so the clearer water shows a shallow, emerald shelf around the island. */
-const Seabed = () => (
+const Seabed = ({ topColor }: { topColor: string }) => (
     <group>
-        <mesh position={[0, -1.15, 0]} receiveShadow>
-            <cylinderGeometry args={[ISLAND_RADIUS * 0.86, ISLAND_RADIUS + 10, 1.1, 72, 1, true]} />
-            <meshStandardMaterial color="#f1e2b8" roughness={1} side={THREE.DoubleSide} />
-        </mesh>
-        <mesh position={[0, -1.7, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[ISLAND_RADIUS + 9.5, 80, 72]} />
-            <meshStandardMaterial color="#9fd9c7" roughness={1} />
-        </mesh>
+        <BeachSlope topColor={topColor} />
+        <SeabedCaustics />
     </group>
 );
 
@@ -2351,7 +2356,7 @@ const SleepyZs = () => {
             g.visible = phase < 0.9;
         });
     });
-    return <group>{[0, 1, 2].map(i => <group key={i} ref={el => { if (el) zs.current[i] = el; }}><Billboard><Text fontSize={0.12} color="#7aa7d8" outlineWidth={0.01} outlineColor="#ffffff" fontWeight={800}>z</Text></Billboard></group>)}</group>;
+    return <group>{[0, 1, 2].map(i => <group key={i} ref={el => { if (el) zs.current[i] = el; }}><Billboard><Text fontSize={0.13} color="#ffffff" fontWeight={800}>Z</Text></Billboard></group>)}</group>;
 };
 
 /**
@@ -2482,7 +2487,7 @@ const MusicNotes = ({ playerRef }: { playerRef: React.RefObject<THREE.Group> }) 
             g.visible = p < 0.92;
         });
     });
-    return <group ref={root}>{[0, 1, 2, 3].map(i => <group key={i} ref={el => { if (el) notes.current[i] = el; }}><Billboard><Text fontSize={0.16} color={['#ff7aa2', '#5ab4ff', '#ffb347', '#7dd87d'][i]} outlineWidth={0.012} outlineColor="#ffffff">{i % 2 ? '♫' : '♪'}</Text></Billboard></group>)}</group>;
+    return <group ref={root}>{[0, 1, 2, 3].map(i => <group key={i} ref={el => { if (el) notes.current[i] = el; }}><Billboard><Text fontSize={0.16} color={['#ff7aa2', '#5ab4ff', '#ffb347', '#7dd87d'][i]} >{i % 2 ? '♫' : '♪'}</Text></Billboard></group>)}</group>;
 };
 
 /** Ukulele voicings (G4 C4 E4 A4 tuning) as MIDI note numbers. */
@@ -2677,7 +2682,7 @@ const ReadingAha = () => {
     });
     return <group ref={root} position={[0.2, 0.42, 0]}>
         <Billboard>
-            <Text fontSize={0.22} color="#ff9f1c" outlineWidth={0.018} outlineColor="#ffffff" anchorX="center" anchorY="middle" fontWeight={800}>!</Text>
+            <Text fontSize={0.22} color="#ffffff" anchorX="center" anchorY="middle" fontWeight={800}>!</Text>
             {[-0.9, -0.3, 0.3, 0.9].map(a => <mesh key={a} position={[Math.sin(a) * 0.17, Math.cos(a) * 0.17, 0]} rotation={[0, 0, -a]}>
                 <planeGeometry args={[0.022, 0.07]} /><meshBasicMaterial color="#ffd23f" />
             </mesh>)}
@@ -2721,11 +2726,11 @@ const ChibiEyes = ({ blinking, mood }: { blinking: boolean; mood: 'default' | 's
     return <group>{[-1, 1].map(side => <group key={side} position={[side * 0.083, 0.005, 0]}>
         <group scale={[1, lid, 1]} position={[0, mood === 'sleepy' ? -0.012 : 0, 0]}>
             <mesh scale={[0.86, 1.12, 0.32]}><sphereGeometry args={[0.036, 16, 12]} /><meshBasicMaterial color="#2a1a12" /></mesh>
-            <mesh position={[0, -0.006, 0.006]} scale={[0.78, 0.98, 0.28]}><sphereGeometry args={[0.03, 16, 12]} /><meshBasicMaterial color={mood === 'excited' ? '#5a3a24' : '#7b4a2a'} /></mesh>
+            <mesh position={[0, -0.006, 0.006]} scale={[0.78, 0.98, 0.28]}><sphereGeometry args={[0.03, 16, 12]} /><meshStandardMaterial color={mood === 'excited' ? '#5a3a24' : '#7b4a2a'} emissive={mood === 'excited' ? '#5a3a24' : '#7b4a2a'} emissiveIntensity={0.25} roughness={0.6} /></mesh>
             {mood === 'excited'
-                ? <group position={[0, 0.006, 0.014]}>{[0, Math.PI / 2].map(r => <mesh key={r} rotation={[0, 0, r + Math.PI / 4]}><boxGeometry args={[0.03, 0.007, 0.002]} /><meshBasicMaterial color="#ffffff" /></mesh>)}</group>
-                : <mesh position={[side * -0.01, 0.014, 0.013]}><sphereGeometry args={[0.009, 10, 8]} /><meshBasicMaterial color="#ffffff" /></mesh>}
-            {!blinking && mood !== 'sleepy' && <mesh position={[side * 0.009, -0.016, 0.012]}><sphereGeometry args={[0.004, 8, 6]} /><meshBasicMaterial color="#ffffff" /></mesh>}
+                ? <group position={[0, 0.006, 0.014]}>{[0, Math.PI / 2].map(r => <mesh key={r} rotation={[0, 0, r + Math.PI / 4]}><boxGeometry args={[0.03, 0.007, 0.002]} /><meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={0.3} roughness={0.5} /></mesh>)}</group>
+                : <mesh position={[side * -0.01, 0.014, 0.013]}><sphereGeometry args={[0.009, 10, 8]} /><meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={0.3} roughness={0.5} /></mesh>}
+            {!blinking && mood !== 'sleepy' && <mesh position={[side * 0.009, -0.016, 0.012]}><sphereGeometry args={[0.004, 8, 6]} /><meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={0.3} roughness={0.5} /></mesh>}
         </group>
         {/* Upper lash line + outer flick */}
         <mesh position={[0, mood === 'sleepy' ? 0.004 : 0.031 * lid, 0.009]} rotation={[0, 0, 0]} scale={[1, mood === 'sleepy' ? 0.35 : 1, 1]}>
@@ -2748,7 +2753,7 @@ const ChibiMouth = ({ mood }: { mood: 'default' | 'sleepy' | 'excited' }) => {
     return <group position={[0, -0.064, 0.014]}>{[-1, 1].map(s => <mesh key={s} position={[s * 0.011, 0, 0]} rotation={[0, 0, Math.PI]}><torusGeometry args={[0.011, 0.0028, 6, 12, Math.PI]} /><meshBasicMaterial color="#5a2a22" /></mesh>)}</group>;
 };
 
-const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarget, obstacles = [], getGroundY, cookingRecipe, mealId, socialKind, eyeMood, umbrella = false }: { umbrella?: boolean; cookingRecipe?: string; mealId?: string; socialKind?: SocialKind; eyeMood?: 'bliss' | 'sleep' | 'excited' | 'sleepy'; avatar: AvatarState, playerRef: React.RefObject<THREE.Group>, isPartner?: boolean, moveTarget?: [number, number, number] | null, setMoveTarget?: (target: [number, number, number] | null) => void, obstacles?: Array<{ position: [number, number, number]; radius: number }>, getGroundY?: (x: number, z: number) => number }) => {
+const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarget, obstacles = [], getGroundY, cookingRecipe, mealId, socialKind, eyeMood, umbrella = false }: { umbrella?: boolean; cookingRecipe?: string; mealId?: string; socialKind?: SocialKind; eyeMood?: 'bliss' | 'sleep' | 'excited' | 'sleepy' | 'happy' | 'yummy' | 'joy'; avatar: AvatarState, playerRef: React.RefObject<THREE.Group>, isPartner?: boolean, moveTarget?: [number, number, number] | null, setMoveTarget?: (target: [number, number, number] | null) => void, obstacles?: Array<{ position: [number, number, number]; radius: number }>, getGroundY?: (x: number, z: number) => number }) => {
   const bikeMoving = useRef(false);
   const leftLeg = useRef<THREE.Group>(null);
   const rightLeg = useRef<THREE.Group>(null);
@@ -2992,9 +2997,9 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         const t = state.clock.elapsedTime;
         // In a bed (tent) there is no hammock sway.
         const sway = mealId === 'bed' ? 0 : 1;
-        groupRef.current.position.y = groundY + (avatar.position[1] ?? 0) + Math.sin(t * 0.9) * 0.02 * sway;
+        groupRef.current.position.y = groundY + (avatar.position[1] ?? 0) + 0.17 * sway + Math.sin(t * 0.9) * 0.02 * sway;
         // Head end raised 0.2 rad so the body follows the hammock's curve instead of cutting through it.
-        groupRef.current.rotation.set(-Math.PI / 2 + 0.2, avatar.rotation[1], Math.sin(t * 0.9) * 0.08 * sway);
+        groupRef.current.rotation.set(-Math.PI / 2 + (sway ? 0.15 : 0.2), avatar.rotation[1], Math.sin(t * 0.9) * 0.08 * sway);
         if (leftLeg.current) leftLeg.current.rotation.set(0, 0, 0.04);
         if (rightLeg.current) rightLeg.current.rotation.set(0, 0, -0.04);
         // Hands resting on the tummy so the arms stay inside the cradle.
@@ -3056,8 +3061,9 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         const t = state.clock.elapsedTime;
         groupRef.current.rotation.set(0, avatar.rotation[1], 0);
         groupRef.current.position.y = groundY - 0.26 + Math.sin(t * 0.8) * 0.008;
-        if (leftLeg.current) leftLeg.current.rotation.set(-Math.PI / 2, 0, 0.9);
-        if (rightLeg.current) rightLeg.current.rotation.set(-Math.PI / 2, 0, -0.9);
+        // Knees folded in toward the middle and slightly down so they rest under the pooled skirt.
+        if (leftLeg.current) leftLeg.current.rotation.set(-Math.PI / 2 + 0.12, 0, 0.55);
+        if (rightLeg.current) rightLeg.current.rotation.set(-Math.PI / 2 + 0.12, 0, -0.55);
         if (leftArm.current) leftArm.current.rotation.set(-0.55, 0, -0.35);
         if (rightArm.current) rightArm.current.rotation.set(-0.55, 0, 0.35);
         if (headRef.current) headRef.current.rotation.set(0.12 + Math.sin(t * 0.8) * 0.04, 0, 0);
@@ -3688,7 +3694,13 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         if(rightArm.current) rightArm.current.rotation.x = THREE.MathUtils.lerp(rightArm.current.rotation.x, 0, 0.1);
     }
     // Umbrella: right hand held up in front, the canopy over the head.
-    if (umbrella && avatar.pose === 'IDLE' && rightArm.current) rightArm.current.rotation.set(-1.25 + (isMoving ? Math.sin(state.clock.elapsedTime * 6) * 0.04 : 0), 0, -0.15);
+    // Joy: both arms up in a little cheer.
+    if (eyeMood === 'joy' && avatar.pose === 'IDLE' && !isMoving) {
+        const w = Math.sin(state.clock.elapsedTime * 10) * 0.18;
+        if (leftArm.current) leftArm.current.rotation.set(0, 0, -2.5 - w);
+        if (rightArm.current) rightArm.current.rotation.set(0, 0, 2.5 + w);
+    }
+    if (umbrella && avatar.pose === 'IDLE' && rightArm.current) rightArm.current.rotation.set(-0.55 + (isMoving ? Math.sin(state.clock.elapsedTime * 6) * 0.04 : 0), 0, 0.28);
   });
 
   const skinToneMap: Record<string, string> = {
@@ -4271,7 +4283,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                 <mesh position={[side * -0.032, 0, 0]} rotation={[0, Math.PI / 2, 0]}><cylinderGeometry args={[0.05, 0.05, 0.012, 18]} /><meshToonMaterial color="#c9b3ef" /></mesh>
             </group>)}
         </group>}
-        {avatar.accessories.includes('FLOWER_LEI') && <group position={[0, shoulderY, 0]}><FlowerLei halfWidth={necklaceHalfWidth + 0.018} halfDepth={necklaceHalfDepth + 0.018} /></group>}
+        {avatar.accessories.includes('FLOWER_LEI') && <group position={[0, shoulderY - 0.02, 0]}><FlowerLei halfWidth={Math.max(necklaceHalfWidth + 0.02, 0.215)} halfDepth={Math.max(necklaceHalfDepth + 0.035, 0.17)} drop={0.2} /></group>}
         {avatar.accessories.includes('SHELL_NECKLACE') && <group position={[0, shoulderY, 0]}><ShellNecklace halfWidth={necklaceHalfWidth} halfDepth={necklaceHalfDepth} /></group>}
         {(avatar.accessories.includes('SCARF_WHITE') || avatar.accessories.includes('SCARF_BLACK')) && <group position={[0, shoulderY + 0.025, 0]}><ThinScarf color={avatar.accessories.includes('SCARF_BLACK') ? '#26262b' : '#f8f6f0'} /></group>}
         {/* Arms - Blocky and connected */}
@@ -4360,11 +4372,12 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
               {avatar.pose === 'ACT' && mealId?.startsWith('show:') && <group position={[0.06, -(taperH + armHUsed + handHUsed / 2) - 0.08, 0.04]} rotation={[Math.PI / 2, 0, 0]}>
                   <CraftGoodModel id={mealId.slice(5)} />
               </group>}
-              {umbrella && avatar.pose === 'IDLE' && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.02]} rotation={[1.25, 0, 0.15]}>
+              {umbrella && avatar.pose === 'IDLE' && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.02]} rotation={[0.55, 0, 0.03]}>
                   {/* Shaft runs straight up; canopy sits just over the head. */}
-                  <mesh position={[0, 0.32, 0]}><cylinderGeometry args={[0.01, 0.01, 0.84, 6]} /><meshStandardMaterial color="#f5f0e6" /></mesh>
+                  {/* Held at the side: the shaft runs up past the big head and the canopy covers it from above. */}
+                  <mesh position={[0, 0.64, 0]}><cylinderGeometry args={[0.012, 0.012, 1.48, 6]} /><meshStandardMaterial color="#f5f0e6" /></mesh>
                   <mesh position={[0, -0.1, 0.03]} rotation={[0, 0, 0]}><torusGeometry args={[0.03, 0.01, 6, 10, Math.PI]} /><meshStandardMaterial color="#8a6544" /></mesh>
-                  <group position={[0, 0.78, 0]}>
+                  <group position={[0, 1.38, 0]} scale={1.25}>
                       <mesh><coneGeometry args={[0.62, 0.24, 12, 1, true]} /><meshStandardMaterial color="#ff9fb4" side={THREE.DoubleSide} roughness={0.6} /></mesh>
                       {Array.from({ length: 6 }, (_, i) => <mesh key={i} rotation={[0, (i * Math.PI) / 3, 0]} position={[0, -0.005, 0]}><coneGeometry args={[0.625, 0.245, 2, 1, true, 0, Math.PI / 6]} /><meshStandardMaterial color="#ffffff" side={THREE.DoubleSide} roughness={0.6} /></mesh>)}
                       <mesh position={[0, 0.15, 0]}><sphereGeometry args={[0.025, 8, 6]} /><meshStandardMaterial color="#f5f0e6" /></mesh>
@@ -4419,10 +4432,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.08, 0.08, 0.46, 16]} /><meshStandardMaterial color="#7fc8e8" roughness={0.9} /></mesh>
             {[-0.12, 0, 0.12].map(x => <mesh key={x} position={[x, 0, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.083, 0.083, 0.03, 16]} /><meshStandardMaterial color="#4fa8cf" roughness={0.9} /></mesh>)}
         </group>}
-        {avatar.pose === 'FLOAT' && <group position={[0, legH + 0.12, 0]}>
-            <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.34, 0.13, 12, 32]} /><meshStandardMaterial color="#ff8fb1" /></mesh>
-            {[0, 1, 2, 3].map(i => <mesh key={i} position={[Math.cos(i * Math.PI / 2 + 0.4) * 0.34, 0, Math.sin(i * Math.PI / 2 + 0.4) * 0.34]} rotation={[0, -(i * Math.PI / 2 + 0.4), 0]} scale={[0.4, 1.02, 1.02]}><sphereGeometry args={[0.135, 10, 8]} /><meshStandardMaterial color="#ffffff" /></mesh>)}
-        </group>}
+        {avatar.pose === 'FLOAT' && <group position={[0, legH + 0.12, 0]} rotation={[Math.PI / 2, 0, 0]}><SwimTube /></group>}
         {avatar.pose === 'EAT' && mealId?.startsWith('cocktail:') && (() => {
             const drink = COCKTAILS.find(c => `cocktail:${c.id}` === mealId);
             if (!drink?.gradient) return null;
@@ -4501,9 +4511,19 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             <group position={[0, 0, 0.20]}> 
                {/* Eyes with Blinking */}
                <group ref={openEyesRef}>
-                 <ChibiEyes blinking={isBlinking} mood={eyeMood === 'excited' ? 'excited' : eyeMood === 'sleepy' ? 'sleepy' : 'default'} />
+                 {eyeMood === 'happy' || eyeMood === 'yummy' || eyeMood === 'joy'
+                   ? <HappyEyes mood={eyeMood as FaceMood} />
+                   : <ChibiEyes blinking={isBlinking} mood={eyeMood === 'excited' ? 'excited' : eyeMood === 'sleepy' ? 'sleepy' : 'default'} />}
                </group>
-               <ChibiMouth mood={eyeMood === 'excited' ? 'excited' : eyeMood === 'sleepy' || eyeMood === 'sleep' ? 'sleepy' : 'default'} />
+               {eyeMood === 'happy' || eyeMood === 'yummy' || eyeMood === 'joy'
+                 ? <><HappyMouth mood={eyeMood as FaceMood} /><BigBlush /></>
+                 : <ChibiMouth mood={eyeMood === 'excited' ? 'excited' : eyeMood === 'sleepy' || eyeMood === 'sleep' ? 'sleepy' : 'default'} />}
+               {eyeMood === 'bliss' && <BigBlush color="#ff7a8a" />}
+               {/* Floating feelings above the head */}
+               {!isPartner && (() => {
+                 const k: EmoteKind | null = eyeMood === 'yummy' ? 'hearts' : eyeMood === 'happy' ? 'notes' : eyeMood === 'excited' || eyeMood === 'joy' ? 'sparkles' : eyeMood === 'bliss' ? 'steam' : null;
+                 return k ? <group position={[0, 0.05, -0.2]} scale={1.6}><HeadEmotes kind={k} /></group> : null;
+               })()}
                {/* Tiny nose */}
                <mesh position={[0, -0.035, 0.019]} scale={[1.2, 0.8, 0.6]}><sphereGeometry args={[0.008, 8, 6]} /><meshBasicMaterial color="#e9a48f" /></mesh>
                {/* Contentedly closed eyes "︶ ︶" with a warm flush, shown while soaking or asleep */}
@@ -5188,6 +5208,65 @@ const GameCanvas = ({
     useEffect(() => () => { if (petCareTimer.current) window.clearTimeout(petCareTimer.current); }, []);
     useEffect(() => { if (gameState.avatar.pose !== 'ACT' && petCare && !gameState.activityJob) setPetCare(null); }, [gameState.avatar.pose, gameState.activityJob, petCare]);
 
+    // ---- Lively faces & automatic outfit changes ----
+    const pose = gameState.avatar.pose;
+    const job = gameState.activityJob;
+    const inSauna = ['LOYLY', 'TUB'].includes(pose) || job?.activityId === 'soak' || !!job?.courseId?.startsWith('bomb_');
+    const inWater = ['SWIM', 'SNORKEL', 'FLOAT', 'SURF', 'SLIDE'].includes(pose);
+    // Joy: a short cheer right after finishing an activity or a dish.
+    const [joyUntil, setJoyUntil] = useState(0);
+    const busyKey = job ? `a:${job.activityId}` : gameState.cookingJob ? 'c' : '';
+    const prevBusy = useRef(busyKey);
+    useEffect(() => {
+        if (prevBusy.current && !busyKey) {
+            setJoyUntil(Date.now() + 3500);
+            const id = window.setTimeout(() => setJoyUntil(0), 3550);
+            prevBusy.current = busyKey;
+            return () => window.clearTimeout(id);
+        }
+        prevBusy.current = busyKey;
+    }, [busyKey]);
+    // Close-up camera while doing something, always from in front so the face shows: over the counter
+    // (pan and cook both in frame) at the kitchen, a gentle zoom for activities, tighter for pet care,
+    // and it stays for the little cheer when the job is done.
+    const cameraFocus = useMemo<CameraFocus>(() => {
+        const cj = gameState.cookingJob;
+        if (cj) {
+            const st = gameState.placedItems.find(i => i.id === cj.stationId);
+            if (st?.itemId === 'outdoor_kitchen') {
+                const r = st.rotation?.[1] ?? 0, lx = 0.45, lz = -0.15;
+                return { point: [st.position[0] + lx * Math.cos(r) + lz * Math.sin(r), (st.position[1] ?? 0) + 0.6, st.position[2] - lx * Math.sin(r) + lz * Math.cos(r)], dist: 2.7, elev: 0.75 };
+            }
+            return { dist: 3.8 };
+        }
+        if (petCare) return { dist: 3.2 };
+        if (job && !['boat', 'paddle', 'kite', 'slide', 'surf', 'ride', 'bike'].includes(job.activityId)) return { dist: 4.2 };
+        if (joyUntil > Date.now()) return { dist: 3.4 };
+        return null;
+    }, [gameState.cookingJob, job, gameState.placedItems, petCare, joyUntil]);
+    const playerMood: 'bliss' | 'sleep' | 'excited' | 'sleepy' | 'happy' | 'yummy' | 'joy' | undefined =
+        joyUntil > Date.now() && pose === 'IDLE' ? 'joy'
+        : inSauna || pose === 'BURY' ? 'bliss'
+        : pose === 'NAP' ? 'sleep'
+        : pose === 'EAT' || ['eat', 'sip', 'snack'].includes(job?.activityId ?? '') ? 'yummy'
+        : ['DANCE', 'SLIDE', 'VOLLEY', 'SWIM', 'SURF', 'RIDE', 'BOAT', 'PADDLE'].includes(pose) || job?.activityId === 'craftshow' || job?.activityId === 'kite' ? 'excited'
+        : pose === 'FOOTBATH' ? 'bliss'
+        // (The half-lidded "sleepy" face looked odd, so floating on a tube, movies and rolling smile instead.)
+        : ['SOCIAL', 'PHOTO', 'UKE', 'PAINT', 'CRAFT', 'COOK', 'GRILL', 'ROAST', 'WEAVE', 'MIX', 'MOVIE', 'FLOAT', 'ROLL'].includes(pose) || !!petCare ? 'happy'
+        : undefined;
+    // Sauna → towel wrap, water → swimsuit (keeps the player's own swimsuit if already wearing one).
+    const SWIMWEAR = ['PINK_BIKINI', 'SKY_BIKINI_SKIRT', 'PURPLE_BIKINI_GRADIENT_SKIRT', 'BLACK_ONEPIECE', 'BLACK_BOXERS', 'BLACK_RASHGUARD', 'NEON_ONEPIECE'];
+    const baseAvatar = gameState.avatar;
+    const autoOutfit: AvatarState['outfit'] | null = inSauna ? 'WHITE_TOWEL_WRAP' : inWater ? (SWIMWEAR.includes(baseAvatar.outfit) ? baseAvatar.outfit : 'SKY_BIKINI_SKIRT') : null;
+    const dressedAvatar = useMemo(() => autoOutfit && autoOutfit !== baseAvatar.outfit
+        ? { ...baseAvatar, outfit: autoOutfit, accessories: baseAvatar.accessories.filter(a => !['HEADPHONES_NECK', 'KEYBOARD', 'SCARF_WHITE', 'SCARF_BLACK'].includes(a)) }
+        : baseAvatar, [baseAvatar, autoOutfit]);
+    const [poofCount, setPoofCount] = useState(0);
+    const lastOutfit = useRef(dressedAvatar.outfit);
+    useEffect(() => {
+        if (lastOutfit.current !== dressedAvatar.outfit) { lastOutfit.current = dressedAvatar.outfit; setPoofCount(c => c + 1); }
+    }, [dressedAvatar.outfit]);
+
     const startPetCare = useCallback((petId: string, kind: PetCareKind) => {
         const pet = gameState.pets.find(p => p.id === petId);
         if (!pet || isBusy(gameState)) return;
@@ -5566,7 +5645,7 @@ const GameCanvas = ({
                 metalness: 0.05,
                 bumpScale: 0.07,
                 displacementScale: 0.03,
-                opacity: 0.68
+                opacity: 0.8
             };
         }
         return {
@@ -5575,7 +5654,7 @@ const GameCanvas = ({
             metalness: 0.08,
             bumpScale: 0.09,
             displacementScale: 0.04,
-            opacity: 0.74
+            opacity: 0.82
         };
     }, [waterTheme]);
     const obstacleData = useMemo(() => {
@@ -5929,7 +6008,7 @@ const GameCanvas = ({
                     <ShoreWater night={isNight} />
                     {!isNight && <StarSparkles />}
                     {!isFriendIslandTheme(gameState.islandTheme) && <DistantIslets />}
-                    <Seabed />
+                    <Seabed topColor={groundColor} />
                     {gameState.islandTheme === KAIKOURA_THEME && <KaikouraScenery />}
                     {gameState.islandTheme === ICELAND_THEME && <IcelandScenery night={isNight} />}
                     {gameState.islandTheme === BORA_THEME && <BoraBoraScenery />}
@@ -5984,14 +6063,15 @@ const GameCanvas = ({
                         return booth ? <PhotoCapture job={gameState.activityJob!} booth={booth} onFlash={() => { setFlash(true); window.setTimeout(() => setFlash(false), 350); }}
                             onCapture={(src) => setGameState((prev: GameState) => ({ ...prev, photos: [{ src, at: Date.now(), pose: prev.activityJob?.courseId ?? '' }, ...(prev.photos ?? [])].slice(0, MAX_PHOTOS) }))} /> : null;
                     })()}
+                    <OutfitPoof targetRef={playerRef} trigger={poofCount} />
                     {gameState.avatar.pose === 'SNORKEL' && <SeaTurtle followRef={playerRef} orbit={{ radius: 1.7, speed: -0.32, phase: 2 }} scale={0.8} />}
                     <Player 
                         cookingRecipe={gameState.cookingJob?.recipeId}
                         socialKind={gameState.avatar.pose === 'SOCIAL' ? social?.kind : undefined}
                         umbrella={!!gameState.umbrella}
-                        eyeMood={gameState.activityJob?.activityId === 'soak' || gameState.activityJob?.courseId?.startsWith('bomb_') || gameState.avatar.pose === 'BURY' ? 'bliss' : gameState.avatar.pose === 'NAP' ? 'sleep' : ['DANCE', 'SLIDE', 'VOLLEY', 'SWIM'].includes(gameState.avatar.pose) || gameState.activityJob?.activityId === 'craftshow' || gameState.activityJob?.activityId === 'kite' ? 'excited' : ['MOVIE', 'FOOTBATH', 'FLOAT', 'ROLL'].includes(gameState.avatar.pose) ? 'sleepy' : undefined}
+                        eyeMood={playerMood}
                         mealId={petCare && !gameState.activityJob ? (petCare.kind === 'pat' ? 'act:pet' : 'act:crouch') : gameState.activityJob?.activityId === 'volunteer' ? `act:${VOLUNTEER_TASKS.find(v => v.id === gameState.activityJob!.courseId)?.kind ?? 'crouch'}` : gameState.activityJob?.activityId === 'quick' ? `act:${QUICK_ACTIONS[gameState.activityJob.courseId]?.kind ?? ''}` : gameState.activityJob?.activityId === 'paddle' ? `paddle:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'boat' ? `boat:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'beachcomb' ? (gameState.activityJob.courseId === 'treasure' ? 'act:dig' : 'act:crouch') : gameState.activityJob?.activityId === 'tidepool' ? 'act:crouch' : gameState.activityJob?.activityId === 'plankton' ? 'act:wade' : gameState.activityJob?.activityId === 'kite' ? `kite:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'paint' ? `paint:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'sandbath' ? 'act:crouch' : gameState.activityJob?.activityId === 'yoga' ? `roll:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'dance' ? `dance:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'selfcare' ? `act:${SELFCARE_KINDS[gameState.activityJob.courseId] ?? 'shower'}` : gameState.activityJob?.activityId === 'roast' ? `roast:${['tteok', 'sweet_potato', 'salmon'].includes(gameState.activityJob.courseId) ? gameState.activityJob.courseId : 'marshmallow'}` : gameState.activityJob?.activityId === 'craftshow' ? `show:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'craft' ? `craft:${CRAFT_GOODS.find(g => g.id === gameState.activityJob!.courseId)?.tag ?? 'hand'}` : gameState.activityJob?.activityId === 'uke' ? `uke:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'photo' ? `photo:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'eat' ? gameState.activityJob.courseId : gameState.activityJob?.activityId === 'sip' ? `cocktail:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'snack' ? `snack:${gameState.activityJob.courseId}` : gameState.restingTentId && gameState.avatar.pose === 'NAP' ? 'bed' : undefined}
-                        avatar={gameState.avatar} 
+                        avatar={dressedAvatar} 
                         playerRef={playerRef}
                         moveTarget={isEditMode ? null : moveTarget}
                         setMoveTarget={setMoveTarget}
@@ -6147,7 +6227,7 @@ const GameCanvas = ({
 
                     {!isEditMode && moveTarget && <MoveMarker position={getGroundedPosition(moveTarget)} />}
 
-                    <CameraController playerRef={playerRef} controlsRef={controlsRef} isEditMode={isEditMode} />
+                    <CameraController playerRef={playerRef} controlsRef={controlsRef} isEditMode={isEditMode} focus={cameraFocus} />
                     <DebugSceneStats />
                     <ShadowThrottle />
                     <OrbitControls 
@@ -6175,4 +6255,25 @@ export default GameCanvas;
 
 // Exported for the #poselab debugging page.
 export { Player };
+
+/** Debug page (#sealab): just the island edge, lagoon water, seabed and fish, viewed from above the shore. */
+export const SeaLab = () => {
+    const textures = useMemo(() => createWaterTextures(WaterTheme.EMERALD), []);
+    return <div style={{ position: 'fixed', inset: 0, background: '#9fd6f2' }}>
+        <Canvas camera={{ position: [0, 20, 50], fov: 45 }}>
+            <ambientLight intensity={0.55} />
+            <directionalLight position={[10, 20, 10]} intensity={1.25} color="#fffaf0" />
+            <hemisphereLight args={['#cfe8ff', '#d8c6a6', 0.6]} />
+            <mesh position={[0, -0.4, 0]}><cylinderGeometry args={[ISLAND_RADIUS, ISLAND_RADIUS + 0.5, 0.8, 96]} /><meshStandardMaterial color="#f7e2b0" /></mesh>
+            <WaterPlane textures={textures} color="#58e0d8" roughness={0.22} metalness={0.05} bumpScale={0.07} displacementScale={0.03} opacity={0.8} />
+            <WaterGlitter />
+            <ShoreWater />
+            <StarSparkles />
+            <Seabed topColor="#f7e2b0" />
+            <TropicalFishSchools />
+            <SeaTurtle orbit={{ radius: 25, speed: 0.05, phase: 1.4 }} />
+            <OrbitControls target={[0, -0.5, 20]} />
+        </Canvas>
+    </div>;
+};
 export type { SocialKind };

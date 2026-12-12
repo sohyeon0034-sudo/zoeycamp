@@ -36,6 +36,36 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
   }, [now, activityJob, game, setGame]);
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(''), 4500); return () => clearTimeout(t); }, [notice]);
 
+  // Tapping the finished dish on the kitchen counter: eat it, or throw it away (food waste costs 2 shells).
+  const [mealTap, setMealTap] = useState<{ stationId: string; meal: string } | null>(null);
+  useEffect(() => {
+    const onTap = (e: Event) => setMealTap((e as CustomEvent).detail);
+    window.addEventListener('zc-meal-tap', onTap);
+    return () => window.removeEventListener('zc-meal-tap', onTap);
+  }, []);
+  /** After eating or discarding, take the dish off the counter if none of that meal is left. */
+  const clearCounter = (g: GameState, stationId: string, meal: string): GameState => (g.meals?.[meal] ?? 0) > 0 ? g
+    : { ...g, placedItems: g.placedItems.map(i => i.id === stationId ? { ...i, itemState: { ...i.itemState, meal: undefined } } : i) };
+  const eatTapped = () => {
+    if (!mealTap) return;
+    const { stationId, meal } = mealTap;
+    setGame(prev => {
+      const kitchen = prev.placedItems.find(i => i.id === stationId);
+      if (!kitchen) return prev;
+      const table = nearestTable(prev, kitchen.position) ?? kitchen;
+      const next = startActivity(prev, 'eat', meal, table.id);
+      return next === prev ? prev : clearCounter(next, stationId, meal);
+    });
+    setMealTap(null);
+  };
+  const discardTapped = () => {
+    if (!mealTap) return;
+    const { stationId, meal } = mealTap;
+    setGame(prev => clearCounter({ ...prev, shells: Math.max(0, getShells(prev) - 2), meals: { ...prev.meals, [meal]: Math.max(0, (prev.meals?.[meal] ?? 0) - 1) } }, stationId, meal));
+    setNotice('🗑️ 음식물 쓰레기가 생겼어요 · 🐚 -2');
+    setMealTap(null);
+  };
+
   useEffect(() => {
     const ripe = (i: { itemId: string; itemState?: any }, t: number) => (i.itemId === 'vegetable_patch' || i.itemId === 'fruit_tree') && i.itemState?.plantedAt && t - i.itemState.plantedAt >= (i.itemId === 'fruit_tree' ? FRUIT_GROW_TIME : GROW_TIME);
     if (!game.placedItems.some(i => ripe(i, now) && !i.itemState.grown)) return;
@@ -69,7 +99,18 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
   const rest = currentRest(game, now);
   const knowledge = knowledgeLevel(getStats(game).knowledge);
   const button = 'w-full rounded-xl bg-teal-800 text-white px-4 py-3 text-sm font-bold disabled:opacity-40';
+  const tappedRecipe = mealTap ? RECIPES.find(r => r.id === mealTap.meal) : undefined;
   return <>
+    {mealTap && <div className="absolute inset-0 z-30 bg-slate-900/25 flex items-center justify-center p-4" onClick={() => setMealTap(null)}>
+      <section role="dialog" aria-modal="true" aria-label="완성한 음식" className="bg-[#fffaf0] rounded-3xl p-6 w-full max-w-xs shadow-xl" onClick={e => e.stopPropagation()}>
+        <div className="flex justify-between items-center mb-3"><h2 className="text-lg font-black text-teal-900">{tappedRecipe?.icon ?? '🍽️'} {tappedRecipe?.name ?? '완성한 음식'}</h2><button type="button" className="dialog-close" aria-label="닫기" onClick={() => setMealTap(null)}>✕</button></div>
+        <p className="text-xs text-slate-500 mb-4">{nearestTable(game, game.placedItems.find(i => i.id === mealTap.stationId)?.position ?? [0, 0, 0]) ? '가까운 테이블에 앉아 먹어요.' : '주방 앞에 앉아 먹어요.'} 버리면 음식물 쓰레기가 생겨 🐚 2개가 줄어요.</p>
+        <div className="flex gap-2">
+          <button type="button" disabled={busy} onClick={eatTapped} className="flex-1 rounded-2xl bg-teal-700 text-white font-bold py-3 disabled:opacity-40">😋 먹기</button>
+          <button type="button" onClick={discardTapped} className="flex-1 rounded-2xl bg-slate-200 text-slate-700 font-bold py-3">🗑️ 버리기 · 🐚 -2</button>
+        </div>
+      </section>
+    </div>}
     {notice && <div role="status" aria-live="polite" className="toast-bottom bg-teal-900 text-white p-4 rounded-2xl text-sm shadow-xl">{notice}</div>}
     {item && <div className="absolute inset-0 z-30 bg-slate-900/25 flex items-center justify-center p-4" onClick={onClose}>
       <section role="dialog" aria-modal="true" aria-label={item.name} className="bg-[#fffaf0] rounded-3xl p-6 w-full max-w-sm max-h-[80vh] overflow-y-auto shadow-xl" onClick={e => e.stopPropagation()}>
@@ -111,11 +152,10 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
             </div>;
           })}
           <button className="text-xs text-teal-700 underline disabled:opacity-40 disabled:no-underline" disabled={getShells(game) < SHELL_PANTRY_PRICE} onClick={() => setGame(prev => getShells(prev) < SHELL_PANTRY_PRICE ? prev : ({ ...prev, shells: getShells(prev) - SHELL_PANTRY_PRICE, pantry: { ...(prev.pantry ?? STARTER_PANTRY), pasta: 3, egg: 4, rice: 4, beans: 3, tea_green: 2, tea_chamomile: 2, tea_earl: 2, meat: 2, mushroom: 2, noodles: 2, ricecake: 2, olive: 2, octopus: 2 } }))}>🐚 {SHELL_PANTRY_PRICE}개로 기본 재료 채우기 (보유 🐚 {getShells(game)})</button>
-          <div className="border-t pt-3"><p className="font-bold text-sm mb-1">완성한 음식</p><p className="text-xs text-slate-500 mb-2">{tableNearby ? '먹기를 누르면 음식을 들고 가까운 테이블에 앉아 먹어요.' : '테이블이 없으면 주방 앞에 앉아 먹어요. 꾸미기에서 피크닉 테이블을 놓아보세요.'}</p>{RECIPES.map(r => <button key={r.id} disabled={busy || !(game.meals?.[r.id])} onClick={() => { const table = nearestTable(game, item.position) ?? item; setGame(prev => startActivity(prev, 'eat', r.id, table.id)); onClose(); }} className="block text-sm py-1 disabled:opacity-30">{r.icon} {r.name} × {game.meals?.[r.id] ?? 0} · {tableNearby ? '테이블에서 먹기' : '먹기'}</button>)}</div>
         </div>}
         {station && <div className="space-y-3">
           {station.id === 'snorkel' && <p className="text-sm leading-6 text-slate-600">물안경과 오리발을 챙겨 바다로 들어가요. 코스를 고르면 캐릭터가 직접 헤엄치고, 시간이 다 되면 만난 바다 친구가 도감에 기록돼요.</p>}
-          {station.id === 'read' && <p className="text-sm leading-6 text-slate-600">책을 고르면 의자에 앉아 읽어요. 한 번 읽을 때마다 지식이 오르고, {READS_PER_BOOK}번 읽으면 완독 보너스를 받아요. · 지식 Lv.{knowledge.level}</p>}
+          {station.id === 'read' && <p className="text-sm leading-6 text-slate-600">책을 고르면 의자에 앉아 읽어요. 한 번 읽을 때마다 취미지수이 오르고, {READS_PER_BOOK}번 읽으면 완독 보너스를 받아요. · 취미지수 Lv.{knowledge.level}</p>}
           {station.id === 'yoga' && <p className="text-sm leading-6 text-slate-600">매트 위에서 10초 동안 세 가지 자세를 천천히 이어가요. 끝나면 휴식 게이지가 차요. · 지금 휴식 {Math.round(rest)}/100</p>}
           {station.id === 'work' && <p className="text-sm leading-6 text-slate-600">바다를 보며 원격으로 일하고 🐚 조개조각을 벌어요. 일하면 휴식이 줄어드니 지치면 온천·요가로 충전해요. · 휴식 {Math.round(rest)}/100 · 🐚 {getShells(game)}</p>}
           {station.id === 'mix' && <p className="text-sm leading-6 text-slate-600">텃밭 작물과 과일나무 열매로 그라데이션 칵테일을 만들어요. 캐릭터가 쉐이커를 흔들고, 시간이 다 되면 완성돼요.</p>}

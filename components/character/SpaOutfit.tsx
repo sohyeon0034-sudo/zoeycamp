@@ -6,7 +6,7 @@ const LEG_LENGTH = 0.34;
 
 export default function SpaOutfit({ robe, skin, legs }: { robe: boolean; skin: string; legs: LegMode }) {
   const white = '#fffaf1';
-  const seated = legs === 'seated';
+  const seated = legs === 'seated' || legs === 'cross';
   if (!robe) return <group>
     <mesh><SoftBoxGeometry args={[0.36, 0.5, 0.22]} /><meshToonMaterial color={skin} /></mesh>
     {/* Towel wrapped from the chest to just under the hip */}
