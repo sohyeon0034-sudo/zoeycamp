@@ -9,7 +9,7 @@ import FriendInvite from './components/FriendInvite';
 import { decodeCard, decodeSave, extractCode, friendFromCard, islandFromCard } from './services/shareLinks';
 import RetreatActivities from './components/RetreatActivities';
 import TableCookPanel from './components/TableCookPanel';
-import { findActivity, findCourse, HERE_STATION, isBusy, startActivity } from './services/timedActivities';
+import { cancelActivity, findActivity, findCourse, HERE_STATION, isBusy, startActivity } from './services/timedActivities';
 import { createActivitySpots, createChristmasDecor, createHealingSpots, createHealingCorner, createOrchardItems, createPalmGroves, createTropicalPlaza, CHRISTMAS_PROP_IDS, missingEssentials, createScentedBaths, STARTER_PANTRY, tidyHomeIsland } from './services/retreatActivities';
 import IslandStories from './components/IslandStories';
 import GameHUD from './components/GameHUD';
@@ -1080,11 +1080,18 @@ function App() {
   };
 
   const handleEditButton = () => {
-    if (gameState.activeBikeId) { alert('먼저 자전거에서 내려주세요.'); return; }
-    if (isBusy(gameState)) { alert('하고 있는 일을 마치거나 취소한 뒤 편집해 주세요.'); return; }
     if (isEditMode) {
       exitEditMode();
     } else {
+      // Opening the decorate panel just wraps up whatever the character is doing (bike, activity,
+      // table cooking) instead of refusing with a pop-up. A pot on the stove keeps cooking.
+      setGameState(prev => {
+        let next = prev;
+        if (next.activityJob) next = cancelActivity(next);
+        if (next.tableCook) next = { ...next, tableCook: null, avatar: { ...next.avatar, pose: 'IDLE' } };
+        if (next.activeBikeId || next.avatar.pose === 'RIDE') next = { ...next, activeBikeId: null, avatar: { ...next.avatar, pose: 'IDLE' } };
+        return next;
+      });
       setIsWeatherPanelOpen(false);
       setIsEditMode(true);
     }

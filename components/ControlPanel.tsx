@@ -9,6 +9,10 @@ import {
     PET_TYPES, TENT_PATTERNS, RUG_OPTIONS, FLOOR_OPTIONS
 } from '../constants';
 import * as THREE from 'three';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ItemIcon, requestThumbs } from './ItemThumbs';
+/** Asks the game canvas to bake pictures for the items shown in the catalog. */
+const CatalogThumbs = ({ ids }: { ids: string[] }) => { const key = ids.join(','); useEffect(() => { requestThumbs(ids); }, [key]); return null; };
 
 interface ControlPanelProps {
   gameState: GameState;
@@ -545,11 +549,10 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
         <div className="w-5" /> {/* Spacer for centering */}
         <h2 className="text-sm font-black text-slate-700 text-center tracking-wide">{isWeatherOnly ? '날씨와 분위기' : '나의 섬 꾸미기'}</h2>
         <button className="text-slate-400 hover:text-slate-600">
-          <span className="text-lg">{isMinimized ? '🔼' : '🔽'}</span>
+          {isMinimized ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
         </button>
       </div>
 
-      {!isWeatherOnly && <p className="px-4 py-2 text-[11px] text-teal-700 bg-emerald-50/70">아이템을 눌러 배치한 뒤, 화면에서 끌어 옮겨요.</p>}
       {/* Screen Content */}
       <div className="flex-1 overflow-y-auto p-4 scrollbar-hide">
         
@@ -866,14 +869,15 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
           });
           return <div>
             <div className="flex gap-2 mb-3">
-              <button type="button" onClick={clearIsland} disabled={gameState.placedItems.length === 0} className="flex-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm font-bold text-rose-700 disabled:opacity-40">🧹 처음부터 꾸미기</button>
-              {hasClearBackup && <button type="button" onClick={restoreIsland} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-600">↩️ 되돌리기</button>}
+              <button type="button" onClick={clearIsland} disabled={gameState.placedItems.length === 0} className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 disabled:opacity-40">🧹 처음부터 꾸미기</button>
+              {hasClearBackup && <button type="button" onClick={restoreIsland} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600">↩️ 되돌리기</button>}
             </div>
             <label htmlFor="catalog-search" className="sr-only">아이템 검색</label>
             <input id="catalog-search" className="catalog-search" placeholder="아이템 검색 · 조명, 사우나, 커피…" value={catalogQuery} onChange={e => setCatalogQuery(e.target.value)} />
             <div className="catalog-filters" role="group" aria-label="아이템 분류">{[['ALL','전체'],['HEAL','힐링'],['XMAS','크리스마스'],['COAST','해변'],['LIGHT','조명'],['COOK','요리'],['FURNITURE','가구']].map(([id,label]) => <button key={id} onClick={() => setCatalogFilter(id)} className={catalogFilter === id ? 'active' : ''} aria-pressed={catalogFilter === id}>{label}</button>)}</div>
             <p className="text-[10px] text-slate-400 mb-3">{items.length}개 아이템 · 선택하면 섬에 추가돼요</p>
-            <div className="grid grid-cols-3 gap-2">{items.map(item => <button key={item.id} onClick={() => addItem(item)} title={item.name} className="min-h-[88px] bg-white rounded-xl flex flex-col items-center justify-center gap-2 border border-slate-100 hover:border-emerald-400 hover:bg-emerald-50 transition-colors p-2"><span className="text-2xl">{item.icon}</span><span className="text-[10px] leading-4 text-slate-600 font-bold text-center">{item.name}</span></button>)}</div>
+            <CatalogThumbs ids={items.map(item => item.id)} />
+            <div className="grid grid-cols-3 gap-2">{items.map(item => <button key={item.id} onClick={() => addItem(item)} title={item.name} className="min-h-[88px] bg-white rounded-xl flex flex-col items-center justify-center gap-1 border border-slate-100 hover:border-emerald-400 hover:bg-emerald-50 transition-colors p-2"><ItemIcon id={item.id} icon={item.icon} size={52} /><span className="text-[10px] leading-4 text-slate-600 font-bold text-center">{item.name}</span></button>)}</div>
             {items.length === 0 && <div className="text-center py-8 text-sm text-slate-500">찾는 아이템이 없어요.<button className="block mx-auto mt-3 text-teal-700 underline" onClick={() => { setCatalogQuery(''); setCatalogFilter('ALL'); }}>검색과 분류 초기화</button></div>}
           </div>;
         })()}

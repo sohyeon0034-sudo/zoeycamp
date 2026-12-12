@@ -956,6 +956,13 @@ TIMED_ACTIVITIES.push({
 
 /** Activities that happen right where the player stands (no prop needed), e.g. dancing. */
 export const HERE_STATION = '__here__';
+/** A spot in the sea the player tapped: `sea@x,z`. Acts as a virtual station for the 'sea' activity. */
+export const seaStationId = (x: number, z: number) => `sea@${x.toFixed(2)},${z.toFixed(2)}`;
+const seaStation = (id: string): GameItem | undefined => {
+  if (!id.startsWith('sea@')) return undefined;
+  const [x, z] = id.slice(4).split(',').map(Number);
+  return { id, itemId: 'sea', name: '', icon: '', category: 'DECORATION' as GameItem['category'], position: [x, 0, z], rotation: [0, 0, 0] } as GameItem;
+};
 const hereStation = (prev: GameState): GameItem => ({ id: HERE_STATION, itemId: 'here', name: '', icon: '', category: 'DECORATION' as GameItem['category'], position: [prev.avatar.position[0], 0, prev.avatar.position[2]], rotation: [0, prev.avatar.rotation[1], 0] });
 export const DANCES = [
   { id: 'aloha', name: '알로하 스텝', icon: '🌺', seconds: 10, motion: '살랑살랑 스텝-터치', description: '느긋한 섬마을 춤 · 휴식 +10' },
@@ -1042,7 +1049,7 @@ export const isBusy = (game: GameState) => !!(game.cookingJob || game.activityJo
 export function startActivity(prev: GameState, activityId: string, courseId: string, stationId: string): GameState {
   const activity = findActivity(activityId);
   const course = activity?.courses.find(c => c.id === courseId);
-  const station = stationId === HERE_STATION ? hereStation(prev) : prev.placedItems.find(i => i.id === stationId);
+  const station = stationId === HERE_STATION ? hereStation(prev) : seaStation(stationId) ?? prev.placedItems.find(i => i.id === stationId);
   if (!activity || !course || !station || isBusy(prev)) return prev;
   if (course.restCost && currentRest(prev) < course.restCost) return prev;
   if (course.onlyTimes && !course.onlyTimes.includes(prev.time)) return prev;
@@ -1078,7 +1085,7 @@ export function startActivity(prev: GameState, activityId: string, courseId: str
 
 function endAvatar(prev: GameState): GameState['avatar'] {
   const job = prev.activityJob;
-  const station = job && prev.placedItems.find(i => i.id === job.stationId);
+  const station = job && (seaStation(job.stationId) ?? prev.placedItems.find(i => i.id === job.stationId));
   const activity = findActivity(job?.activityId);
   const position = station && activity ? activity.returnAvatar(station) : job?.stationId === HERE_STATION ? prev.avatar.position : [0, 0, 0] as [number, number, number];
   return { ...prev.avatar, pose: 'IDLE', position };
@@ -1216,6 +1223,27 @@ TIMED_ACTIVITIES.push({
     const bonus = id === 'treasure_chest' ? 20 : id === 'old_coin' ? 6 : 2;
     return { patch: { shells: getShells(prev) + bonus, seaFinds: addFind(prev, id), stats: addRest(prev, 10, now) }, message: `${f.icon} ${f.name} 발견! ${f.note} · 🐚 +${bonus}` };
   },
+});
+
+// Tap anywhere on the sea: swim, snorkel or float right there (no item needed).
+TIMED_ACTIVITIES.push({
+  id: 'sea',
+  stationItemIds: [],
+  pose: 'SWIM',
+  verb: '바다 놀이',
+  storyEvent: 'floated',
+  courses: [
+    { id: 'swim', name: '바다 수영', icon: '🏊', seconds: 12, motion: '첨벙첨벙 자유형 중', description: '휴식 +10', pose: 'SWIM' },
+    { id: 'snorkel', name: '스노클링', icon: '🤿', seconds: 15, motion: '물속 물고기 구경 중', description: '휴식 +10 · 가끔 🐚', pose: 'SNORKEL' },
+    { id: 'float', name: '튜브 타기', icon: '🛟', seconds: 12, motion: '둥실둥실 떠다니는 중', description: '휴식 +15', pose: 'FLOAT' },
+  ],
+  placeAvatar: station => offshore(station, Math.min(Math.max(Math.hypot(station.position[0], station.position[2]), ISLAND_RADIUS + 1.2), ISLAND_RADIUS + 7)),
+  returnAvatar: backToShore,
+  complete: (prev, course, _s, roll, now) => course.id === 'float'
+    ? { patch: { stats: addRest(prev, 15, now) }, message: '🛟 둥실둥실 · 휴식 +15' }
+    : course.id === 'snorkel' && roll > 0.5
+      ? { patch: { stats: addRest(prev, 10, now), shells: getShells(prev) + 2 }, message: '🤿 반짝이는 조개 발견! · 🐚 +2 · 휴식 +10' }
+      : { patch: { stats: addRest(prev, 10, now) }, message: course.id === 'swim' ? '🏊 시원하게 헤엄쳤어요 · 휴식 +10' : '🤿 물고기랑 인사했어요 · 휴식 +10' },
 });
 
 TIMED_ACTIVITIES.push({

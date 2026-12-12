@@ -183,71 +183,98 @@ button:focus-visible, input:focus-visible { outline:3px solid #6ca98c; outline-o
   .island-editor { left: 8px; right: 8px; width: auto; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
 }
 
+/* Brand + status chip stacked together in the top-left */
+.island-brand-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.island-brand-stack .needs-chip, .island-brand-stack .island-needs { position: static !important; top: auto; left: auto; }
+/* Emotes live in the bottom dock now */
+.dock-emote { position: relative; display: flex; }
+.dock-emote-menu { position: absolute; bottom: calc(100% + 12px); right: 0; min-width: 150px; max-height: 50dvh; overflow-y: auto; }
+.island-topbar { align-items: flex-start !important; }
+.dock-emote { flex: none; }
+.dock-emote-menu { min-width: 170px; }
+.dock-emote-menu button { white-space: nowrap; }
+.dock-emote { flex: 1 1 0; min-width: 60px; }
+.dock-emote > .dock-button { width: 100%; }
+@media(max-width:800px) { .island-dock { max-width: 500px; } .dock-emote { min-width: 0; } }
+
 /* =====================================================================
-   Classic side-scroller MMO style HUD: deep navy glass panels with a gold
-   trim, glossy gauge bars, beveled quick-slot buttons and orange title bars.
-   (Style homage only — no game assets.) Comes last so it wins.
+   Cozy pop HUD (mobile-game style): cream cards with a soft drop edge,
+   round resource pills, a big colourful icon dock and teal window headers.
    ===================================================================== */
 :root {
-  --rpg-panel: linear-gradient(180deg, rgba(58, 72, 110, .94), rgba(32, 40, 66, .94));
-  --rpg-gold: #e3b54a; --rpg-gold-soft: #f7dc8c; --rpg-ink: #fffaf0; --rpg-dim: #b9c3dd;
-  --rpg-orange: linear-gradient(180deg, #ffc35a, #f08a24);
-  --rpg-slot: linear-gradient(180deg, #6d7fa8 0%, #4a5a82 48%, #3a4870 52%, #33406a 100%);
-  --rpg-edge: 0 0 0 1px #1b2238, inset 0 1px 0 rgba(255, 255, 255, .25), 0 6px 14px rgba(10, 14, 30, .35);
+  --pop-cream: #fffaf0; --pop-cream-2: #f6ecd6; --pop-edge: #e3d3b2; --pop-ink: #5b4636;
+  --pop-teal: #5fbfae; --pop-teal-dark: #46a090; --pop-yellow: #ffcf4a; --pop-yellow-dark: #e9a92a;
+  --pop-card: 0 3px 0 var(--pop-edge), 0 8px 18px rgba(80, 60, 40, .18);
 }
-.island-brand, .utility-button, .island-needs, .needs-chip, .island-dock, .island-player, .return-home, .emote-button, .emote-menu, .action-menu, .hud-window {
-  background: var(--rpg-panel) !important; color: var(--rpg-ink) !important;
-  border: 2px solid var(--rpg-gold) !important; box-shadow: var(--rpg-edge) !important;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, .45);
-}
-.island-brand { border-radius: 12px !important; }
-.island-brand svg { fill: var(--rpg-gold-soft); color: var(--rpg-gold); }
-.utility-button { border-radius: 12px !important; }
-.utility-button.selected, .utility-button:hover { background: var(--rpg-orange) !important; }
+.game-hud { color: var(--pop-ink); }
+.island-topbar { align-items: flex-start !important; }
+.island-brand-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.hud-row { display: flex; align-items: center; gap: 8px; }
 
-/* Settings window */
-.hud-window { position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; width: 260px; border-radius: 10px !important; overflow: hidden; text-align: left; pointer-events: auto; }
-.hud-window-title { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; background: var(--rpg-orange); color: #fff; font-size: 14px; border-bottom: 2px solid #b8661a; }
-.hud-window-title button { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 6px; background: rgba(0, 0, 0, .18); color: #fff; }
-.settings-rows { display: flex; flex-direction: column; gap: 6px; padding: 10px; }
-.settings-rows > button, .settings-music > button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0 10px; border-radius: 8px; background: var(--rpg-slot); border: 1px solid #1b2238; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); color: var(--rpg-ink); font-size: 13px; }
-.settings-rows > button:hover, .settings-music > button:hover { background: var(--rpg-orange); }
-.settings-rows em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--rpg-gold-soft); }
-.settings-music > div { position: static !important; width: 100% !important; margin-top: 6px !important; background: #fffdf6 !important; text-shadow: none; }
-.settings-birthday > div { margin-top: 2px !important; flex-wrap: wrap; text-shadow: none; }
+/* Profile card: island name with the rest gauge right under it */
+.profile-card { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 999px; background: var(--pop-cream); box-shadow: var(--pop-card); color: var(--pop-ink); text-align: left; }
+.profile-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(180deg, #bdeee4, #7fd3c3); font-size: 22px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .08); }
+.profile-body { display: flex; flex-direction: column; gap: 3px; min-width: 118px; }
+.profile-body strong { font-size: 14px; font-weight: 400; line-height: 1; }
+.profile-gauge { position: relative; display: block; height: 16px; border-radius: 999px; background: #eadfc8; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .12); }
+.profile-gauge > i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: linear-gradient(180deg, #a8e27a, #6cc24a); transition: width .6s ease; }
+.profile-gauge > em { position: relative; display: block; padding: 0 8px; font-style: normal; font-size: 10px; line-height: 16px; color: #3f5a2c; white-space: nowrap; }
+.res-pill { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 6px; border-radius: 999px; background: var(--pop-cream); box-shadow: var(--pop-card); font-size: 15px; animation: shell-pop .5s ease; }
+.res-pill > span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #ffe7c4; font-size: 15px; }
+.res-pill b { font-weight: 400; color: #d9822b; font-variant-numeric: tabular-nums; }
 
-/* Status panel: gauges with numbers, folded into a chip by default */
-.island-needs { border-radius: 10px !important; padding: 6px 10px 9px !important; gap: 6px !important; min-width: 210px; }
-.needs-fold { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: -2px 0 2px; padding: 2px 4px; border-radius: 5px; background: var(--rpg-orange); color: #fff; font-size: 11px; letter-spacing: 1.5px; pointer-events: auto; }
-.need-label { color: var(--rpg-gold-soft); font-size: 12px; min-width: 64px; }
-.need-bar { height: 12px !important; border-radius: 3px !important; background: #141a2c !important; border: 1px solid #0b0f1c; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); }
-.need-bar > i { border-radius: 2px !important; background-image: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 55%) !important; }
-.island-needs .need:nth-of-type(1) .need-bar > i { background-color: #ff6b6b !important; }
-.island-needs .need:nth-of-type(2) .need-bar > i { background-color: #58a8ff !important; }
-.need-value { width: auto !important; min-width: 44px; color: var(--rpg-ink) !important; font-size: 11px; }
-.need-count { color: var(--rpg-gold-soft) !important; }
-.needs-chip { position: absolute; top: 88px; left: 24px; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border-radius: 10px; font-size: 13px; pointer-events: auto; }
-.chip-bar { width: 46px; height: 9px; border-radius: 3px; background: #141a2c; border: 1px solid #0b0f1c; overflow: hidden; }
-.chip-bar > i { display: block; height: 100%; background: #ff6b6b linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 55%); }
-@media(max-width:800px) { .needs-chip { top: 78px; left: 12px; } }
+/* Stats detail card (tap the profile) */
+.island-needs { position: static !important; min-width: 220px; padding: 10px 14px !important; border-radius: 18px !important; background: var(--pop-cream) !important; border: 0 !important; box-shadow: var(--pop-card) !important; color: var(--pop-ink) !important; }
+.need-label { color: var(--pop-ink) !important; }
+.need-bar { height: 10px !important; background: #eadfc8 !important; border: 0 !important; border-radius: 999px !important; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .12) !important; }
+.need-bar > i { border-radius: 999px !important; }
+.need-value { color: #9a8068 !important; }
 
-/* Bottom quick-slot dock */
-.island-dock { border-radius: 12px !important; padding: 6px !important; gap: 6px !important; }
-.island-dock .dock-button { background: var(--rpg-slot) !important; color: var(--rpg-ink) !important; border: 1px solid #1b2238; border-radius: 8px !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 2px 0 #1b2238; }
-.island-dock .dock-button svg { color: var(--rpg-gold-soft); }
-.island-dock .dock-button.active { background: var(--rpg-orange) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 0 #9a5414 !important; }
-.island-dock .dock-button.active svg { color: #fff; }
+/* Round settings button */
+.round-button { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--pop-cream); color: #7a6656; box-shadow: var(--pop-card); }
+.round-button.selected, .round-button:hover { background: var(--pop-yellow); color: #7a4a12; }
+.round-button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--pop-edge); }
 
-/* Emotes, menus */
-.emote-button { border-radius: 10px !important; }
-.emote-button.selected { background: var(--rpg-orange) !important; }
-.emote-menu, .action-menu { border-radius: 10px !important; }
-.emote-menu button, .action-menu button { background: var(--rpg-slot) !important; color: var(--rpg-ink) !important; border: 1px solid #1b2238; border-radius: 7px !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); text-shadow: 0 1px 0 rgba(0, 0, 0, .45); }
-.emote-menu button:hover, .action-menu button:hover { background: var(--rpg-orange) !important; }
-.finish-edit { background: var(--rpg-orange) !important; border: 2px solid var(--rpg-gold) !important; border-radius: 12px !important; box-shadow: var(--rpg-edge) !important; }
+/* Windows: teal header bar on a cream body */
+.hud-window { position: absolute; top: calc(100% + 10px); right: 0; z-index: 40; width: 272px; max-height: calc(100dvh - 120px); overflow-y: auto; border-radius: 22px; background: var(--pop-cream); box-shadow: 0 4px 0 var(--pop-edge), 0 14px 30px rgba(80, 60, 40, .25); text-align: left; pointer-events: auto; }
+.hud-window-title { position: sticky; top: 0; display: flex; align-items: center; justify-content: center; padding: 12px; background: var(--pop-teal); color: #fff; font-size: 17px; }
+.hud-window-title button { position: absolute; right: 10px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, .25); color: #fff; }
+.settings-rows { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+.settings-rows > button, .settings-music > button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0 14px; border-radius: 14px; background: #fff; box-shadow: 0 2px 0 var(--pop-edge); color: var(--pop-ink); font-size: 14px; }
+.settings-rows > button:hover, .settings-music > button:hover { background: #fff3cf; }
+.settings-rows > button[aria-pressed="true"] { background: #dff5ef; }
+.settings-rows em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--pop-teal-dark); }
+.settings-music > div { position: static !important; width: 100% !important; margin-top: 6px !important; }
+.settings-slider { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; padding: 10px 14px; border-radius: 14px; background: #fff; box-shadow: 0 2px 0 var(--pop-edge); font-size: 14px; pointer-events: auto; }
+.settings-slider em { font-style: normal; font-size: 12px; color: var(--pop-teal-dark); }
+.settings-slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--pop-teal); pointer-events: auto; }
+.settings-birthday > div { margin-top: 2px !important; flex-wrap: wrap; }
 
-.settings-slider { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; padding: 8px 10px; border-radius: 8px; background: var(--rpg-slot); border: 1px solid #1b2238; font-size: 13px; pointer-events: auto; }
-.settings-slider em { font-style: normal; font-size: 11px; color: var(--rpg-gold-soft); }
-.settings-slider input { grid-column: 1 / -1; width: 100%; accent-color: #f0a030; pointer-events: auto; }
-.settings-rows > button[aria-pressed="true"] { background: var(--rpg-orange); }
-.hud-window { max-height: calc(100dvh - 120px); overflow-y: auto; }
+/* Bottom dock: cream tray of square tiles with big colourful icons */
+.island-dock { gap: 6px !important; padding: 8px !important; border-radius: 26px !important; background: var(--pop-cream) !important; border: 0 !important; box-shadow: 0 4px 0 var(--pop-edge), 0 12px 28px rgba(80, 60, 40, .22) !important; }
+.island-dock .dock-button { min-width: 62px; min-height: 64px; gap: 2px !important; border-radius: 18px !important; background: #fff !important; color: var(--pop-ink) !important; border: 0 !important; box-shadow: 0 3px 0 var(--pop-edge) !important; font-size: 12px; }
+.island-dock .dock-button:hover { background: #fff6dc !important; }
+.island-dock .dock-button.active { background: var(--pop-yellow) !important; color: #6b4210 !important; box-shadow: 0 3px 0 var(--pop-yellow-dark) !important; }
+.dock-emoji { font-style: normal; font-size: 26px; line-height: 30px; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .08)); }
+.dock-emote { position: relative; display: flex; flex: 1 1 0; min-width: 62px; }
+.dock-emote > .dock-button { width: 100%; }
+.dock-emote-menu { position: absolute; bottom: calc(100% + 14px); right: 0; min-width: 170px; max-height: 50dvh; overflow-y: auto; }
+.dock-emote-menu button { white-space: nowrap; }
+@media(max-width:800px) { .island-dock { max-width: 520px; } .island-dock .dock-button { min-width: 0; min-height: 60px; } .dock-emote { min-width: 0; } .dock-emoji { font-size: 23px; line-height: 26px; } }
+
+/* Menus and other floating bits */
+.emote-menu, .action-menu { background: var(--pop-cream) !important; border: 0 !important; border-radius: 20px !important; box-shadow: 0 4px 0 var(--pop-edge), 0 12px 26px rgba(80, 60, 40, .22) !important; }
+.emote-menu button, .action-menu button { background: #fff !important; color: var(--pop-ink) !important; border: 0 !important; border-radius: 14px !important; box-shadow: 0 2px 0 var(--pop-edge) !important; }
+.emote-menu button:hover, .action-menu button:hover { background: #fff3cf !important; }
+.finish-edit { background: var(--pop-yellow) !important; color: #6b4210 !important; border: 0 !important; border-radius: 999px !important; box-shadow: 0 4px 0 var(--pop-yellow-dark), 0 10px 20px rgba(80, 60, 40, .2) !important; }
+.return-home { background: var(--pop-cream) !important; border: 0 !important; box-shadow: var(--pop-card) !important; }
+
+/* Decorate panel: teal header, cream body, white item cards */
+.island-editor > div { background: var(--pop-cream) !important; border: 0 !important; border-radius: 24px !important; overflow: hidden; box-shadow: 0 4px 0 var(--pop-edge), 0 14px 30px rgba(80, 60, 40, .25) !important; }
+.island-editor > div > div:first-child { background: var(--pop-teal) !important; border: 0 !important; color: #fff; }
+.island-editor > div > div:first-child h2 { color: #fff !important; font-size: 16px; font-weight: 400; }
+.island-editor > div > div:first-child button { color: #fff !important; }
+.island-editor .grid > button { background: #fff !important; border: 0 !important; border-radius: 16px !important; box-shadow: 0 2px 0 var(--pop-edge); }
+.island-editor .grid > button:hover { background: #fff6dc !important; }
+.catalog-filters button.active { background: var(--pop-teal) !important; box-shadow: 0 2px 0 var(--pop-teal-dark) !important; }
+.hud-row > * { flex: none; }

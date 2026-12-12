@@ -21,7 +21,8 @@ import { DistantIslets, GradientSky, PuffyClouds, ShoreWater, StarSparkles } fro
 import { BeachCrabs, SwimTube, ToyFish, ToyFishVariant } from './SeaToys';
 import { PINE_COLORS, SmoothPine, SmoothRoundTree } from './SmoothNature';
 import { BigBlush, HappyEyes, HappyMouth, HeadEmotes, OutfitPoof, type EmoteKind, type FaceMood } from './FaceFX';
-import { addRest, COCKTAILS, TABLE_ITEM_IDS, currentRest, getStats, isBusy, MAX_PHOTOS, QUICK_ACTIONS, SLIDE_LOOP_MS, CRAFT_GOODS, SELFCARE_KINDS, PADDLE_LOOP, SWIM_LANE, UKE_SONGS, VOLUNTEER_TASKS } from '../services/timedActivities';
+import { ThumbBaker } from './ItemThumbs';
+import { addRest, COCKTAILS, TABLE_ITEM_IDS, currentRest, getStats, isBusy, MAX_PHOTOS, QUICK_ACTIONS, SLIDE_LOOP_MS, CRAFT_GOODS, SELFCARE_KINDS, PADDLE_LOOP, SWIM_LANE, UKE_SONGS, VOLUNTEER_TASKS, startActivity, seaStationId } from '../services/timedActivities';
 import { TableCookSet } from './TableCookSet';
 import { CuteUmbrellaCanopy, CuteUmbrellaHandle, CozyItem, COZY_ITEM_IDS, LivelyFire, PrettyMailbox, GooseDelivery, birthdayToday } from './CozyExtras';
 import { GIFT_ITEMS } from '../constants';
@@ -532,7 +533,7 @@ const clearLagoonShader = (shader: THREE.WebGLProgramParametersWithUniforms) => 
             diffuseColor.a *= (mix(0.3, 0.6, deep) + 0.3 * far) * smoothstep(${(WATERLINE_R - 0.6).toFixed(2)}, ${(WATERLINE_R + 0.8).toFixed(2)}, vLagoonR);`);
 };
 
-const WaterPlane = ({ textures, color, roughness, metalness, bumpScale, displacementScale, opacity }: { textures: { map: THREE.Texture; bump: THREE.Texture }; color: string; roughness: number; metalness: number; bumpScale: number; displacementScale: number; opacity: number }) => {
+const WaterPlane = ({ textures, color, roughness, metalness, bumpScale, displacementScale, opacity, onTap }: { onTap?: (e: any) => void; textures: { map: THREE.Texture; bump: THREE.Texture }; color: string; roughness: number; metalness: number; bumpScale: number; displacementScale: number; opacity: number }) => {
     useFrame((_, delta) => {
         textures.map.offset.x += delta * 0.01;
         textures.map.offset.y += delta * 0.006;
@@ -541,7 +542,7 @@ const WaterPlane = ({ textures, color, roughness, metalness, bumpScale, displace
     });
 
     return (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.5, 0]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.5, 0]} onClick={onTap}>
             <ringGeometry args={[0, 80, 96, 24]} />
             <meshStandardMaterial
                 onBeforeCompile={clearLagoonShader}
@@ -2008,7 +2009,10 @@ const useComfort = () => {
     useEffect(() => { const on = () => setC(readComfort()); window.addEventListener('zc-comfort', on); return () => window.removeEventListener('zc-comfort', on); }, []);
     return c;
 };
-const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null }: { playerRef: React.RefObject<THREE.Group>, controlsRef: React.RefObject<any>, isEditMode?: boolean, focus?: CameraFocus }) => {
+const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, editFocus = null }: { playerRef: React.RefObject<THREE.Group>, controlsRef: React.RefObject<any>, isEditMode?: boolean, focus?: CameraFocus, editFocus?: [number, number, number] | null }) => {
+  const editGoal = useRef<THREE.Vector3 | null>(null);
+  const editKey = editFocus ? editFocus.join(',') : '';
+  useEffect(() => { editGoal.current = editFocus ? new THREE.Vector3(editFocus[0], 0.6, editFocus[2]) : null; }, [editKey]);
   const prevPos = useRef(new THREE.Vector3());
   const isInitialized = useRef(false);
   // A close-up glides in once when a focus starts (or changes), then leaves the camera alone:
@@ -2027,12 +2031,27 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null }: 
   useFrame((state, dt) => {
     if (!playerRef.current || !controlsRef.current) return;
     
-    // In edit mode, keep camera still
-    if (isEditMode) return;
+    // In edit mode the player moves the view themselves; picking an item glides it into view,
+    // a little above the screen centre so the catalog panel at the bottom doesn't cover it.
+    if (isEditMode) {
+        const c = controlsRef.current;
+        const goal = editGoal.current;
+        if (c && goal) {
+            const fwd = tmpC.copy(c.target).sub(state.camera.position); fwd.y = 0;
+            const dist = state.camera.position.distanceTo(c.target);
+            const lift = state.size.width < 800 ? dist * 0.28 : dist * 0.08;
+            tmpT.copy(goal).sub(fwd.normalize().multiplyScalar(lift));
+            const k = 1 - Math.exp(-dt * 4);
+            const step = tmpT.sub(c.target).multiplyScalar(k);
+            c.target.add(step); state.camera.position.add(step);
+            if (step.lengthSq() < 1e-6) editGoal.current = null;
+        }
+        return;
+    }
     
     const controls = controlsRef.current;
     const currentPos = playerRef.current.position;
-    if (import.meta.env.DEV) (window as any).__zcCam = { camera: state.camera, controls };
+    if (import.meta.env.DEV) (window as any).__zcCam = { camera: state.camera, controls, scene: state.scene, three: THREE };
     if (!isInitialized.current) {
       prevPos.current.copy(currentPos);
       isInitialized.current = true;
@@ -2859,7 +2878,22 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
 
   const [, getKeys] = useKeyboardControls();
 
+  // Expressive moments (dancing, cheering) turn the character gently toward the camera so the
+  // player sees their face instead of their back. Item-directed actions keep facing the item.
+  const viewerYaw = useRef<number | null>(null);
   useFrame((state, delta) => {
+    const turnToViewer = (from: number) => {
+        if (!groupRef.current) return from;
+        const p = groupRef.current.position;
+        const want = Math.atan2(state.camera.position.x - p.x, state.camera.position.z - p.z);
+        let cur = viewerYaw.current ?? from;
+        const d = ((want - cur + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+        cur += d * Math.min(1, delta * 4);
+        viewerYaw.current = cur;
+        return cur;
+    };
+    const expressive = avatar.pose === 'DANCE' || (avatar.pose === 'IDLE' && eyeMood === 'joy' && !moveTarget);
+    if (!expressive) viewerYaw.current = null;
     if (!groupRef.current) return;
 
     let isMoving = false;
@@ -3001,6 +3035,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             isJumping.current = false;
         }
     }
+
+    if (expressive && avatar.pose === 'IDLE') groupRef.current.rotation.y = turnToViewer(groupRef.current.rotation.y);
 
     if (avatar.pose !== 'IDLE') {
         velocityY.current = 0;
@@ -3576,7 +3612,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         const t = state.clock.elapsedTime;
         const kind = mealId?.split(':')[1] ?? 'aloha';
         const L = leftArm.current, R = rightArm.current, LL = leftLeg.current, RL = rightLeg.current, H = headRef.current;
-        const yaw = avatar.rotation[1];
+        const yaw = turnToViewer(avatar.rotation[1]);
         groupRef.current.position.y = groundY;
         if (kind === 'hula') {
             // Hips sway side to side while both hands flow like waves to one side, switching every few beats.
@@ -4854,6 +4890,7 @@ const DraggableObject = ({ id, position, rotation, isSelected, onSelect, onMove,
             return;
         }
         e.stopPropagation();
+        window.dispatchEvent(new Event('zc-item-drag-start'));
         if (onSelect) onSelect(id);
         downRef.current = { x: e.clientX ?? 0, y: e.clientY ?? 0 };
         movedRef.current = false;
@@ -4888,6 +4925,7 @@ const DraggableObject = ({ id, position, rotation, isSelected, onSelect, onMove,
             return;
         }
         const handleGlobalPointerUp = () => {
+            window.dispatchEvent(new Event('zc-item-drag-end'));
             if (!dragCaptureRef.current) return;
             const { pointerId, target } = dragCaptureRef.current;
             try {
@@ -5114,7 +5152,7 @@ const GameCanvas = ({
     const [bubble, setBubble] = useState<{ id: string; text: string; source: 'auto' | 'click' } | null>(null);
     const [actionMenu, setActionMenu] = useState<{
         id: string;
-        type: 'sunbed' | 'picnic' | 'tent' | 'shelter' | 'friend' | 'pet' | 'cake';
+        type: 'sunbed' | 'picnic' | 'tent' | 'shelter' | 'friend' | 'pet' | 'cake' | 'sea';
         position: [number, number, number];
         rotation?: [number, number, number];
     } | null>(null);
@@ -5288,6 +5326,13 @@ const GameCanvas = ({
     // Joy: a short cheer right after finishing an activity or a dish.
     const [joyUntil, setJoyUntil] = useState(0);
     const comfortSettings = useComfort();
+    // While an item is being dragged in decorate mode, the view stays put.
+    useEffect(() => {
+        const off = () => { if (controlsRef.current) controlsRef.current.enabled = false; };
+        const on = () => { if (controlsRef.current) controlsRef.current.enabled = true; };
+        window.addEventListener('zc-item-drag-start', off); window.addEventListener('zc-item-drag-end', on);
+        return () => { window.removeEventListener('zc-item-drag-start', off); window.removeEventListener('zc-item-drag-end', on); };
+    }, []);
     const busyKey = job ? `a:${job.activityId}` : gameState.cookingJob ? 'c' : '';
     const prevBusy = useRef(busyKey);
     useEffect(() => {
@@ -5478,6 +5523,19 @@ const GameCanvas = ({
             }));
         }
         setMoveTarget([x, 0, z]);
+    };
+
+    // Tapping open water (not the island or an item) asks what to do there.
+    const handleSeaTap = (e: any) => {
+        if (isEditMode || isBusy(gameState) || (e.delta ?? 0) > 8) return;
+        if (e.intersections?.[0] && e.intersections[0].object !== e.eventObject) return;
+        const p = e.point as THREE.Vector3;
+        if (Math.hypot(p.x, p.z) < ISLAND_RADIUS + 0.3 || Math.hypot(p.x, p.z) > ISLAND_RADIUS + 60) return;
+        e.stopPropagation();
+        setMoveTarget(null);
+        // The menu pops up at the nearby water where the swim will happen, not on the far horizon.
+        const r = Math.hypot(p.x, p.z), near = Math.min(r, ISLAND_RADIUS + 5) / r;
+        setActionMenu({ id: seaStationId(p.x, p.z), type: 'sea', position: [p.x * near, -0.2, p.z * near] });
     };
 
     const handleGroundPointerDown = (e: any) => {
@@ -5950,6 +6008,16 @@ const GameCanvas = ({
                 yOffset: 1.9,
             };
         }
+        if (actionMenu.type === 'sea') {
+            const go = (course: string) => { setGameState((prev: GameState) => startActivity(prev, 'sea', course, actionMenu.id)); setActionMenu(null); };
+            const shore = Math.hypot(actionMenu.position[0], actionMenu.position[2]);
+            return { options: [
+                { label: '🏊 수영하기', onSelect: () => go('swim') },
+                { label: '🤿 스노클링', onSelect: () => go('snorkel') },
+                { label: '🛟 튜브 타기', onSelect: () => go('float') },
+                { label: '🚶 물가로 걷기', onSelect: () => { const k = (ISLAND_RADIUS - 1.5) / shore; setMoveTarget([Math.round(actionMenu.position[0] * k * 2) / 2, 0, Math.round(actionMenu.position[2] * k * 2) / 2]); setActionMenu(null); } },
+            ], yOffset: 0.8 };
+        }
         if (actionMenu.type === 'cake') {
             const cake = gameState.placedItems.find((item: GameItem) => item.id === actionMenu.id);
             const slices = cake?.itemState?.slices ?? 8;
@@ -6030,6 +6098,86 @@ const GameCanvas = ({
             yOffset: actionMenuOffsets.tent
         };
     }, [actionMenu, actionMenuOffsets, applyActionPose, getOffsetPosition, gameState.placedItems, gameState.tents, gameState.cameraMode, onTentMusic, setGameState]);
+
+    // What a placed item looks like (shared by the island and the decorate-catalog thumbnails).
+    const renderItemVisual = (item: GameItem) => <>
+                            {item.itemId === 'tree_pine' && <Tree type={0} />}
+                            {item.itemId === 'tree_zelkova' && <Tree type={1} />}
+                            {item.itemId === 'tree_round' && <Tree type={2} />}
+                            {item.itemId === 'tree_birch' && <Tree type={3} />}
+                            {item.itemId === 'tree_palm' && (() => {
+                                // Each palm gets its own height and lean from its id, so groves look natural (Bali style).
+                                let h = 0; for (const ch of item.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+                                const k = (h % 1000) / 1000;
+                                return <PalmTree height={2.3 + k * 2.2} lean={0.18 + ((h >> 10) % 100) / 100 * 0.45} seed={h % 97} />;
+                            })()}
+                            {item.itemId === 'tree_lemon' && <Tree type={5} />}
+                            {item.itemId === 'tree_baobab' && <Tree type={6} />}
+
+                            {TROPICAL_PLANT_IDS.includes(item.itemId) && <TropicalPlant kind={item.itemId} />}
+
+                            {/* Interactive EV */}
+                            {item.itemId === 'ev_car' && (
+                                <ElectricCar 
+                                    isOpen={item.itemState?.isOpen || false} 
+                                    onToggle={() => toggleItemState(item.id)} 
+                                />
+                            )}
+
+                            {/* Interactive Radio */}
+                            {item.itemId === 'radio' && <Radio />}
+
+                            {/* New Decor */}
+                            {ACTIVITY_ITEMS.includes(item.itemId) && <group scale={saunaScale(item)}><RetreatModel item={item} cooking={gameState.cookingJob?.stationId === item.id || gameState.activityJob?.stationId === item.id} recipe={gameState.cookingJob?.stationId === item.id ? gameState.cookingJob.recipeId : gameState.activityJob?.stationId === item.id ? gameState.activityJob.courseId : undefined} /></group>}
+                            {COASTAL_ITEM_IDS.includes(item.itemId) && <CoastalItem kind={item.itemId} lit={item.itemState?.isLit !== false} />}
+                            {BALI_ITEM_IDS.includes(item.itemId) && <BaliItem kind={item.itemId} lit={item.itemState?.isLit !== false} />}
+                            {SCENIC_ITEM_IDS.includes(item.itemId) && <ScenicItem kind={item.itemId} />}
+                            {ONSEN_VARIANT_IDS.includes(item.itemId) && <OnsenVariant kind={item.itemId} />}
+                            {SMALL_LIGHT_IDS.includes(item.itemId) && <SmallLight kind={item.itemId} lit={item.itemState?.isLit !== false} />}
+                            {HEALING_DECOR_IDS.includes(item.itemId) && <HealingDecorItem kind={item.itemId} />}
+                            {COZY_ITEM_IDS.includes(item.itemId) && <CozyItem kind={item.itemId} state={item.itemState} />}
+                            {item.itemId === 'rain_shelter' && <RainShelter lit={!!item.itemState?.isLit} />}
+                            {item.itemId === 'sunbed' && <Sunbed />}
+                            
+                            
+                            {CHRISTMAS_ITEM_IDS.includes(item.itemId) && <ChristmasItem kind={item.itemId} />}
+                            {UPGRADED_PROP_IDS.includes(item.itemId) && <UpgradedProp kind={item.itemId} />}
+                            
+
+                            {item.itemId === 'campfire' && <Campfire />}
+                            
+                            {item.itemId === 'wood_lamp' && <WoodenStreetLamp />}
+                            {item.itemId === 'candle' && <Candle />}
+                            {item.itemId === 'flashlight' && <Flashlight />}
+                            
+                            
+                            {item.itemId === 'picnic_table_small' && <SmallPicnicTable />}
+                            
+                            {item.itemId === 'duck_float' && <DuckFloat />}
+                            {item.itemId === 'duck_feet' && <DuckFeet />}
+                            
+                            {item.itemId === 'sandcastle' && <Sandcastle />}
+                            {item.itemId === 'surfboard' && <Surfboard />}
+                            {item.itemId === 'mailbox' && <PrettyMailbox isOpen={!!item.itemState?.isOpen} />}
+                            
+                            {item.itemId === 'coffee_pot' && <CoffeePot />}
+                            {item.itemId === 'camping_burner' && <CampingBurner />}
+                            {item.itemId === 'ramen_pot' && <RamenPot />}
+                            {item.itemId === 'spoon_chopsticks' && <SpoonChopsticksSet />}
+                            {item.itemId === 'choco_cookie' && <ChocoCookie />}
+                            
+                            {item.itemId === 'tteokbokki' && <Tteokbokki />}
+                            {item.itemId === 'pineapple_skewer' && <PineappleSkewer />}
+                            {item.itemId === 'asparagus_skewer' && <AsparagusSkewer />}
+                            {item.itemId === 'coconut_juice' && <CoconutJuice />}
+                            
+                            {item.itemId === 'laptop' && <Laptop />}
+                            {item.itemId === 'suitcase' && <Suitcase />}
+                            
+                            {item.itemId === 'tangerine' && <Tangerine />}
+                            
+                            
+    </>;
 
     return (
         <div className="w-full h-full relative">
@@ -6129,6 +6277,7 @@ const GameCanvas = ({
                         bumpScale={waterStyle.bumpScale}
                         displacementScale={waterStyle.displacementScale}
                         opacity={waterStyle.opacity}
+                        onTap={handleSeaTap}
                     />
                     {!isNight && <WaterGlitter />}
                     <ShoreWater night={isNight} />
@@ -6240,6 +6389,7 @@ const GameCanvas = ({
                         </DraggableObject>
                     ))}
 
+                    {isEditMode && <ThumbBaker render={renderItemVisual} />}
                     {gameState.placedItems.filter((item: GameItem) => item.id !== gameState.activeBikeId).map(item => (
                         <DraggableObject 
                             key={item.id} 
@@ -6256,82 +6406,7 @@ const GameCanvas = ({
                             }
                             isEditMode={isEditMode}
                         >
-                            {item.itemId === 'tree_pine' && <Tree type={0} />}
-                            {item.itemId === 'tree_zelkova' && <Tree type={1} />}
-                            {item.itemId === 'tree_round' && <Tree type={2} />}
-                            {item.itemId === 'tree_birch' && <Tree type={3} />}
-                            {item.itemId === 'tree_palm' && (() => {
-                                // Each palm gets its own height and lean from its id, so groves look natural (Bali style).
-                                let h = 0; for (const ch of item.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-                                const k = (h % 1000) / 1000;
-                                return <PalmTree height={2.3 + k * 2.2} lean={0.18 + ((h >> 10) % 100) / 100 * 0.45} seed={h % 97} />;
-                            })()}
-                            {item.itemId === 'tree_lemon' && <Tree type={5} />}
-                            {item.itemId === 'tree_baobab' && <Tree type={6} />}
-
-                            {TROPICAL_PLANT_IDS.includes(item.itemId) && <TropicalPlant kind={item.itemId} />}
-
-                            {/* Interactive EV */}
-                            {item.itemId === 'ev_car' && (
-                                <ElectricCar 
-                                    isOpen={item.itemState?.isOpen || false} 
-                                    onToggle={() => toggleItemState(item.id)} 
-                                />
-                            )}
-
-                            {/* Interactive Radio */}
-                            {item.itemId === 'radio' && <Radio />}
-
-                            {/* New Decor */}
-                            {ACTIVITY_ITEMS.includes(item.itemId) && <group scale={saunaScale(item)}><RetreatModel item={item} cooking={gameState.cookingJob?.stationId === item.id || gameState.activityJob?.stationId === item.id} recipe={gameState.cookingJob?.stationId === item.id ? gameState.cookingJob.recipeId : gameState.activityJob?.stationId === item.id ? gameState.activityJob.courseId : undefined} /></group>}
-                            {COASTAL_ITEM_IDS.includes(item.itemId) && <CoastalItem kind={item.itemId} lit={item.itemState?.isLit !== false} />}
-                            {BALI_ITEM_IDS.includes(item.itemId) && <BaliItem kind={item.itemId} lit={item.itemState?.isLit !== false} />}
-                            {SCENIC_ITEM_IDS.includes(item.itemId) && <ScenicItem kind={item.itemId} />}
-                            {ONSEN_VARIANT_IDS.includes(item.itemId) && <OnsenVariant kind={item.itemId} />}
-                            {SMALL_LIGHT_IDS.includes(item.itemId) && <SmallLight kind={item.itemId} lit={item.itemState?.isLit !== false} />}
-                            {HEALING_DECOR_IDS.includes(item.itemId) && <HealingDecorItem kind={item.itemId} />}
-                            {COZY_ITEM_IDS.includes(item.itemId) && <CozyItem kind={item.itemId} state={item.itemState} />}
-                            {item.itemId === 'rain_shelter' && <RainShelter lit={!!item.itemState?.isLit} />}
-                            {item.itemId === 'sunbed' && <Sunbed />}
-                            
-                            
-                            {CHRISTMAS_ITEM_IDS.includes(item.itemId) && <ChristmasItem kind={item.itemId} />}
-                            {UPGRADED_PROP_IDS.includes(item.itemId) && <UpgradedProp kind={item.itemId} />}
-                            
-
-                            {item.itemId === 'campfire' && <Campfire />}
-                            
-                            {item.itemId === 'wood_lamp' && <WoodenStreetLamp />}
-                            {item.itemId === 'candle' && <Candle />}
-                            {item.itemId === 'flashlight' && <Flashlight />}
-                            
-                            
-                            {item.itemId === 'picnic_table_small' && <SmallPicnicTable />}
-                            
-                            {item.itemId === 'duck_float' && <DuckFloat />}
-                            {item.itemId === 'duck_feet' && <DuckFeet />}
-                            
-                            {item.itemId === 'sandcastle' && <Sandcastle />}
-                            {item.itemId === 'surfboard' && <Surfboard />}
-                            {item.itemId === 'mailbox' && <PrettyMailbox isOpen={!!item.itemState?.isOpen} />}
-                            
-                            {item.itemId === 'coffee_pot' && <CoffeePot />}
-                            {item.itemId === 'camping_burner' && <CampingBurner />}
-                            {item.itemId === 'ramen_pot' && <RamenPot />}
-                            {item.itemId === 'spoon_chopsticks' && <SpoonChopsticksSet />}
-                            {item.itemId === 'choco_cookie' && <ChocoCookie />}
-                            
-                            {item.itemId === 'tteokbokki' && <Tteokbokki />}
-                            {item.itemId === 'pineapple_skewer' && <PineappleSkewer />}
-                            {item.itemId === 'asparagus_skewer' && <AsparagusSkewer />}
-                            {item.itemId === 'coconut_juice' && <CoconutJuice />}
-                            
-                            {item.itemId === 'laptop' && <Laptop />}
-                            {item.itemId === 'suitcase' && <Suitcase />}
-                            
-                            {item.itemId === 'tangerine' && <Tangerine />}
-                            
-                            
+                            {renderItemVisual(item)}
                         </DraggableObject>
                     ))}
 
@@ -6362,7 +6437,7 @@ const GameCanvas = ({
 
                     {!isEditMode && moveTarget && <MoveMarker position={getGroundedPosition(moveTarget)} />}
 
-                    <CameraController playerRef={playerRef} controlsRef={controlsRef} isEditMode={isEditMode} focus={cameraFocus} />
+                    <CameraController playerRef={playerRef} controlsRef={controlsRef} isEditMode={isEditMode} focus={cameraFocus} editFocus={isEditMode && selectedItemId ? (gameState.placedItems.find((i: GameItem) => i.id === selectedItemId)?.position ?? null) : null} />
                     {gooseTarget && <GooseDelivery target={gooseTarget} onDone={() => setGooseTarget(null)} onDrop={() => {
                         const bp = GIFT_ITEMS[0];
                         localStorage.setItem('zoey-cake-year', String(new Date().getFullYear()));
@@ -6375,16 +6450,16 @@ const GameCanvas = ({
                     <OrbitControls 
                         ref={controlsRef} 
                         enablePan={false} 
-                        enableRotate={!isEditMode}
+                        enableRotate={true}
                         enableZoom={true}
                         autoRotate={false}
-                        rotateSpeed={isEditMode ? 0 : comfortSettings.sens}
-                        zoomSpeed={isEditMode ? 0.3 : 0.4 + comfortSettings.sens * 0.6}
+                        rotateSpeed={comfortSettings.sens}
+                        zoomSpeed={0.4 + comfortSettings.sens * 0.6}
                         enableDamping
                         dampingFactor={comfortSettings.comfort ? 0.06 : 0.1}
                         maxPolarAngle={Math.PI / 2 - 0.1} 
                         minDistance={5} 
-                        maxDistance={isMobile ? 30 : 24} 
+                        maxDistance={isMobile ? 44 : 32} 
                     />
                 </Canvas>
             </KeyboardControls>
