@@ -10,6 +10,7 @@ import { HealingDecorItem, HEALING_DECOR_IDS, SmallLight, SMALL_LIGHT_IDS } from
 import { GameItem, ItemCategory } from '../types';
 import { SmoothPalm, SmoothPine, SmoothRoundTree } from './SmoothNature';
 import { KiteShape } from './OceanPlay';
+import { setLampDarkness } from './DecorLight';
 
 /** Debug page (#proplab): close-up of props to inspect geometry. */
 const item = (itemId: string): GameItem => {
@@ -27,9 +28,12 @@ export default function PropLab() {
   const sp = Number(q.get('sp') ?? 3.5);
   const active = q.get('active') === '1';
   const recipe = q.get('recipe') ?? undefined;
-  return <div style={{ position: 'fixed', inset: 0, background: '#e9efe9' }}>
+  const dark = Number(q.get('dark') ?? 0);
+  React.useEffect(() => { setLampDarkness(dark); }, [dark]);
+  return <div style={{ position: 'fixed', inset: 0, background: dark ? '#1d2338' : '#e9efe9' }}>
     <Canvas camera={{ position: cam, fov: 45 }}>
-      <ambientLight intensity={0.9} />
+      <ambientLight intensity={dark ? 0.25 : 0.9} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} userData={{ itemRoot: true }}><planeGeometry args={[30, 30]} /><meshStandardMaterial color="#d9c49a" /></mesh>
       <directionalLight position={[5, 10, 8]} intensity={1.2} />
       {ids.map((id, i) => <group key={id} position={[(i - (ids.length - 1) / 2) * sp, 0, 0]}>
         {id === 'goose' ? <GooseDelivery target={[0, 0, 0]} onDrop={() => {}} onDone={() => {}} /> : COZY_ITEM_IDS.includes(id) ? <CozyItem kind={id} /> : id === 'fire' ? <LivelyFire /> : id === 'mailbox2' ? <PrettyMailbox isOpen={active} /> : id === 'umbrella' ? <group position={[0, 1, 0]}><CuteUmbrellaCanopy /><mesh position={[0, -0.6, 0]}><cylinderGeometry args={[0.012, 0.012, 1.2, 6]} /><meshStandardMaterial color="#f5f0e6" /></mesh><group position={[0, -1.2, 0]}><CuteUmbrellaHandle /></group></group> : TROPICAL_PLANT_IDS.includes(id) ? <TropicalPlant kind={id} /> : id.startsWith('kite:') ? <group position={[0, 1.2, 0]}><KiteShape id={id.slice(5)} /></group> : TREES[id] ? TREES[id] : FOOD_DISH_IDS.includes(id) ? <FoodDish meal={id} /> : id === 'photo_zone' ? <ChristmasItem kind={id} /> : HEALING_DECOR_IDS.includes(id) ? <HealingDecorItem kind={id} /> : SMALL_LIGHT_IDS.includes(id) ? <group scale={3}><SmallLight kind={id} lit /></group> : <RetreatModel item={item(id)} cooking={active} recipe={recipe} />}

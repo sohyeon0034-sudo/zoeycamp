@@ -22,6 +22,7 @@ import { BeachCrabs, SwimTube, ToyFish, ToyFishVariant } from './SeaToys';
 import { PINE_COLORS, SmoothPine, SmoothRoundTree } from './SmoothNature';
 import { BigBlush, HappyEyes, HappyMouth, HeadEmotes, OutfitPoof, type EmoteKind, type FaceMood } from './FaceFX';
 import { ThumbBaker } from './ItemThumbs';
+import { setLampDarkness } from './DecorLight';
 import { addRest, COCKTAILS, TABLE_ITEM_IDS, currentRest, getStats, isBusy, MAX_PHOTOS, QUICK_ACTIONS, SLIDE_LOOP_MS, CRAFT_GOODS, SELFCARE_KINDS, PADDLE_LOOP, SWIM_LANE, UKE_SONGS, VOLUNTEER_TASKS, startActivity, seaStationId } from '../services/timedActivities';
 import { TableCookSet } from './TableCookSet';
 import { CuteUmbrellaCanopy, CuteUmbrellaHandle, CozyItem, COZY_ITEM_IDS, LivelyFire, PrettyMailbox, GooseDelivery, birthdayToday } from './CozyExtras';
@@ -4964,6 +4965,7 @@ const DraggableObject = ({ id, position, rotation, isSelected, onSelect, onMove,
         <group
             position={position}
             rotation={rotation || [0,0,0]}
+            userData={{ itemRoot: true }}
             onPointerDown={handlePointerDown}
             onPointerUp={handlePointerUp}
             onPointerMove={handlePointerMove}
@@ -5761,6 +5763,12 @@ const GameCanvas = ({
     ], [])
 
     const isNight = gameState.time === TimeOfDay.NIGHT;
+    // How much lamps light up their surroundings: full at night, some at dusk/dawn or in rain.
+    useEffect(() => {
+        const t = gameState.time;
+        const base = t === TimeOfDay.NIGHT ? 1 : t === TimeOfDay.SUNSET || t === TimeOfDay.DAWN ? 0.6 : t === TimeOfDay.PINK || t === TimeOfDay.SUNRISE ? 0.35 : 0;
+        setLampDarkness(Math.max(base, gameState.weather === WeatherType.RAINY ? 0.3 : 0));
+    }, [gameState.time, gameState.weather]);
     const isSunset = gameState.time === TimeOfDay.SUNSET;
     const isDawn = gameState.time === TimeOfDay.DAWN;
     const isSunrise = gameState.time === TimeOfDay.SUNRISE;
