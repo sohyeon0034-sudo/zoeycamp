@@ -500,3 +500,64 @@ export function GreekScenery() {
     <ShoreBand color="#f3ede2" pebble="#d9cfbf" inner={ISLAND_RADIUS - 4} />
   </group>;
 }
+
+// ------------------------------------------------------------------ Maldives
+
+/** Flat little atoll islets ringed by pale lagoon: just a strip of white sand and a few palms each. */
+function Atolls() {
+  const isles = useMemo(() => [[-0.4, 58, 7], [0.5, 66, 5], [1.6, 62, 6], [2.6, 70, 8], [3.3, 56, 5], [4.4, 64, 6], [5.4, 60, 7]]
+    .map(([a, r, s]) => ({ p: [Math.cos(a) * r, 0, Math.sin(a) * r] as [number, number, number], s })), []);
+  return <group>{isles.map((i, k) => <group key={k} position={i.p}>
+    <mesh position={[0, -0.45, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.6, 1, 1]}><circleGeometry args={[i.s * 1.6, 24]} /><meshStandardMaterial color="#9fe8de" transparent opacity={0.8} /></mesh>
+    <mesh position={[0, -0.5, 0]} scale={[1.5, 0.12, 0.9]}><sphereGeometry args={[i.s, 16, 8]} /><meshStandardMaterial color="#fbf6e8" roughness={1} /></mesh>
+    {Array.from({ length: Math.max(2, Math.round(i.s / 2)) }, (_, j) => <group key={j} position={[(j - 1) * i.s * 0.45, 0.2, (j % 2 ? 0.6 : -0.6)]} scale={1.4}><PalmTree height={3 + (j % 2) * 0.6} lean={(j % 2 ? 1 : -1) * 0.18} seed={k * 5 + j} /></group>)}
+  </group>)}</group>;
+}
+
+/** A little floatplane resting on the lagoon. */
+function Seaplane({ position, rotation }: { position: [number, number, number]; rotation: number }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (g.current) g.current.position.y = Math.sin(clock.elapsedTime * 1.1) * 0.06; });
+  return <group position={position} rotation={[0, rotation, 0]}><group ref={g}>
+    {[-0.9, 0.9].map(z => <mesh key={z} position={[0, 0.1, z]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, 1]}><capsuleGeometry args={[0.22, 2.8, 6, 12]} /><meshStandardMaterial color="#f4f4f4" /></mesh>)}
+    {[-0.9, 0.9].flatMap(z => [-0.6, 0.6].map(x => <mesh key={`${x}${z}`} position={[x, 0.6, z * 0.75]} rotation={[z * 0.2, 0, 0]}><cylinderGeometry args={[0.03, 0.03, 0.9, 5]} /><meshStandardMaterial color="#9aa0a6" /></mesh>))}
+    <mesh position={[0, 1.25, 0]} rotation={[0, 0, Math.PI / 2]}><capsuleGeometry args={[0.45, 2.8, 8, 14]} /><meshStandardMaterial color="#ffffff" /></mesh>
+    <mesh position={[0, 1.15, 0]} rotation={[0, 0, Math.PI / 2]} scale={[1.01, 1.01, 1.01]}><cylinderGeometry args={[0.455, 0.455, 3.2, 14, 1, true, Math.PI * 0.9, Math.PI * 0.2]} /><meshStandardMaterial color="#3aa6d8" side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0.9, 1.45, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.3, 0.3, 0.6, 12, 1, true, -0.8, 1.6]} /><meshStandardMaterial color="#2a3b4a" side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0.2, 1.75, 0]}><boxGeometry args={[1.1, 0.08, 6.4]} /><meshStandardMaterial color="#ffffff" /></mesh>
+    <mesh position={[-1.75, 1.55, 0]}><boxGeometry args={[0.5, 0.06, 2]} /><meshStandardMaterial color="#ffffff" /></mesh>
+    <mesh position={[-1.85, 1.95, 0]}><boxGeometry args={[0.45, 0.8, 0.06]} /><meshStandardMaterial color="#3aa6d8" /></mesh>
+    <mesh position={[1.92, 1.25, 0]} rotation={[0, 0, Math.PI / 2]}><coneGeometry args={[0.2, 0.3, 10]} /><meshStandardMaterial color="#ffd45a" /></mesh>
+    <mesh position={[2.08, 1.25, 0]}><boxGeometry args={[0.04, 1.3, 0.1]} /><meshStandardMaterial color="#333" /></mesh>
+  </group></group>;
+}
+
+/** Manta rays gliding slowly through the clear water. */
+function Mantas() {
+  const refs = useRef<Array<THREE.Group | null>>([]);
+  const list = useMemo(() => [{ r: ISLAND_RADIUS + 9, s: 0.04, o: 2.0 }, { r: ISLAND_RADIUS + 12, s: -0.035, o: 4.5 }], []);
+  useFrame(({ clock }) => list.forEach((m, i) => {
+    const g = refs.current[i]; if (!g) return;
+    const a = m.o + clock.elapsedTime * m.s;
+    g.position.set(Math.cos(a) * m.r, -0.9, Math.sin(a) * m.r);
+    g.rotation.y = -a + (m.s > 0 ? Math.PI : 0);
+    g.children.forEach((c, k) => { if (k < 2) c.rotation.z = (k === 0 ? 1 : -1) * Math.sin(clock.elapsedTime * 1.4 + i) * 0.35; });
+  }));
+  return <group>{list.map((_, i) => <group key={i} ref={el => { refs.current[i] = el; }}>
+    {[-1, 1].map(s => <mesh key={s} position={[s * 0.9, 0, 0]} scale={[1.8, 0.12, 0.9]}><sphereGeometry args={[0.6, 12, 6, s > 0 ? 0 : Math.PI, Math.PI]} /><meshStandardMaterial color="#2c3440" /></mesh>)}
+    <mesh scale={[0.9, 0.25, 1.1]}><sphereGeometry args={[0.55, 12, 8]} /><meshStandardMaterial color="#2c3440" /></mesh>
+    <mesh position={[0, 0, -1.4]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.02, 0.05, 1.6, 4]} /><meshStandardMaterial color="#2c3440" /></mesh>
+  </group>)}</group>;
+}
+
+export function MaldivesScenery() {
+  return <group>
+    <Atolls />
+    <OverwaterVillage angle={-1.05} />
+    <OverwaterVillage angle={-2.1} />
+    <Seaplane position={[2, 0, -33]} rotation={0.2} />
+    <Mantas />
+    <Turtles />
+    <ShoreBand color="#fffaf0" pebble="#f6eedb" inner={ISLAND_RADIUS - 4} />
+  </group>;
+}

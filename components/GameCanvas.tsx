@@ -14,8 +14,8 @@ import { ChristmasItem, CHRISTMAS_ITEM_IDS } from './ChristmasItems';
 import { UpgradedProp, UPGRADED_PROP_IDS } from './PropUpgrades';
 import { BirdModel } from './PetModels';
 import { ToyPet, ToyTurtle, TOY_PET_TYPES } from './ToyPets';
-import { BoraBoraScenery, GiliScenery, GreekScenery, AntalyaScenery, IcelandScenery, PhuketScenery, RedSeaScenery, ScenicItem, SCENIC_ITEM_IDS } from './ScenicIslands';
-import { BORA_THEME, GILI_THEME, GREEK_THEME, ICELAND_THEME, isFriendIslandTheme, KAIKOURA_THEME, OLUDENIZ_THEME, PHUKET_THEME, REDSEA_THEME } from '../services/friendIslands';
+import { BoraBoraScenery, GiliScenery, GreekScenery, AntalyaScenery, MaldivesScenery, IcelandScenery, PhuketScenery, RedSeaScenery, ScenicItem, SCENIC_ITEM_IDS } from './ScenicIslands';
+import { BORA_THEME, GILI_THEME, GREEK_THEME, MALDIVES_THEME, ICELAND_THEME, isFriendIslandTheme, KAIKOURA_THEME, OLUDENIZ_THEME, PHUKET_THEME, REDSEA_THEME } from '../services/friendIslands';
 import { BeachSlope, SeabedCaustics, WATERLINE_R } from './PastelNature';
 import { DistantIslets, GradientSky, PuffyClouds, ShoreWater, StarSparkles } from './PastelNature';
 import { BeachCrabs, SwimTube, ToyFish, ToyFishVariant } from './SeaToys';
@@ -5928,6 +5928,7 @@ const GameCanvas = ({
         if (gameState.islandTheme === KAIKOURA_THEME) return '#7fae5f';
         // Bora Bora: powder-white coral sand.
         if (gameState.islandTheme === BORA_THEME || gameState.islandTheme === PHUKET_THEME || gameState.islandTheme === GILI_THEME) return '#f4e7c8';
+        if (gameState.islandTheme === MALDIVES_THEME) return '#fbf3e0';
         if (gameState.islandTheme === OLUDENIZ_THEME || gameState.islandTheme === GREEK_THEME) return '#e9dfcb';
         // Red Sea: warm golden desert sand.
         if (gameState.islandTheme === REDSEA_THEME) return '#e6c288';
@@ -6453,6 +6454,7 @@ const GameCanvas = ({
                     {gameState.islandTheme === GILI_THEME && <GiliScenery />}
                     {gameState.islandTheme === OLUDENIZ_THEME && <AntalyaScenery />}
                     {gameState.islandTheme === GREEK_THEME && <GreekScenery />}
+                    {gameState.islandTheme === MALDIVES_THEME && <MaldivesScenery />}
                     <TropicalFishSchools />
                     {!isFriendIslandTheme(gameState.islandTheme) && <BeachCrabs groundY={getIslandSurfaceY} />}
                     <SeaTurtle orbit={{ radius: 33.5, speed: 0.045, phase: 0.6 }} />

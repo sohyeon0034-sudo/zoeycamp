@@ -19,7 +19,9 @@ export const OLUDENIZ_THEME = 'turkiye-antalya-v2';
 export const OLUDENIZ_ISLAND = '튀르키예 안탈리아';
 export const GREEK_THEME = 'greece-cyclades-v1';
 export const GREEK_ISLAND = '그리스 산토리니 섬';
-export const FRIEND_ISLANDS = [GILI_ISLAND, OLUDENIZ_ISLAND, GREEK_ISLAND, KAIKOURA_ISLAND, ICELAND_ISLAND, BORA_ISLAND, PHUKET_ISLAND, REDSEA_ISLAND];
+export const MALDIVES_THEME = 'maldives-atoll-v1';
+export const MALDIVES_ISLAND = '몰디브 섬';
+export const FRIEND_ISLANDS = [MALDIVES_ISLAND, GILI_ISLAND, OLUDENIZ_ISLAND, GREEK_ISLAND, KAIKOURA_ISLAND, ICELAND_ISLAND, BORA_ISLAND, PHUKET_ISLAND, REDSEA_ISLAND];
 /** Earlier names, so a saved visit carries over after a rename (only where the concept stayed the same). */
 export const LEGACY_ISLAND_NAMES: Record<string, string> = {
   [KAIKOURA_ISLAND]: '하루의 카이코우라 해변',
@@ -33,9 +35,10 @@ export const FRIEND_ISLAND_INFO: Record<string, { icon: string; blurb?: string }
   [GILI_ISLAND]: { icon: '🐢', blurb: '자동차 없는 하얀 모래섬 · 자전거와 바다 그네, 거북이와 스노클링, 건너편 화산 노을' },
   [OLUDENIZ_ISLAND]: { icon: '⛵', blurb: '눈 덮인 토로스 산맥 아래 지중해 비치 · 바다로 떨어지는 폭포 절벽, 나무 범선 굴렛, 하얀 파라솔' },
   [GREEK_ISLAND]: { icon: '🏛️', blurb: '하얀 집과 파란 돔이 늘어선 절벽 마을 · 풍차와 부겐빌레아, 에게해 노을' },
+  [MALDIVES_ISLAND]: { icon: '🐬', blurb: '산호 환초 위 수상 빌라와 투명한 라군 · 수상비행기, 만타가오리와 거북이, 밤엔 야광 바다' },
   [REDSEA_ISLAND]: { icon: '🐠', blurb: '붉은 시나이 산맥과 산호초 · 다우 범선과 베두인 텐트' },
 };
-export const isFriendIslandTheme = (theme?: string) => [KAIKOURA_THEME, ICELAND_THEME, BORA_THEME, PHUKET_THEME, REDSEA_THEME, GILI_THEME, OLUDENIZ_THEME, GREEK_THEME].includes(theme ?? '');
+export const isFriendIslandTheme = (theme?: string) => [KAIKOURA_THEME, ICELAND_THEME, BORA_THEME, PHUKET_THEME, REDSEA_THEME, GILI_THEME, OLUDENIZ_THEME, GREEK_THEME, MALDIVES_THEME].includes(theme ?? '');
 
 function decorateKaikoura(base: GameState): GameState {
   const items: GameState['placedItems'] = [];
@@ -144,6 +147,7 @@ export function decorateFriendIsland(base: GameState, name: string): GameState {
   if (name === GILI_ISLAND) return decorateGili(base);
   if (name === OLUDENIZ_ISLAND) return decorateOludeniz(base);
   if (name === GREEK_ISLAND) return decorateGreek(base);
+  if (name === MALDIVES_ISLAND) return decorateMaldives(base);
   return decorateRedSea(base);
 }
 
@@ -308,5 +312,37 @@ function decorateGreek(base: GameState): GameState {
     placedItems: items,
     pets: [{ ...base.pets[0], id: 'host_pet', name: 'Feta', type: 'CheeseCat', icon: '🐱', position: [-3, 0, 3] }],
     partners: [{ ...base.avatar, id: 'friend_host', outfit: 'WHITE_LONG_DRESS', hairstyle: 'LONG', accessories: ['HAIR_TIE'], shoes: 'GREY_FLIPFLOPS', position: [2, 0, 3] }],
+  };
+}
+
+/** Maldives: powder-white atoll, overwater villas offshore, hammocks and swings in the palms, glowing plankton shore at night. */
+function decorateMaldives(base: GameState): GameState {
+  const { items, place } = placer('maldives');
+  [[-15, -4], [-11, -11], [-4, -14], [4, -14], [11, -11], [15, -4], [-17, 5], [17, 5], [-14, 12], [14, 12]].forEach(([x, z], i) => place(i % 3 === 1 ? 'tree_twin_palm' : 'tree_palm', x, z));
+  place('twin_hammock', -8, -7, 0.4);
+  place('egg_swing_chair', 8, -7, -0.4);
+  place('ocean_swing', -7, 18.6, 0.35);
+  place('ocean_swing', 7, 18.6, -0.35);
+  [-46, -28, 28, 46].forEach(deg => { const a = deg * Math.PI / 180; place('resort_parasol', Math.round(Math.sin(a) * 17.5 * 10) / 10, Math.round(Math.cos(a) * 17.5 * 10) / 10, a); });
+  place('beach_cabana', -6, 2, 0.4);
+  place('cocktail_bar', 6, 1, -0.5);
+  place('soda_cooler', 3.6, 3, -0.3);
+  place('boardwalk', 0, 11, 0); place('boardwalk', 0, 13.8, 0);
+  [[-3, 8], [3, 8], [-3, 15], [3, 15]].forEach(([x, z]) => place('coconut_lantern', x, z));
+  place('plankton_cove', -15, 15, 0.8);
+  place('snorkel_spot', 15, 15, -0.8);
+  place('kayak_stand', 18, 2, -1.3);
+  place('coral_garden', -18, -1, 1.2);
+  return {
+    ...base,
+    islandTheme: MALDIVES_THEME,
+    floor: FloorType.SAND,
+    time: TimeOfDay.DAY,
+    weather: WeatherType.SUNNY,
+    waterTheme: WaterTheme.EMERALD,
+    tents: [],
+    placedItems: items,
+    pets: [{ ...base.pets[0], id: 'host_pet', name: 'Manta', type: 'Turtle', icon: '🐢', position: [-3, 0, 6] }],
+    partners: [{ ...base.avatar, id: 'friend_host', outfit: 'SKY_BIKINI_SKIRT', hairstyle: 'LONG', accessories: ['ALOHA_PIN'], shoes: 'BAREFOOT', position: [2, 0, 3] }],
   };
 }
