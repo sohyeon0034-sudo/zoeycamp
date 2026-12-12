@@ -2264,6 +2264,7 @@ const Dolphins = () => {
     </group>)}</group>;
 };
 
+let swimExitAt = 0;
 const SHELL_RESPAWN_MS = 90_000;
 const BEACH_SHELL_SLOTS = Array.from({ length: 7 }, (_, i) => {
     const a = i * 0.9 + 0.3;
@@ -3438,6 +3439,11 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                 if (r > DIVE_RADIUS) { fs.x = dive.cx + dx / r * DIVE_RADIUS; fs.z = dive.cz + dz / r * DIVE_RADIUS; }
             } else {
                 const r = Math.hypot(fs.x, fs.z), minR = ISLAND_RADIUS + 3, maxR = ISLAND_RADIUS + 16;
+                // Swimming into the shallows toward the island means "get out": walk up onto the wet sand.
+                if (r < minR && dir.lengthSq() > 0 && (dir.x * fs.x + dir.z * fs.z) < 0 && performance.now() - swimExitAt > 1500) {
+                    swimExitAt = performance.now();
+                    window.dispatchEvent(new CustomEvent('zc-swim-exit', { detail: { x: fs.x, z: fs.z } }));
+                }
                 if (r < minR || r > maxR) { const k = Math.min(maxR, Math.max(minR, r)) / Math.max(r, 0.001); fs.x *= k; fs.z *= k; }
             }
             const t = state.clock.elapsedTime, m = 0.35 + fs.speed * 0.65;
@@ -5630,6 +5636,18 @@ const GameCanvas = ({
     const diveOn = snorkeling && diving;
     useEffect(() => { dive.on = diveOn; dive.cx = gameState.avatar.position[0]; dive.cz = gameState.avatar.position[2]; return () => { dive.on = false; }; }, [diveOn, gameState.avatar.position]);
     // A short blue fade hides the jump between the surface and the deep.
+    // Getting out of the sea: stop the swim and stand on the wet sand nearest to where you were.
+    const leaveWater = useCallback((x: number, z: number, then?: [number, number, number]) => {
+        const r = Math.max(0.001, Math.hypot(x, z)), k = (ISLAND_RADIUS + 1.0) / r;
+        const pos: [number, number, number] = [x * k, 0, z * k];
+        setDiving(false);
+        setGameState((prev: GameState) => { const n = cancelActivity(prev); return { ...n, avatar: { ...n.avatar, pose: 'IDLE', position: pos } }; });
+        if (then) window.setTimeout(() => setMoveTarget(then), 120);
+    }, [setGameState, setMoveTarget]);
+    useEffect(() => {
+        const h = (e: Event) => { const d = (e as CustomEvent).detail; leaveWater(d.x, d.z); };
+        window.addEventListener('zc-swim-exit', h); return () => window.removeEventListener('zc-swim-exit', h);
+    }, [leaveWater]);
     const toggleDive = () => { setDiveFade(f => f + 1); window.setTimeout(() => setDiving(v => !v), 260); };
 
     // --- Friends: tap a friend to choose a little interaction, played out by both characters.
@@ -5879,6 +5897,14 @@ const GameCanvas = ({
     // Pet auto movement handled by PetAutoMover (smooth + frequent)
 
     const handleGroundTap = (e: any) => {
+        // Tapping the beach while swimming at the surface: climb out and walk there.
+        if (!isEditMode && !diveOn && gameState.activityJob?.activityId === 'sea' && ['SWIM', 'SNORKEL', 'FLOAT'].includes(gameState.avatar.pose)) {
+            e.stopPropagation();
+            const p = e.point as THREE.Vector3;
+            const pos = playerRef.current?.position;
+            leaveWater(pos ? pos.x : p.x, pos ? pos.z : p.z, [Math.round(p.x * 2) / 2, 0, Math.round(p.z * 2) / 2]);
+            return;
+        }
         if (isEditMode || isBusy(gameState)) return;
         e.stopPropagation();
         const point = e.point as THREE.Vector3;

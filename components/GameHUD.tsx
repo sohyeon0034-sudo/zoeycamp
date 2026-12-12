@@ -50,7 +50,7 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
       <div className="hud-row">
         <button className="profile-card" onClick={toggleStats} aria-expanded={statsOpen} aria-label="상태 자세히 보기" title={`v${__BUILD_STAMP__}`}>
           <span className="profile-avatar" aria-hidden="true">🏝️</span>
-          <span className="profile-body"><strong>해피 아일랜드</strong>
+          <span className="profile-body"><strong>{game.ownerName?.trim() ? `${game.ownerName.trim()}의 해피 아일랜드` : '해피 아일랜드'}</strong>
             <span className="profile-gauge" role="progressbar" aria-label="휴식" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rest}><i style={{ width: `${rest}%` }} /><em>🌿 휴식 {rest}/100</em></span>
           </span>
           {statsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}

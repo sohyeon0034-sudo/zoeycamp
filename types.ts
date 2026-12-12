@@ -153,6 +153,8 @@ export interface GameState {
   shells?: number;
   /** 💎 Premium currency (bought later) and content the player has opened; see services/entitlements.ts. */
   pearls?: number;
+  /** What the duck MC calls the island's owner (the player). */
+  ownerName?: string;
   unlocks?: string[];
   /** Chosen nomad-work role (see NOMAD_JOBS). */
   nomadJob?: string;
