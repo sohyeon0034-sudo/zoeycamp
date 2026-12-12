@@ -55,7 +55,16 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
   panelMode = 'FULL'
 }) => {
   // Start decorating from scratch: remove every placed object (tents stay). The previous layout is kept for undo.
-  const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
+  /** Finer furniture groups for the decorate catalog, by item id. */
+function furnitureKind(id: string): 'SPA' | 'TABLE' | 'SEAT' | 'MAT' | null {
+  if (/onsen|sauna|pool|bath|lagoon|jacuzzi|spa|hot_tub|shower/.test(id) && id !== 'tide_pool') return 'SPA';
+  if (/mat|rug|blanket/.test(id)) return 'MAT';
+  if (/table|desk|counter|_bar|kitchen/.test(id)) return 'TABLE';
+  if (/chair|sofa|bench|stool|hammock|sunbed|daybed|swing|bed|beanbag|throne/.test(id)) return 'SEAT';
+  return null;
+}
+
+const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
   const [hasClearBackup, setHasClearBackup] = useState(() => { try { return !!localStorage.getItem(CLEAR_BACKUP_KEY); } catch { return false; } });
   // Asked inside the panel (two taps) instead of window.confirm, which some in-app browsers silently block.
   const [confirmClear, setConfirmClear] = useState(false);
@@ -79,6 +88,11 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
     setHasClearBackup(false);
   };
   const [activeTab, setActiveTab] = useState<'ENV' | 'YOU' | 'FRIEND' | 'PETS' | 'DECOR' | 'TENT' | 'NATURE'>(panelMode === 'WEATHER' ? 'ENV' : 'DECOR');
+  // While dressing the character, ask the camera to close in on them (cleared when leaving the tab or panel).
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('zc-dress-focus', { detail: activeTab === 'YOU' }));
+    return () => { window.dispatchEvent(new CustomEvent('zc-dress-focus', { detail: false })); };
+  }, [activeTab]);
   const [isMinimized, setIsMinimized] = useState(false);
   const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
   const [selectedTentId, setSelectedTentId] = useState<string | null>(null);
@@ -876,7 +890,12 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
             if (catalogFilter === 'LIGHT' && !lights.includes(item.id)) return false;
             if (catalogFilter === 'HEAL' && !healing.includes(item.id)) return false;
             if (catalogFilter === 'COOK' && item.category !== ItemCategory.FOOD && item.id !== 'outdoor_kitchen') return false;
-            if (catalogFilter === 'FURNITURE' && item.category !== ItemCategory.FURNITURE) return false;
+            const kind = furnitureKind(item.id);
+            if (catalogFilter === 'SPA' && kind !== 'SPA') return false;
+            if (catalogFilter === 'TABLE' && kind !== 'TABLE') return false;
+            if (catalogFilter === 'SEAT' && kind !== 'SEAT') return false;
+            if (catalogFilter === 'MAT' && kind !== 'MAT') return false;
+            if (catalogFilter === 'FURNITURE' && (item.category !== ItemCategory.FURNITURE || kind)) return false;
             if (catalogFilter === 'XMAS' && !['photo_zone','xmas_tree','xmas_gifts','xmas_wreath','candy_cane_lights','xmas_reindeer','xmas_sleigh','gingerbread_house','snow_globe','snowman','snow_pile'].includes(item.id)) return false;
             const aliases = `${COASTAL_ITEM_IDS.includes(item.id) ? '시드니 해변 바닷가 서핑' : ''} ${lights.includes(item.id) ? '조명 불빛 전등' : ''} ${healing.includes(item.id) ? '힐링 휴식' : ''} ${item.id === 'snorkel_spot' ? '스노클링 바다 수영 물고기 해변' : ''} ${item.id === 'reading_nook' ? '독서 책 읽기 지식 소설' : ''} ${item.id === 'nomad_desk' ? '노마드 일 노트북 조개 돈' : ''} ${item.id === 'swim_ring_stand' ? '튜브 수영 바다 물놀이' : ''} ${item.id === 'outrigger_canoe' || item.id === 'palm_hammock' ? '보라보라 해변 바닷가 휴양' : ''} ${item.id === 'cocktail_bar' ? '칵테일 음료 과일' : ''} ${item.id === 'fruit_tree' ? '과일 수확 레몬 라임 오렌지 체리' : ''} ${item.category === ItemCategory.FOOD || item.id === 'outdoor_kitchen' ? '요리 음식 커피' : ''}`;
             return `${item.name} ${item.id} ${aliases}`.toLowerCase().includes(catalogQuery.trim().toLowerCase());
@@ -892,7 +911,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
             </div>
             <label htmlFor="catalog-search" className="sr-only">아이템 검색</label>
             <input id="catalog-search" className="catalog-search" placeholder="아이템 검색 · 조명, 사우나, 커피…" value={catalogQuery} onChange={e => setCatalogQuery(e.target.value)} />
-            <div className="catalog-filters" role="group" aria-label="아이템 분류">{[['ALL','전체'],['HEAL','힐링'],['XMAS','크리스마스'],['COAST','해변'],['LIGHT','조명'],['COOK','요리'],['FURNITURE','가구']].map(([id,label]) => <button key={id} onClick={() => setCatalogFilter(id)} className={catalogFilter === id ? 'active' : ''} aria-pressed={catalogFilter === id}>{label}</button>)}</div>
+            <div className="catalog-filters" role="group" aria-label="아이템 분류">{[['ALL','전체'],['TABLE','테이블'],['SEAT','의자·베드'],['MAT','매트·러그'],['SPA','사우나·수영장'],['FURNITURE','가구 기타'],['LIGHT','조명'],['COOK','요리'],['COAST','해변'],['HEAL','힐링'],['XMAS','크리스마스']].map(([id,label]) => <button key={id} onClick={() => setCatalogFilter(id)} className={catalogFilter === id ? 'active' : ''} aria-pressed={catalogFilter === id}>{label}</button>)}</div>
             <p className="text-[10px] text-slate-400 mb-3">{items.length}개 아이템 · 선택하면 섬에 추가돼요</p>
             <CatalogThumbs ids={items.map(item => item.id)} />
             <div className="grid grid-cols-3 gap-2">{items.map(item => <button key={item.id} onClick={() => addItem(item)} title={item.name} className="min-h-[88px] bg-white rounded-xl flex flex-col items-center justify-center gap-1 border border-slate-100 hover:border-emerald-400 hover:bg-emerald-50 transition-colors p-2"><ItemIcon id={item.id} icon={item.icon} size={52} /><span className="text-[10px] leading-4 text-slate-600 font-bold text-center">{item.name}</span></button>)}</div>

@@ -23,6 +23,9 @@ import { PINE_COLORS, SmoothPine, SmoothRoundTree } from './SmoothNature';
 import { BigBlush, HappyEyes, HappyMouth, HeadEmotes, OutfitPoof, type EmoteKind, type FaceMood } from './FaceFX';
 import { ThumbBaker } from './ItemThumbs';
 import { paintTentPattern } from './TentLooks';
+import { PICNIC_TABLE_VARIANTS, PicnicTableVariant } from './PicnicTables';
+import { BLUSH_COLORS } from '../constants';
+import { PICNIC_MAT_IDS } from './PropUpgrades';
 import { setLampDarkness } from './DecorLight';
 import { addRest, COCKTAILS, TABLE_ITEM_IDS, currentRest, getStats, isBusy, MAX_PHOTOS, QUICK_ACTIONS, SLIDE_LOOP_MS, CRAFT_GOODS, SELFCARE_KINDS, PADDLE_LOOP, SWIM_LANE, UKE_SONGS, VOLUNTEER_TASKS, startActivity, seaStationId } from '../services/timedActivities';
 import { TableCookSet } from './TableCookSet';
@@ -54,6 +57,8 @@ import { DoorOpen } from 'lucide-react';
 // --- Constants ---
 const MOVEMENT_SPEED = 5.2;
 const ISLAND_RADIUS = 22;
+// Walk all the way down the beach to the wet sand, just short of the waterline (ISLAND_RADIUS + 1.9).
+const WALK_LIMIT = ISLAND_RADIUS + 1.4;
 const ISLAND_TOP_Y = 0;
 const ISLAND_HEIGHT = 0.6;
 const ISLAND_CENTER_HEIGHT = 1.0;
@@ -113,7 +118,7 @@ const PetAutoMover = ({
         const x = home[0] + Math.cos(angle) * dist;
         const z = home[2] + Math.sin(angle) * dist;
         const target = new THREE.Vector3(x, 0, z);
-        if (target.length() > ISLAND_RADIUS - 1) target.setLength(ISLAND_RADIUS - 1);
+        if (target.length() > WALK_LIMIT) target.setLength(WALK_LIMIT);
         return [target.x, 0, target.z] as [number, number, number];
     }, []);
 
@@ -1635,58 +1640,44 @@ const Radio = () => {
 };
 
 // --- New Items ---
-const Sunbed = () => {
-    const seatY = 0.22;
-    const seatZ = 0.1;
-    const seatLength = 0.9;
-    const backLength = 0.9;
-    const backAngle = 0.55;
-    const backPivotZ = seatZ - seatLength / 2;
+/** Teak resort sun lounger: slatted frame on little wheels, a plump cream cushion, a gently raised back,
+ *  a striped beach towel and a rolled neck pillow. Seat height stays ≈0.27 so lying lines up as before. */
+/** Small white plumeria (5 rounded petals, yellow fading heart) used by hair accessories. Faces +z. */
+const WhitePlumeria = ({ size = 1 }: { size?: number }) => (
+    <group scale={size}>
+        {[0, 1, 2, 3, 4].map(i => { const a = i / 5 * Math.PI * 2 + Math.PI / 2; return (
+            <mesh key={i} position={[Math.cos(a) * 0.034, Math.sin(a) * 0.034, 0]} rotation={[0, 0, a - Math.PI / 2]} scale={[0.75, 1.15, 0.35]}>
+                <sphereGeometry args={[0.03, 12, 10]} /><meshStandardMaterial color="#fffdf7" roughness={0.6} />
+            </mesh>); })}
+        <mesh position={[0, 0, 0.008]} scale={[1, 1, 0.5]}><sphereGeometry args={[0.019, 12, 10]} /><meshStandardMaterial color="#ffd95a" emissive="#ffcf40" emissiveIntensity={0.15} roughness={0.5} /></mesh>
+        <mesh position={[0, 0, 0.006]} scale={[1, 1, 0.3]}><sphereGeometry args={[0.03, 12, 10]} /><meshStandardMaterial color="#fff2b8" transparent opacity={0.8} roughness={0.6} /></mesh>
+    </group>
+);
 
+const Sunbed = () => {
+    const teak = '#c58f5c', teakDark = '#9a6a3f', cushion = '#fff8ee';
+    const seatY = 0.2, backAngle = 0.5, pivotZ = -0.35, backLen = 0.75;
     return (
         <group>
-            {/* Seat */}
-            <mesh position={[0, seatY, seatZ]}>
-                <boxGeometry args={[0.7, 0.08, seatLength]} />
-                <meshStandardMaterial color="#d35400" />
-            </mesh>
-            <mesh position={[0, seatY + 0.04, seatZ]}>
-                <boxGeometry args={[0.6, 0.05, seatLength - 0.05]} />
-                <meshStandardMaterial color="white" />
-            </mesh>
-
-            {/* Backrest */}
-            <group position={[0, seatY, backPivotZ]} rotation={[backAngle, 0, 0]}>
-                <mesh position={[0, 0, -backLength / 2]}>
-                    <boxGeometry args={[0.7, 0.08, backLength]} />
-                    <meshStandardMaterial color="#d35400" />
-                </mesh>
-                <mesh position={[0, 0.04, -backLength / 2]}>
-                    <boxGeometry args={[0.6, 0.05, backLength - 0.05]} />
-                    <meshStandardMaterial color="white" />
-                </mesh>
-                <mesh position={[0, 0.12, -backLength + 0.2]} rotation={[0.05, 0, 0]}>
-                    <boxGeometry args={[0.5, 0.06, 0.3]} />
-                    <meshStandardMaterial color="#74b9ff" />
-                </mesh>
+            {/* Side rails and slats */}
+            {[-0.36, 0.36].map(x => <mesh key={x} position={[x, seatY, 0.2]} castShadow><boxGeometry args={[0.06, 0.08, 1.15]} /><meshStandardMaterial color={teakDark} roughness={0.8} /></mesh>)}
+            {Array.from({ length: 9 }, (_, i) => <mesh key={i} position={[0, seatY + 0.03, -0.3 + i * 0.13]}><boxGeometry args={[0.7, 0.03, 0.09]} /><meshStandardMaterial color={teak} roughness={0.8} /></mesh>)}
+            {/* Legs: wheels at the head end, square feet at the foot end */}
+            {[-0.36, 0.36].map(x => <group key={x}>
+                <mesh position={[x, 0.08, 0.72]}><boxGeometry args={[0.06, 0.16, 0.06]} /><meshStandardMaterial color={teakDark} /></mesh>
+                <mesh position={[x * 1.08, 0.08, -0.32]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.08, 0.08, 0.04, 16]} /><meshStandardMaterial color="#4a4038" roughness={0.9} /></mesh>
+            </group>)}
+            {/* Seat cushion */}
+            <RoundedBox args={[0.68, 0.08, 1.05]} radius={0.035} smoothness={3} position={[0, seatY + 0.08, 0.23]}><meshStandardMaterial color={cushion} roughness={0.95} /></RoundedBox>
+            {/* Back: frame + cushion + pillow, hinged at the head end */}
+            <group position={[0, seatY + 0.04, pivotZ]} rotation={[backAngle, 0, 0]}>
+                {[-0.36, 0.36].map(x => <mesh key={x} position={[x, 0, -backLen / 2]}><boxGeometry args={[0.06, 0.06, backLen]} /><meshStandardMaterial color={teakDark} /></mesh>)}
+                <RoundedBox args={[0.68, 0.08, backLen]} radius={0.035} smoothness={3} position={[0, 0.05, -backLen / 2]}><meshStandardMaterial color={cushion} roughness={0.95} /></RoundedBox>
+                <mesh position={[0, 0.14, -backLen + 0.16]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.07, 0.07, 0.56, 16]} /><meshStandardMaterial color="#9fd8cf" roughness={0.9} /></mesh>
             </group>
-            {/* Legs */}
-            <mesh position={[0.3, 0.11, seatZ + seatLength / 2]}>
-                <cylinderGeometry args={[0.03, 0.03, 0.22]} />
-                <meshStandardMaterial color="#d35400" />
-            </mesh>
-            <mesh position={[-0.3, 0.11, seatZ + seatLength / 2]}>
-                <cylinderGeometry args={[0.03, 0.03, 0.22]} />
-                <meshStandardMaterial color="#d35400" />
-            </mesh>
-            <mesh position={[0.3, 0.11, backPivotZ]}>
-                <cylinderGeometry args={[0.03, 0.03, 0.22]} />
-                <meshStandardMaterial color="#d35400" />
-            </mesh>
-            <mesh position={[-0.3, 0.11, backPivotZ]}>
-                <cylinderGeometry args={[0.03, 0.03, 0.22]} />
-                <meshStandardMaterial color="#d35400" />
-            </mesh>
+            {/* Striped towel folded over the foot end */}
+            {[0, 1, 2, 3, 4].map(i => <mesh key={i} position={[-0.21 + i * 0.105, seatY + 0.13, 0.55]}><boxGeometry args={[0.105, 0.012, 0.5]} /><meshStandardMaterial color={i % 2 ? '#ffffff' : '#ffb3a7'} roughness={1} /></mesh>)}
+            {[0, 1, 2, 3, 4].map(i => <mesh key={`d${i}`} position={[-0.21 + i * 0.105, seatY + 0.06, 0.805]}><boxGeometry args={[0.105, 0.14, 0.012]} /><meshStandardMaterial color={i % 2 ? '#ffffff' : '#ffb3a7'} roughness={1} /></mesh>)}
         </group>
     );
 };
@@ -2016,10 +2007,13 @@ const useComfort = () => {
     useEffect(() => { const on = () => setC(readComfort()); window.addEventListener('zc-comfort', on); return () => window.removeEventListener('zc-comfort', on); }, []);
     return c;
 };
-const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, editFocus = null }: { playerRef: React.RefObject<THREE.Group>, controlsRef: React.RefObject<any>, isEditMode?: boolean, focus?: CameraFocus, editFocus?: [number, number, number] | null }) => {
+const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, editFocus = null, dressFocus = false }: { dressFocus?: boolean,  playerRef: React.RefObject<THREE.Group>, controlsRef: React.RefObject<any>, isEditMode?: boolean, focus?: CameraFocus, editFocus?: [number, number, number] | null }) => {
   const editGoal = useRef<THREE.Vector3 | null>(null);
   const editKey = editFocus ? editFocus.join(',') : '';
   useEffect(() => { editGoal.current = editFocus ? new THREE.Vector3(editFocus[0], 0.6, editFocus[2]) : null; }, [editKey]);
+  // Dressing the character: glide in close to them once, sitting them in the visible top part of the screen.
+  const dressGlide = useRef(false);
+  useEffect(() => { dressGlide.current = dressFocus; }, [dressFocus]);
   const prevPos = useRef(new THREE.Vector3());
   const isInitialized = useRef(false);
   // A close-up glides in once when a focus starts (or changes), then leaves the camera alone:
@@ -2042,6 +2036,24 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
     // a little above the screen centre so the catalog panel at the bottom doesn't cover it.
     if (isEditMode) {
         const c = controlsRef.current;
+        if (c && dressGlide.current && playerRef.current) {
+            const narrow = state.size.width < 800;
+            const p = playerRef.current.position;
+            const want = narrow ? 8.2 : 5.8;
+            const off = tmpC.copy(state.camera.position).sub(c.target);
+            const dist = off.length();
+            const fwd = off.clone().multiplyScalar(-1); fwd.y = 0; fwd.normalize();
+            // Target a little below the character's chest so they appear above the bottom panel.
+            const goalT = tmpT.set(p.x, p.y + (narrow ? -0.75 : 0.3), p.z).sub(fwd.multiplyScalar(narrow ? want * 0.05 : 0));
+            const k = 1 - Math.exp(-dt * 3.5);
+            c.target.lerp(goalT, k);
+            const nd = THREE.MathUtils.lerp(dist, want, k);
+            off.normalize();
+            if (off.y < 0.42) { off.y = THREE.MathUtils.lerp(off.y, 0.45, k); off.normalize(); }
+            state.camera.position.copy(c.target).add(off.multiplyScalar(nd));
+            if (Math.abs(nd - want) < 0.05 && c.target.distanceTo(goalT) < 0.03) dressGlide.current = false;
+            return;
+        }
         const goal = editGoal.current;
         if (c && goal) {
             const fwd = tmpC.copy(c.target).sub(state.camera.position); fwd.y = 0;
@@ -2947,7 +2959,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                 nextPos.set(currentX, 0, currentZ).addScaledVector(steerVec, stepSize);
             }
 
-            if (nextPos.length() > ISLAND_RADIUS - 1) nextPos.setLength(ISLAND_RADIUS - 1);
+            if (nextPos.length() > WALK_LIMIT) nextPos.setLength(WALK_LIMIT);
 
             obstacles.forEach(obs => {
                 const minDist = obs.radius + 0.3;
@@ -2963,7 +2975,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                 }
             });
 
-            if (nextPos.length() > ISLAND_RADIUS - 1) nextPos.setLength(ISLAND_RADIUS - 1);
+            if (nextPos.length() > WALK_LIMIT) nextPos.setLength(WALK_LIMIT);
 
             const moveVec = new THREE.Vector3(nextPos.x - currentX, 0, nextPos.z - currentZ);
             if (moveVec.lengthSq() > 0.00001) {
@@ -3904,10 +3916,28 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
     return tex;
   }, []);
 
+  // Small-flower prints for the new outfits (white blooms on lime, white/sky blooms on cornflower blue).
+  const printTexture = useMemo(() => {
+    const make = (bg: string, petals: string[], heart: string) => {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d')!;
+      g.fillStyle = bg; g.fillRect(0, 0, 128, 128);
+      [[16, 18], [60, 10], [104, 30], [38, 56], [86, 70], [14, 96], [60, 108], [112, 112]].forEach(([x, y], i) => {
+        g.fillStyle = petals[i % petals.length];
+        for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; g.beginPath(); g.arc(x + Math.cos(a) * 5, y + Math.sin(a) * 5, 4.2, 0, Math.PI * 2); g.fill(); }
+        g.fillStyle = heart; g.beginPath(); g.arc(x, y, 2.6, 0, Math.PI * 2); g.fill();
+      });
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1.5);
+      return t;
+    };
+    return { lime: make('#b5e36b', ['#ffffff'], '#fff2a8'), blue: make('#5b8fe0', ['#ffffff', '#cfe6ff'], '#ffe27a') };
+  }, []);
+
   const getLegColor = () => {
     switch(avatar.outfit) {
         case 'GPP_HOODIE': return '#3b5b8a';
         case 'WHITE_LONG_DRESS': case 'OFFSHOULDER_SKIRT': case 'GREEN_TANK_FLORAL': case 'LAVENDER_CARDIGAN': return skinColor;
+        case 'LIME_FLORAL_TUBE': case 'BLUE_FLORAL_CROP_SET': case 'BROWN_TANK_LILAC_WRAP': return skinColor;
         case 'NEON_ONEPIECE': return skinColor;
         case 'WHITE_SPA_ROBE': case 'WHITE_TOWEL_WRAP': return skinColor;
         case 'JEANS_BLOUSE': return '#3498db'; 
@@ -4162,6 +4192,49 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     <Hem color="#f4ece0" width={shoulderWidth + 0.07} depth={torsoDepth + 0.09} topY={-0.1} hipY={torsoHipY} below={0.24} legLength={legH} mode={legMode} />
                 </group>
             );
+        case 'LIME_FLORAL_TUBE':
+            // Strapless lime tube dress with a white-flower print: bare shoulders, shirred bodice, flowing midi skirt.
+            return (
+                <group position={[0, bodyCenterY, 0]}>
+                    <mesh><SoftBoxGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
+                    <mesh position={[0, -0.05, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.04, torsoHeight - 0.12, torsoDepth + 0.06]} /><meshToonMaterial color="#b5e36b" /></mesh>
+                    {[[-0.1, 0.02], [0.08, -0.06], [-0.02, -0.1], [0.11, 0.05]].map(([x, y], i) => <group key={i} position={[x, y, torsoDepth / 2 + 0.034]}>{[0, 1, 2, 3, 4].map(k => <mesh key={k} position={[Math.cos(k * 1.256) * 0.012, Math.sin(k * 1.256) * 0.012, 0]}><circleGeometry args={[0.01, 8]} /><meshBasicMaterial color="#ffffff" /></mesh>)}<mesh position={[0, 0, 0.001]}><circleGeometry args={[0.006, 8]} /><meshBasicMaterial color="#fff2a8" /></mesh></group>)}
+                    <mesh position={[0, torsoHeight / 2 - 0.065, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.055, 0.03, torsoDepth + 0.075]} /><meshToonMaterial color="#a6d65c" /></mesh>
+                    {[0.06, 0.02, -0.02].map(y => <mesh key={y} position={[0, y, torsoDepth / 2 + 0.032]}><boxGeometry args={[shoulderWidth - 0.03, 0.005, 0.004]} /><meshToonMaterial color="#9ccc55" /></mesh>)}
+                    <Hem color="white" map={printTexture.lime} width={shoulderWidth + 0.1} depth={torsoDepth + 0.12} topY={-0.08} hipY={torsoHipY} below={0.26} legLength={legH} mode={legMode} />
+                </group>
+            );
+        case 'BLUE_FLORAL_CROP_SET':
+            // Blue floral crop top (bare midriff) with white shorts.
+            return (
+                <group position={[0, bodyCenterY, 0]}>
+                    <mesh><SoftBoxGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
+                    <mesh position={[0, torsoHeight / 2 - torsoHeight * 0.28, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.035, torsoHeight * 0.56, torsoDepth + 0.05]} /><meshToonMaterial color="white" map={printTexture.blue} /></mesh>
+                    <mesh position={[0, torsoHeight / 2 - torsoHeight * 0.56, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.045, 0.025, torsoDepth + 0.06]} /><meshToonMaterial color="#4a7bd0" /></mesh>
+                    {/* White shorts: waistband, seat and two short legs with rolled cuffs */}
+                    <mesh position={[0, -torsoHeight / 2 + 0.06, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.04, 0.12, torsoDepth + 0.05]} /><meshToonMaterial color="#fbfaf6" /></mesh>
+                    <mesh position={[0, -torsoHeight / 2 + 0.115, torsoDepth / 2 + 0.027]}><boxGeometry args={[shoulderWidth + 0.02, 0.012, 0.004]} /><meshToonMaterial color="#e7e3da" /></mesh>
+                    {[-1, 1].map(sd => <group key={sd}>
+                        <mesh position={[sd * 0.085, -torsoHeight / 2 - 0.04, 0]}><SoftBoxGeometry args={[0.15, 0.12, torsoDepth + 0.04]} /><meshToonMaterial color="#fbfaf6" /></mesh>
+                        <mesh position={[sd * 0.085, -torsoHeight / 2 - 0.1, 0]}><SoftBoxGeometry args={[0.16, 0.03, torsoDepth + 0.05]} /><meshToonMaterial color="#efece4" /></mesh>
+                    </group>)}
+                </group>
+            );
+        case 'BROWN_TANK_LILAC_WRAP':
+            // Cocoa ribbed tank with a long pale-lilac sarong-style wrap skirt knotted at the hip.
+            return (
+                <group position={[0, bodyCenterY, 0]}>
+                    <mesh><SoftBoxGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
+                    <mesh position={[0, -0.02, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.03, torsoHeight - 0.06, torsoDepth + 0.04]} /><meshToonMaterial color="#8a5a3c" /></mesh>
+                    {[-1, 1].map(side => <mesh key={side} position={[side * (shoulderWidth / 2 - 0.07), torsoHeight / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.045, 0.07, torsoDepth + 0.05]} /><meshToonMaterial color="#8a5a3c" /></mesh>)}
+                    {[-0.08, -0.04, 0, 0.04, 0.08].map(x => <mesh key={x} position={[x, 0.02, torsoDepth / 2 + 0.021]}><boxGeometry args={[0.004, torsoHeight - 0.14, 0.003]} /><meshToonMaterial color="#7a4d31" /></mesh>)}
+                    <Hem color="#d9c9f2" width={shoulderWidth + 0.1} depth={torsoDepth + 0.12} topY={-0.1} hipY={torsoHipY} below={0.34} legLength={legH} mode={legMode} />
+                    {/* Overlapping front drape and a knot at the left hip */}
+                    <mesh position={[-0.06, -0.2, torsoDepth / 2 + 0.065]} rotation={[0, 0, 0.18]}><boxGeometry args={[0.012, 0.26, 0.006]} /><meshToonMaterial color="#c4b0e6" /></mesh>
+                    <mesh position={[-0.13, -0.11, torsoDepth / 2 + 0.06]} scale={[1.2, 0.9, 0.7]}><sphereGeometry args={[0.04, 10, 8]} /><meshToonMaterial color="#cdb9ee" /></mesh>
+                    {[-0.03, 0.03].map((x, i) => <mesh key={x} position={[-0.13 + x, -0.17, torsoDepth / 2 + 0.06]} rotation={[0, 0, i ? -0.25 : 0.25]}><boxGeometry args={[0.04, 0.1, 0.01]} /><meshToonMaterial color="#cdb9ee" /></mesh>)}
+                </group>
+            );
         case 'GREEN_TANK_FLORAL':
             // Grass-green ribbed tank top with a yellow floral midi skirt.
             return (
@@ -4290,7 +4363,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   const legX = 0.1;
   // Pivot the arms a little below and inside the torso's top corner, so the rounded
   // shoulder ball (below) bridges arm and torso at any arm angle.
-  const armX = torsoW / 2 + shoulderW / 2 - 0.03;
+  const armX = torsoW / 2 + shoulderW / 2 + 0.02;
   const armPivotY = shoulderY - 0.045;
   const shoulderBallR = Math.max(shoulderW, shoulderD) * 0.62;
   const footY = -legH + footH / 2;
@@ -4326,7 +4399,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   const isPonytailPink = avatar.hairstyle === 'PONYTAIL_PINK';
   const isTopBun = avatar.hairstyle === 'BUN_GREEN';
   const isHippie = avatar.hairstyle === 'HIPPIE';
-  const hairColor = isBob ? '#2d3436' : "#5e412f";
+  const isPixie = avatar.hairstyle === 'PIXIE_BLACK';
+  const hairColor = isPixie ? '#1c1b1f' : isBob ? '#2d3436' : "#5e412f";
   const showRainHood = avatar.outfit === 'YELLOW_RAINCOAT';
   const isBurgundySweat = avatar.outfit === 'BURGUNDY_SWEAT_JEAN_SKIRT';
   const armSleeveExtra = isBurgundySweat ? 0.06 : 0;
@@ -4408,13 +4482,9 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
            </mesh>)}
            {/* Left Arm Pivot */}
            <group ref={leftArm} position={[-armX, 0, 0]} rotation={[0, 0, 0]}>
-              <mesh position={[shoulderInset, -0.025, 0]} scale={[1, 0.95, 0.9]}><sphereGeometry args={[0.052, 16, 12]} /><meshToonMaterial color={getArmColor()} /></mesh>
-              <mesh position={[shoulderInset, -taperH / 2, 0]}>
-                  <SoftBoxGeometry args={[shoulderW, taperH, shoulderD]} />
-                  <meshToonMaterial color={getArmColor()} />
-              </mesh>
-              <mesh position={[0, -(taperH + armHUsed / 2), 0]}>
-                  <SoftBoxGeometry args={[armW, armHUsed, armD]} />
+              {/* One smooth tapered limb from shoulder to wrist (no stacked blocks), so the arm reads as one piece */}
+              <mesh position={[0, -(taperH + armHUsed) / 2 + 0.01, 0]}>
+                  <capsuleGeometry args={[armW * 0.58, taperH + armHUsed - armW * 0.9, 6, 14]} />
                   <meshToonMaterial color={getArmColor()} />
               </mesh>
               {avatar.outfit === 'BURGUNDY_SWEAT_JEAN_SKIRT' && (
@@ -4423,8 +4493,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                       <meshStandardMaterial color="#ffffff" roughness={0.6} />
                   </mesh>
               )}
-              <mesh position={[0, -(taperH + armHUsed + handHUsed / 2) + 0.012, 0]}>
-                  <SoftBoxGeometry args={[handW, handHUsed, handD]} />
+              <mesh position={[0, -(taperH + armHUsed + handHUsed / 2) + 0.018, 0]} scale={[1, 1.15, 1]}>
+                  <sphereGeometry args={[handW * 0.52, 16, 12]} />
                   <meshToonMaterial color={skinColor} />
               </mesh>
               {avatar.accessories.includes('KEYBOARD') && (
@@ -4441,13 +4511,9 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
 
            {/* Right Arm Pivot */}
            <group ref={rightArm} position={[armX, 0, 0]} rotation={[0, 0, 0]}>
-              <mesh position={[-shoulderInset, -0.025, 0]} scale={[1, 0.95, 0.9]}><sphereGeometry args={[0.052, 16, 12]} /><meshToonMaterial color={getArmColor()} /></mesh>
-              <mesh position={[-shoulderInset, -taperH / 2, 0]}>
-                  <SoftBoxGeometry args={[shoulderW, taperH, shoulderD]} />
-                  <meshToonMaterial color={getArmColor()} />
-              </mesh>
-              <mesh position={[0, -(taperH + armHUsed / 2), 0]}>
-                  <SoftBoxGeometry args={[armW, armHUsed, armD]} />
+              {/* One smooth tapered limb from shoulder to wrist (no stacked blocks), so the arm reads as one piece */}
+              <mesh position={[0, -(taperH + armHUsed) / 2 + 0.01, 0]}>
+                  <capsuleGeometry args={[armW * 0.58, taperH + armHUsed - armW * 0.9, 6, 14]} />
                   <meshToonMaterial color={getArmColor()} />
               </mesh>
               {avatar.outfit === 'BURGUNDY_SWEAT_JEAN_SKIRT' && (
@@ -4456,8 +4522,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                       <meshStandardMaterial color="#ffffff" roughness={0.6} />
                   </mesh>
               )}
-              <mesh position={[0, -(taperH + armHUsed + handHUsed / 2) + 0.012, 0]}>
-                  <SoftBoxGeometry args={[handW, handHUsed, handD]} />
+              <mesh position={[0, -(taperH + armHUsed + handHUsed / 2) + 0.018, 0]} scale={[1, 1.15, 1]}>
+                  <sphereGeometry args={[handW * 0.52, 16, 12]} />
                   <meshToonMaterial color={skinColor} />
               </mesh>
               {avatar.pose === 'EAT' && !CUP_RECIPES.includes(mealId ?? '') && !mealId?.startsWith('cocktail:') && !mealId?.startsWith('snack:') && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.04]} rotation={[0.6, 0, 0]}>
@@ -4590,6 +4656,14 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         })()}
         <group ref={headRef} position={[0, headPosY, 0]} rotation={[0, 0, 0]} scale={HEAD_SCALE}>{/* scale/position eased per pose in useFrame */}
             {avatar.pose === 'READ' && <ReadingAha />}
+            {/* White aloha clip: a plumeria with a soft yellow heart above the left ear */}
+            {avatar.accessories.includes('ALOHA_PIN') && <group position={[-0.2, 0.15, 0.03]} rotation={[0, -1.0, 0.2]}><WhitePlumeria size={1} /></group>}
+            {/* White scrunchie with a little plumeria: on the ponytail / bun, otherwise a low half-up tie */}
+            {avatar.accessories.includes('HAIR_TIE') && (() => { const r = isTopBun ? 0.085 : 0.065; const onHair = isPonytail || isTopBun; return <group position={isPonytail ? [0, 0.14, -0.2] : isTopBun ? [0, 0.235, -0.08] : [0, 0.02, -0.25]} rotation={isPonytail ? [Math.PI / 2 - 0.3, 0, 0] : isTopBun ? [Math.PI / 2, 0, 0] : [0.2, 0, 0]}>
+                <mesh><torusGeometry args={[r, 0.028, 10, 22]} /><meshStandardMaterial color="#fffdf8" roughness={0.95} /></mesh>
+                {Array.from({ length: 10 }, (_, i) => <mesh key={i} position={[Math.cos(i / 10 * Math.PI * 2) * r, Math.sin(i / 10 * Math.PI * 2) * r, 0]}><sphereGeometry args={[0.03, 8, 6]} /><meshStandardMaterial color="#fffaf2" roughness={1} /></mesh>)}
+                <group position={[0, -r, onHair ? 0 : -0.03]} rotation={onHair ? [-Math.PI / 2, 0, 0] : [Math.PI, 0, 0]}><WhitePlumeria size={0.6} /></group>
+            </group>; })()}
             {avatar.accessories.includes('RIBBON_BOW') && <group position={[-0.17, 0.13, 0.06]} rotation={[0, -0.6, 0.35]}>
                 {/* Cream satin bow pinned at the side of the head */}
                 {[-1, 1].map(s => <mesh key={s} position={[s * 0.045, 0, 0]} rotation={[0, 0, s * 0.35]} scale={[1.1, 0.75, 0.45]}><sphereGeometry args={[0.045, 12, 10]} /><meshToonMaterial color="#f6ead2" /></mesh>)}
@@ -4659,7 +4733,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                       <sphereGeometry args={[0.2235, 14, 10, phi - 0.3, 0.6, 1.662 - 0.22, 0.44]} />
                       <meshBasicMaterial
                         map={blushTexture}
-                        color={avatar.blush === 'HOT_PINK' ? '#ff69b4' : (avatar.blush === 'ORANGE' ? '#ffa502' : '#ffb7b2')}
+                        color={BLUSH_COLORS[avatar.blush] ?? '#ffb7b2'}
                         transparent
                         opacity={0.85}
                         depthWrite={false}
@@ -4692,7 +4766,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                         <sphereGeometry args={[0.235]} />
                         <meshToonMaterial color={hairColor} />
                     </mesh>
-                    <group>
+                    <group visible={!isPixie}>
                         <mesh position={[-0.03, 0.08, 0.18]} rotation={[0.1, 0, 0.08]}>
                             <cylinderGeometry args={[0.012, 0.016, 0.16, 8]} />
                             <meshToonMaterial color={hairColor} />
@@ -4729,31 +4803,35 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                         </group>
                     )}
                     {isHippie && (
+                        // Soft voluminous perm: wavy layers fall behind the shoulders and frame the face from the
+                        // sides only (nothing under the chin), finishing in bouncy curls.
                         <group>
-                            {/* Back volume */}
-                            <mesh position={[0, -0.18, -0.1]}>
-                                <capsuleGeometry args={[0.24, 0.6, 8, 16]} />
-                                <meshToonMaterial color={hairColor} />
-                            </mesh>
-                            {/* Curly strands */}
-                            {[-0.18, 0.18].map((x, idx) => (
-                                <group key={`curl-${idx}`} position={[x, 0.05, 0.12]} rotation={[0, idx === 0 ? -0.25 : 0.25, 0]}>
-                                    {[0, 1, 2, 3, 4].map(i => (
-                                        <mesh key={`curl-${idx}-${i}`} position={[Math.sin(i * 0.6) * 0.02, -0.08 * i, 0]}>
-                                            <torusGeometry args={[0.035, 0.012, 8, 16]} />
-                                            <meshToonMaterial color={hairColor} />
-                                        </mesh>
-                                    ))}
-                                </group>
-                            ))}
-                            <group position={[0, 0.03, 0.13]}>
-                                {[0, 1, 2].map(i => (
-                                    <mesh key={`curl-front-${i}`} position={[0, -0.07 * i, 0]}>
-                                        <torusGeometry args={[0.03, 0.01, 8, 16]} />
-                                        <meshToonMaterial color={hairColor} />
-                                    </mesh>
-                                ))}
-                            </group>
+                            {Array.from({ length: 6 }, (_, row) => [-1, -0.5, 0, 0.5, 1].map(k => {
+                                const y = 0.02 - row * 0.085;
+                                const wave = Math.sin(row * 1.3 + k * 2) * 0.025;
+                                const spread = 0.2 + row * 0.012;
+                                return <mesh key={`hw${row}${k}`} position={[k * spread + wave, y, -0.14 - Math.abs(k) * -0.06 - (1 - Math.abs(k)) * 0.05]} scale={[1, 1.15, 0.85]}>
+                                    <sphereGeometry args={[0.085 - row * 0.004, 12, 10]} /><meshToonMaterial color={hairColor} />
+                                </mesh>;
+                            }))}
+                            {/* Side waves beside the cheeks, kept behind the face plane */}
+                            {[-1, 1].map(sd => [0, 1, 2, 3].map(i => <mesh key={`hs${sd}${i}`} position={[sd * (0.225 + Math.sin(i * 1.7) * 0.02), -0.02 - i * 0.085, -0.03 - i * 0.02]} scale={[0.8, 1.15, 0.9]}>
+                                <sphereGeometry args={[0.062, 12, 10]} /><meshToonMaterial color={hairColor} />
+                            </mesh>))}
+                            {/* Bouncy curl tips */}
+                            {[-0.22, -0.11, 0, 0.11, 0.22].map((x, i) => <mesh key={`hc${i}`} position={[x, -0.5 + (i % 2) * 0.03, -0.12 - (i === 2 ? 0.04 : 0)]} rotation={[0, x * 2, 0]}>
+                                <torusGeometry args={[0.04, 0.018, 8, 16]} /><meshToonMaterial color={hairColor} />
+                            </mesh>)}
+                            {/* Crown volume */}
+                            <mesh position={[0, 0.12, -0.07]} scale={[1.1, 0.8, 1.05]}><sphereGeometry args={[0.22, 18, 14]} /><meshToonMaterial color={hairColor} /></mesh>
+                        </group>
+                    )}
+                    {isPixie && (
+                        // Sleek black short cut, no fringe: a side-swept crown, tucked sides and a short tapered nape.
+                        <group>
+                            <mesh position={[0, 0.0, -0.12]}><SoftBoxGeometry args={[0.46, 0.22, 0.2]} /><meshToonMaterial color={hairColor} /></mesh>
+                            {[-1, 1].map(sd => <mesh key={sd} position={[sd * 0.205, 0.0, -0.03]} scale={[0.6, 1.1, 1]}><sphereGeometry args={[0.08, 12, 10]} /><meshToonMaterial color={hairColor} /></mesh>)}
+                            <mesh position={[0.05, 0.2, 0.06]} rotation={[0.3, 0, -0.5]} scale={[1.3, 0.45, 0.9]}><sphereGeometry args={[0.12, 14, 10]} /><meshToonMaterial color={hairColor} /></mesh>
                         </group>
                     )}
                     {isLongHair && (
@@ -5188,7 +5266,10 @@ const GameCanvas = ({
     }), []);
     const tableSurfaceDefs = useMemo(() => ({
         camping_table: { width: 1.2, depth: 0.8, topY: 0.54, padding: 0.12 },
-        picnic_table_small: { width: 2.0, depth: 1.2, topY: 0.56, padding: 0.2 }
+        picnic_table_small: { width: 2.0, depth: 1.2, topY: 0.56, padding: 0.2 },
+        picnic_table_bistro: { width: 2.0, depth: 1.2, topY: 0.56, padding: 0.2 },
+        picnic_table_gingham: { width: 2.0, depth: 1.2, topY: 0.56, padding: 0.2 },
+        picnic_table_log: { width: 2.0, depth: 1.2, topY: 0.56, padding: 0.2 }
     }), []);
 
     const handleBackgroundClick = (e: any) => {
@@ -5518,7 +5599,7 @@ const GameCanvas = ({
         e.stopPropagation();
         const point = e.point as THREE.Vector3;
         const target = new THREE.Vector3(point.x, 0, point.z);
-        if (target.length() > ISLAND_RADIUS - 1) target.setLength(ISLAND_RADIUS - 1);
+        if (target.length() > WALK_LIMIT) target.setLength(WALK_LIMIT);
         const x = Math.round(target.x * 2) / 2;
         const z = Math.round(target.z * 2) / 2;
         setSelectedItemId(null);
@@ -5619,6 +5700,9 @@ const GameCanvas = ({
         }));
     };
 
+    const [dressFocus, setDressFocus] = useState(false);
+    useEffect(() => { const on = (e: Event) => setDressFocus(!!(e as CustomEvent).detail); window.addEventListener('zc-dress-focus', on); return () => window.removeEventListener('zc-dress-focus', on); }, []);
+    useEffect(() => { if (!isEditMode) setDressFocus(false); }, [isEditMode]);
     const openActionMenu = useCallback((payload: { id: string; type: 'sunbed' | 'picnic' | 'tent' | 'shelter' | 'friend' | 'pet' | 'cake'; position: [number, number, number]; rotation?: [number, number, number] }) => {
         lastUserInteractRef.current = Date.now();
         setMoveTarget(null);
@@ -5684,7 +5768,7 @@ const GameCanvas = ({
             openActionMenu({ id: item.id, type: 'sunbed', position: item.position, rotation: item.rotation });
             return;
         }
-        if (item.itemId === 'picnic_mat' || item.itemId === 'orange_mat') {
+        if (PICNIC_MAT_IDS.includes(item.itemId)) {
             openActionMenu({ id: item.id, type: 'picnic', position: item.position, rotation: item.rotation });
             return;
         }
@@ -5874,11 +5958,11 @@ const GameCanvas = ({
             fruit_tree: 0.9,
             rain_shelter: 1.8,
             sunbed: 0.9,
-            picnic_mat: 1.0,
+            picnic_mat: 1.0, picnic_mat_sky: 1.0, picnic_mat_orange: 1.0, picnic_mat_mint: 1.0, picnic_mat_lemon: 1.0,
             orange_mat: 0.9,
             camping_chair: 0.7,
             camping_table: 0.9,
-            picnic_table_small: 1.6,
+            picnic_table_small: 1.6, picnic_table_bistro: 1.6, picnic_table_gingham: 1.6, picnic_table_log: 1.6,
             campfire: 0.6,
             beach_pool: 2.3, lily_phonograph: 0.45, gingham_diary: 0.42, birthday_cake: 0.55,
             lantern: 0.4,
@@ -6181,6 +6265,7 @@ const GameCanvas = ({
                             
                             
                             {item.itemId === 'picnic_table_small' && <SmallPicnicTable />}
+                            {PICNIC_TABLE_VARIANTS.includes(item.itemId) && <PicnicTableVariant id={item.itemId} />}
                             
                             {item.itemId === 'duck_float' && <DuckFloat />}
                             {item.itemId === 'duck_feet' && <DuckFeet />}
@@ -6429,7 +6514,7 @@ const GameCanvas = ({
                             onSelect={setSelectedItemId} 
                             onMove={handleItemDrag}
                             onInteract={
-                                ACTIVITY_ITEMS.includes(item.itemId) || TABLE_ITEM_IDS.includes(item.itemId) || item.itemId === 'birthday_cake' || ISLAND_LIGHT_IDS.includes(item.itemId) || item.itemId === 'rain_shelter' || item.itemId === 'sunbed' || item.itemId === 'picnic_mat' || item.itemId === 'orange_mat' || item.itemId === 'mailbox'
+                                ACTIVITY_ITEMS.includes(item.itemId) || TABLE_ITEM_IDS.includes(item.itemId) || item.itemId === 'birthday_cake' || ISLAND_LIGHT_IDS.includes(item.itemId) || item.itemId === 'rain_shelter' || item.itemId === 'sunbed' || PICNIC_MAT_IDS.includes(item.itemId) || item.itemId === 'mailbox'
                                     ? () => handleItemInteract(item)
                                     : undefined
                             }
@@ -6466,7 +6551,7 @@ const GameCanvas = ({
 
                     {!isEditMode && moveTarget && <MoveMarker position={getGroundedPosition(moveTarget)} />}
 
-                    <CameraController playerRef={playerRef} controlsRef={controlsRef} isEditMode={isEditMode} focus={cameraFocus} editFocus={isEditMode && selectedItemId ? (gameState.placedItems.find((i: GameItem) => i.id === selectedItemId)?.position ?? null) : null} />
+                    <CameraController playerRef={playerRef} controlsRef={controlsRef} isEditMode={isEditMode} focus={cameraFocus} dressFocus={dressFocus} editFocus={isEditMode && selectedItemId ? (gameState.placedItems.find((i: GameItem) => i.id === selectedItemId)?.position ?? null) : null} />
                     {gooseTarget && <GooseDelivery target={gooseTarget} onDone={() => setGooseTarget(null)} onDrop={() => {
                         const bp = GIFT_ITEMS[0];
                         localStorage.setItem('zoey-cake-year', String(new Date().getFullYear()));

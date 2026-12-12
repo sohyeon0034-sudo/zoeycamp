@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GameItem, ItemCategory } from '../types';
@@ -12,11 +12,15 @@ const SIZE = 128;
 const thumbs = new Map<string, string>();
 const queue: string[] = [];
 const failed = new Set<string>();
+if (import.meta.env.DEV) (window as any).__zcThumbs = { thumbs, queue, failed };
 const EVT = 'zc-thumb';
 
 export function requestThumbs(ids: string[]) {
-  let added = false;
-  for (const id of ids) if (!thumbs.has(id) && !failed.has(id) && !queue.includes(id)) { queue.push(id); added = true; }
+  // The list just opened goes to the front of the line, so what's on screen bakes first.
+  const fresh = ids.filter(id => !thumbs.has(id) && !failed.has(id));
+  const added = fresh.length > 0;
+  for (const id of fresh) { const i = queue.indexOf(id); if (i >= 0) queue.splice(i, 1); }
+  queue.unshift(...fresh);
   if (added) window.dispatchEvent(new Event(EVT));
 }
 
@@ -40,6 +44,23 @@ export function ItemIcon({ id, icon, size = 44 }: { id: string; icon: string; si
 }
 
 const fakeItem = (itemId: string): GameItem => ({ id: `thumb-${itemId}`, itemId, name: '', icon: '', category: ItemCategory.DECORATION, position: [0, 0, 0], rotation: [0, 0, 0], itemState: {} } as GameItem);
+
+const HEAD_ACC = ['RIBBON_BOW', 'HAT', 'HEADSET', 'FLOWER_PIN', 'FLORAL_CAP', 'ALOHA_PIN'];
+const NECK_ACC = ['HEADPHONES_NECK', 'FLOWER_LEI', 'SHELL_NECKLACE', 'SCARF_WHITE', 'SCARF_BLACK'];
+/** Which slice of the character (0 = feet, 1 = top of head) to show for a picker thumbnail, and from where. */
+function framing(key: string): { lo: number; hi: number; dir: THREE.Vector3 } | null {
+  const [kind, id] = key.split(':');
+  if (kind === 'outfit') return { lo: 0.04, hi: 0.6, dir: new THREE.Vector3(0.35, 0.25, 1) };
+  if (kind === 'shoes') return { lo: 0, hi: 0.14, dir: new THREE.Vector3(0.7, 0.35, 1) };
+  if (kind === 'hair') return { lo: 0.5, hi: 1, dir: new THREE.Vector3(0.6, 0.25, 1) };
+  if (kind !== 'acc') return null;
+  if (id === 'EARRINGS' || id === 'EARRINGS_HOOP') return { lo: 0.55, hi: 0.82, dir: new THREE.Vector3(1, 0.1, 0.45) };
+  if (id === 'HAIR_TIE') return { lo: 0.55, hi: 0.95, dir: new THREE.Vector3(-0.5, 0.35, -1) };
+  if (id === 'ALOHA_PIN' || id === 'RIBBON_BOW') return { lo: 0.62, hi: 1, dir: new THREE.Vector3(-0.9, 0.3, 0.8) };
+  if (HEAD_ACC.includes(id)) return { lo: 0.55, hi: 1, dir: new THREE.Vector3(0.5, 0.3, 1) };
+  if (NECK_ACC.includes(id)) return { lo: 0.36, hi: 0.66, dir: new THREE.Vector3(0.3, 0.25, 1) };
+  return { lo: 0.4, hi: 1, dir: new THREE.Vector3(0.5, 0.3, 1) };
+}
 
 /**
  * `render` gets a thumbnail key: a plain item id, or `outfit:ID`, `shoes:ID`, `hair:ID`, `acc:ID`, `tent:PATTERN`.
@@ -71,23 +92,29 @@ export function ThumbBaker({ render }: { render: (key: string, item: GameItem) =
   }, []);
 
   useFrame(() => {
-    if (!current || !holder.current) return;
+    if (!current) return;
     frames.current += 1;
+    if (!holder.current) { if (frames.current > 120) { failed.add(current); frames.current = 0; setCurrent(queue.shift() ?? null); } return; }
     if (frames.current < 3) return; // let the model mount and settle
     const box = new THREE.Box3().setFromObject(holder.current);
-    // Close-ups: shoes show the feet, hairstyles the head.
-    if (!box.isEmpty()) {
+    // Still loading (fonts, textures suspend inside their own boundary): give it up to ~2s before giving up.
+    if (box.isEmpty() && frames.current < 120) return;
+    // Close-ups: crop to the body part the item sits on (feet, head, neck…) and look from where it shows best.
+    const view = framing(current);
+    if (!box.isEmpty() && view) {
       const h = box.max.y - box.min.y;
-      if (current.startsWith('shoes:')) box.max.y = box.min.y + h * 0.24;
-      else if (current.startsWith('hair:') || current.startsWith('acc:')) box.min.y = box.max.y - h * 0.55;
+      const c = box.getCenter(new THREE.Vector3());
+      const lo = box.min.y + h * view.lo, hi = box.min.y + h * view.hi;
+      const half = (hi - lo) * 0.62;
+      box.min.set(c.x - half, lo, c.z - half); box.max.set(c.x + half, hi, c.z + half);
     }
     if (box.isEmpty() || !isFinite(box.min.x)) {
       failed.add(current);
     } else {
       const center = box.getCenter(new THREE.Vector3());
       const radius = Math.max(0.2, box.getSize(new THREE.Vector3()).length() / 2);
-      const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.02;
-      camera.position.copy(center).add(new THREE.Vector3(0.55, 0.5, 1).normalize().multiplyScalar(dist));
+      const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (view ? 0.85 : 1.02);
+      camera.position.copy(center).add((view?.dir ?? new THREE.Vector3(0.55, 0.5, 1)).clone().normalize().multiplyScalar(dist));
       camera.lookAt(center);
       camera.near = dist / 50; camera.far = dist * 4; camera.updateProjectionMatrix();
       const prevTarget = gl.getRenderTarget();
@@ -115,5 +142,5 @@ export function ThumbBaker({ render }: { render: (key: string, item: GameItem) =
     window.dispatchEvent(new CustomEvent(EVT, { detail: done }));
   });
 
-  return current ? createPortal(<group ref={holder} key={current}>{render(current, fakeItem(current))}</group>, scene) : null;
+  return current ? createPortal(<Suspense key={current} fallback={null}><group ref={holder}>{render(current, fakeItem(current))}</group></Suspense>, scene) : null;
 }

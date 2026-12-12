@@ -118,10 +118,17 @@ export const AVAILABLE_ITEMS: ItemBlueprint[] = [
   { id: 'sunbed', name: '선베드', icon: '🏖️', category: ItemCategory.FURNITURE },
   { id: 'picnic_mat', name: '피크닉 매트', icon: '🏁', category: ItemCategory.FURNITURE },
   { id: 'orange_mat', name: '동그란 매트', icon: '🟠', category: ItemCategory.FURNITURE },
+  { id: 'picnic_mat_sky', name: '하늘 라인 피크닉 천', icon: '🩵', category: ItemCategory.FURNITURE },
+  { id: 'picnic_mat_orange', name: '오렌지 패턴 피크닉 천', icon: '🧡', category: ItemCategory.FURNITURE },
+  { id: 'picnic_mat_mint', name: '민트 깅엄 피크닉 천', icon: '💚', category: ItemCategory.FURNITURE },
+  { id: 'picnic_mat_lemon', name: '레몬 데이지 피크닉 천', icon: '💛', category: ItemCategory.FURNITURE },
   { id: 'camping_chair', name: '캠핑 의자', icon: '🪑', category: ItemCategory.FURNITURE },
   { id: 'camping_table', name: '캠핑 테이블', icon: '🪵', category: ItemCategory.FURNITURE },
   { id: 'camping_box', name: '수납 상자', icon: '📦', category: ItemCategory.FURNITURE },
   { id: 'picnic_table_small', name: '피크닉 테이블', icon: '🧺', category: ItemCategory.FURNITURE },
+  { id: 'picnic_table_bistro', name: '화이트 비스트로 테이블', icon: '🤍', category: ItemCategory.FURNITURE },
+  { id: 'picnic_table_gingham', name: '깅엄 식탁보 테이블', icon: '🍓', category: ItemCategory.FURNITURE },
+  { id: 'picnic_table_log', name: '통나무 그루터기 테이블', icon: '🪵', category: ItemCategory.FURNITURE },
   
   // Decoration
   { id: 'snowman', name: '눈사람', icon: '☃️', category: ItemCategory.DECORATION },
@@ -167,6 +174,9 @@ export const AVAILABLE_ITEMS: ItemBlueprint[] = [
 // --- Female Avatar Assets ---
 export const AVATAR_OUTFITS = [
   { id: 'LAVENDER_CARDIGAN', name: '라벤더 크롭 가디건 + 새틴 스커트', icon: '💜' },
+  { id: 'LIME_FLORAL_TUBE', name: '연두 흰꽃 튜브톱 원피스', icon: '💚' },
+  { id: 'BLUE_FLORAL_CROP_SET', name: '파란 꽃 크롭티 + 흰 반바지', icon: '💙' },
+  { id: 'BROWN_TANK_LILAC_WRAP', name: '브라운 나시 + 연보라 랩스커트', icon: '🤎' },
   { id: 'WHITE_TOWEL_WRAP', name: '하얀 수건 두르기', icon: '🧖' },
   { id: 'WHITE_LONG_DRESS', name: '흰 롱 원피스', icon: '🤍' },
   { id: 'OFFSHOULDER_SKIRT', name: '숄더넥 블라우스 + 플리츠 치마', icon: '🎀' },
@@ -200,11 +210,14 @@ export const AVATAR_HAIRSTYLES = [
   { id: 'PONYTAIL', name: 'Ponytail', icon: '👱🏻‍♀️' },
   { id: 'PONYTAIL_PINK', name: 'Ponytail (Pink Tie)', icon: '🎀' },
   { id: 'BUN_GREEN', name: 'Top Bun (Green Tie)', icon: '🟢' },
-  { id: 'HIPPIE', name: 'Hippie Perm', icon: '🌀' },
+  { id: 'HIPPIE', name: '히피펌', icon: '🌀' },
+  { id: 'PIXIE_BLACK', name: '블랙 숏컷 (앞머리 없음)', icon: '🖤' },
 ];
 
 export const AVATAR_ACCESSORIES = [
   { id: 'RIBBON_BOW', name: '크림 리본 핀', icon: '🎀' },
+  { id: 'ALOHA_PIN', name: '화이트 알로하 삔', icon: '🌼' },
+  { id: 'HAIR_TIE', name: '꽃 머리끈', icon: '🤍' },
   { id: 'HEADPHONES_NECK', name: '목에 건 헤드폰', icon: '🎧' },
   { id: 'FLOWER_LEI', name: '하와이 꽃 목걸이', icon: '🌺' },
   { id: 'HAT', name: 'Cap', icon: '🧢' },
@@ -252,8 +265,18 @@ export const PARTNER_ACCESSORIES = [
 
 export const AVATAR_BLUSH = [
   { id: 'NONE', name: 'None', icon: '😐' },
-  { id: 'HOT_PINK', name: 'Hot Pink', icon: '😳' },
+  { id: 'HOT_PINK', name: '핫핑크', icon: '😳' },
+  { id: 'SOFT_PINK', name: '말랑 핑크', icon: '🌸' },
+  { id: 'PEACH', name: '피치', icon: '🍑' },
+  { id: 'CORAL', name: '코랄', icon: '🪸' },
+  { id: 'ORANGE', name: '오렌지', icon: '🍊' },
+  { id: 'ROSE', name: '로즈', icon: '🌹' },
+  { id: 'LILAC', name: '라일락', icon: '💜' },
+  { id: 'SUNBURN', name: '햇볕 홍조', icon: '☀️' },
 ];
+export const BLUSH_COLORS: Record<string, string> = {
+  HOT_PINK: '#ff69b4', SOFT_PINK: '#ffb7c5', PEACH: '#ffc0a0', CORAL: '#ff8a7a', ORANGE: '#ffa502', ROSE: '#e8798f', LILAC: '#d4a5f0', SUNBURN: '#ff6b5a',
+};
 
 export const PET_TYPES = [
   { type: 'Maltese', icon: '🐶', label: '말티즈', blurb: '하얀 솜털, 다정한 눈빛', names: ['구름', '솜이', '뭉치'] },

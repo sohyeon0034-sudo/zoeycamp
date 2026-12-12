@@ -183,7 +183,8 @@ export const COCKTAILS: ActivityCourse[] = [
 
 // ---------------------------------------------------------------- meals
 
-export const TABLE_ITEM_IDS = ['picnic_table_small', 'camping_table'];
+export const PICNIC_TABLE_IDS = ['picnic_table_small', 'picnic_table_bistro', 'picnic_table_gingham', 'picnic_table_log'];
+export const TABLE_ITEM_IDS = [...PICNIC_TABLE_IDS, 'camping_table'];
 const MEALS: ActivityCourse[] = RECIPES.map(r => ({ id: r.id, meal: r.id, name: r.name, icon: r.icon, seconds: 8, motion: CUP_RECIPES.includes(r.id) ? '호호 불며 한 모금씩' : '냠냠 맛있게 먹는 중', description: '' }));
 
 /** The table nearest to `from`, or undefined when the island has none. */
@@ -637,7 +638,7 @@ export const TIMED_ACTIVITIES: TimedActivityDef[] = [
         return local(station, -0.15, -0.98, 0);
       }
       // Picnic table benches sit 0.8 from the centre (seat top 0.34, matching the seated pose).
-      const depth = station.itemId === 'picnic_table_small' ? 0.8 : 0.7;
+      const depth = PICNIC_TABLE_IDS.includes(station.itemId) ? 0.8 : 0.7;
       return { position: [station.position[0] - Math.sin(a) * depth, 0, station.position[2] - Math.cos(a) * depth], rotation: [0, a, 0] };
     },
     returnAvatar: station => inFront(station, station.itemId === 'outdoor_kitchen' ? -1.8 : -1.5),

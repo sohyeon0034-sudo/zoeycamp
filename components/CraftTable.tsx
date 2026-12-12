@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
+import { RoundedBox } from '@react-three/drei';
 
 /**
  * Handicraft table (chair on the -z side, like the nomad desk): a little sewing machine,
@@ -18,9 +19,13 @@ export default function CraftTable({ active, kind }: { active: boolean; kind?: s
     if (thread.current) thread.current.visible = active && kind === 'hand';
   });
   return <group>
-    {/* Table */}
-    <mesh position={[0, 0.66, 0]} castShadow receiveShadow><boxGeometry args={[1.3, 0.05, 0.66]} /><meshStandardMaterial color="#e6cfa6" roughness={0.85} /></mesh>
-    {[[-0.58, -0.27], [0.58, -0.27], [-0.58, 0.27], [0.58, 0.27]].map(([x, z]) => <mesh key={`${x}${z}`} position={[x, 0.33, z]}><cylinderGeometry args={[0.028, 0.028, 0.66, 8]} /><meshStandardMaterial color="#9a7350" /></mesh>)}
+    {/* Table: rounded oak top, a mint drawer with a brass knob, tapered cream legs, and a woven rug underneath */}
+    <mesh position={[0, 0.012, -0.15]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.25, 0.85, 1]}><circleGeometry args={[0.9, 32]} /><meshStandardMaterial color="#f3d9c9" roughness={1} /></mesh>
+    <mesh position={[0, 0.013, -0.15]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.25, 0.85, 1]}><ringGeometry args={[0.72, 0.78, 32]} /><meshStandardMaterial color="#ffffff" roughness={1} /></mesh>
+    <RoundedBox args={[1.34, 0.06, 0.7]} radius={0.025} smoothness={3} position={[0, 0.66, 0]} castShadow receiveShadow><meshStandardMaterial color="#e9cf9f" roughness={0.75} /></RoundedBox>
+    <RoundedBox args={[0.5, 0.1, 0.5]} radius={0.02} smoothness={2} position={[0.3, 0.58, 0]}><meshStandardMaterial color="#a9dccb" roughness={0.6} /></RoundedBox>
+    <mesh position={[0.3, 0.58, -0.255]}><sphereGeometry args={[0.018, 10, 8]} /><meshStandardMaterial color="#d9b25a" metalness={0.7} roughness={0.3} /></mesh>
+    {[[-0.58, -0.27], [0.58, -0.27], [-0.58, 0.27], [0.58, 0.27]].map(([x, z]) => <mesh key={`${x}${z}`} position={[x, 0.32, z]} rotation={[z > 0 ? 0.05 : -0.05, 0, x > 0 ? -0.05 : 0.05]}><cylinderGeometry args={[0.035, 0.022, 0.64, 10]} /><meshStandardMaterial color="#fbf1df" roughness={0.6} /></mesh>)}
     {/* Cutting mat */}
     <mesh position={[0, 0.687, -0.06]}><boxGeometry args={[0.5, 0.004, 0.32]} /><meshStandardMaterial color="#5fae8f" /></mesh>
 
@@ -92,14 +97,24 @@ export default function CraftTable({ active, kind }: { active: boolean; kind?: s
       {[-0.03, 0.03].map(x => <mesh key={x} position={[x, 0.33, 0]} rotation={[0.2, 0, x * 6]}><cylinderGeometry args={[0.005, 0.005, 0.3, 5]} /><meshStandardMaterial color="#e8c99a" /></mesh>)}
     </group>
 
-    {/* Chair */}
+    {/* Chair: rounded cream frame, pink gingham seat cushion and a scalloped back */}
     <group position={[0, 0, -0.55]}>
-      <mesh position={[0, 0.42, 0]}><boxGeometry args={[0.46, 0.05, 0.42]} /><meshStandardMaterial color="#f3e3c3" /></mesh>
-      <mesh position={[0, 0.43, 0]}><boxGeometry args={[0.38, 0.04, 0.34]} /><meshStandardMaterial color="#f7b6c2" /></mesh>
-      <mesh position={[0, 0.7, -0.2]}><boxGeometry args={[0.46, 0.5, 0.04]} /><meshStandardMaterial color="#f3e3c3" /></mesh>
-      {[[-0.2, -0.18], [0.2, -0.18], [-0.2, 0.18], [0.2, 0.18]].map(([x, z]) => <mesh key={`${x}${z}`} position={[x, 0.2, z]}><cylinderGeometry args={[0.02, 0.02, 0.4, 6]} /><meshStandardMaterial color="#9a7350" /></mesh>)}
+      <RoundedBox args={[0.48, 0.05, 0.44]} radius={0.02} smoothness={2} position={[0, 0.42, 0]}><meshStandardMaterial color="#fbf1df" /></RoundedBox>
+      <RoundedBox args={[0.42, 0.06, 0.38]} radius={0.03} smoothness={3} position={[0, 0.465, 0]}><meshStandardMaterial color="#ffc2cf" roughness={1} /></RoundedBox>
+      <mesh position={[0, 0.74, -0.2]} rotation={[-0.08, 0, 0]}><cylinderGeometry args={[0.24, 0.24, 0.04, 24, 1, false, -Math.PI / 2, Math.PI]} /><meshStandardMaterial color="#fbf1df" /></mesh>
+      <mesh position={[0, 0.62, -0.2]} rotation={[-0.08, 0, 0]}><boxGeometry args={[0.48, 0.2, 0.04]} /><meshStandardMaterial color="#fbf1df" /></mesh>
+      <mesh position={[0, 0.7, -0.175]} rotation={[-0.08, 0, 0]}><circleGeometry args={[0.07, 16]} /><meshStandardMaterial color="#ffc2cf" /></mesh>
+      {[[-0.2, -0.18], [0.2, -0.18], [-0.2, 0.18], [0.2, 0.18]].map(([x, z]) => <mesh key={`${x}${z}`} position={[x, 0.2, z]}><cylinderGeometry args={[0.022, 0.018, 0.4, 8]} /><meshStandardMaterial color="#e9cf9f" /></mesh>)}
     </group>
-
+    {/* Pegboard of tools and a pendant lamp behind the table */}
+    <group position={[0, 0, 0.36]}>
+      <RoundedBox args={[1.2, 0.7, 0.03]} radius={0.015} smoothness={2} position={[0, 1.95, 0]}><meshStandardMaterial color="#fff6e6" /></RoundedBox>
+      {Array.from({ length: 24 }, (_, i) => <mesh key={i} position={[-0.5 + (i % 8) * 0.143, 1.75 + Math.floor(i / 8) * 0.2, -0.016]}><circleGeometry args={[0.012, 8]} /><meshStandardMaterial color="#e5d6bd" side={THREE.DoubleSide} /></mesh>)}
+      {/* ruler, scissors outline, ribbon spools */}
+      <mesh position={[-0.35, 2.0, -0.03]}><boxGeometry args={[0.05, 0.4, 0.01]} /><meshStandardMaterial color="#ffd86b" /></mesh>
+      {['#ff9fb4', '#8fd6c6', '#b49cf0'].map((c, i) => <mesh key={c} position={[0.1 + i * 0.14, 2.05, -0.05]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.05, 0.05, 0.05, 16]} /><meshStandardMaterial color={c} roughness={0.9} /></mesh>)}
+      <mesh position={[-0.12, 1.82, -0.03]} rotation={[0, 0, 0.4]}><torusGeometry args={[0.05, 0.01, 6, 16]} /><meshStandardMaterial color="#3a3a46" /></mesh>
+    </group>
     {/* Little display rack with finished goods + bunting */}
     {[-0.62, 0.62].map(x => <mesh key={x} position={[x, 0.85, 0.3]}><cylinderGeometry args={[0.015, 0.015, 1.7, 6]} /><meshStandardMaterial color="#9a7350" /></mesh>)}
     <mesh position={[0, 1.62, 0.3]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.006, 0.006, 1.24, 4]} /><meshStandardMaterial color="#ffffff" /></mesh>

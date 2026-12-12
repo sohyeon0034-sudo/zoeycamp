@@ -7,7 +7,8 @@ import { useFrame } from '@react-three/fiber';
  * originals (e.g. the camping table top stays at y≈0.54, mats stay 2×1.5 / r=1) so
  * sitting, food snapping and obstacles keep working.
  */
-export const UPGRADED_PROP_IDS = ['camping_chair', 'camping_table', 'lantern', 'teddy_bear', 'pond', 'camping_box', 'first_aid', 'books', 'game_console', 'picnic_mat', 'orange_mat', 'pot', 'marshmallow', 'coffee_cup'];
+export const PICNIC_MAT_IDS = ['picnic_mat', 'orange_mat', 'picnic_mat_sky', 'picnic_mat_orange', 'picnic_mat_mint', 'picnic_mat_lemon'];
+export const UPGRADED_PROP_IDS = ['picnic_mat_sky', 'picnic_mat_orange', 'picnic_mat_mint', 'picnic_mat_lemon', 'camping_chair', 'camping_table', 'lantern', 'teddy_bear', 'pond', 'camping_box', 'first_aid', 'books', 'game_console', 'picnic_mat', 'orange_mat', 'pot', 'marshmallow', 'coffee_cup'];
 
 const Leg = ({ a, b, r = 0.018, color = '#5b6670' }: { a: [number, number, number]; b: [number, number, number]; r?: number; color?: string }) => {
   const { mid, q, len } = useMemo(() => {
@@ -237,9 +238,67 @@ export function UpgradedProp({ kind }: { kind: string }) {
     case 'game_console': return <GameConsole />;
     case 'picnic_mat': return <PicnicMat />;
     case 'orange_mat': return <OrangeMat />;
+    case 'picnic_mat_sky': case 'picnic_mat_orange': case 'picnic_mat_mint': case 'picnic_mat_lemon': return <PatternMat id={kind} />;
     case 'pot': return <CookingPot />;
     case 'marshmallow': return <MarshmallowSkewers />;
     case 'coffee_cup': return <CoffeeCup />;
     default: return null;
   }
+}
+
+const matCache = new Map<string, THREE.Texture>();
+function matTexture(id: string) {
+  const hit = matCache.get(id); if (hit) return hit;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 384;
+  const g = c.getContext('2d')!;
+  const W = 512, H = 384;
+  if (id === 'picnic_mat_sky') {
+    // Sky blue with two plum stripes near each side.
+    g.fillStyle = '#9fd6f2'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#8b3f8f';
+    for (const x of [34, 64, W - 34 - 14, W - 64 - 14]) g.fillRect(x, 0, 14, H);
+    g.fillStyle = 'rgba(255,255,255,0.18)'; for (let y = 0; y < H; y += 8) g.fillRect(0, y, W, 2);
+  } else if (id === 'picnic_mat_orange') {
+    // Tangerine with a white flower-and-dot print and a cream border.
+    g.fillStyle = '#ff9a3c'; g.fillRect(0, 0, W, H);
+    for (let y = 30; y < H; y += 64) for (let x = ((y / 64) | 0) % 2 ? 62 : 30; x < W; x += 64) {
+      g.fillStyle = '#ffffff';
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.ellipse(x + Math.cos(a) * 8, y + Math.sin(a) * 8, 7, 4.5, a, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#ffe3b8'; g.beginPath(); g.arc(x, y, 3.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.arc(x + 32, y + 30, 3, 0, Math.PI * 2); g.fill();
+    }
+    g.strokeStyle = '#fff3e2'; g.lineWidth = 16; g.strokeRect(8, 8, W - 16, H - 16);
+  } else if (id === 'picnic_mat_mint') {
+    g.fillStyle = '#f4fffa'; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(120,214,180,0.45)';
+    for (let p = 0; p < W; p += 48) g.fillRect(p, 0, 24, H);
+    for (let p = 0; p < H; p += 48) g.fillRect(0, p, W, 24);
+  } else {
+    g.fillStyle = '#fff3a8'; g.fillRect(0, 0, W, H);
+    for (let y = 40; y < H; y += 96) for (let x = ((y / 96) | 0) % 2 ? 90 : 40; x < W; x += 100) {
+      g.fillStyle = '#ffffff';
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; g.beginPath(); g.ellipse(x + Math.cos(a) * 13, y + Math.sin(a) * 13, 9, 4.5, a, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#ffb627'; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; matCache.set(id, t);
+  return t;
+}
+
+/** Fabric picnic blanket (2 × 1.5) with fringe, a basket and a jug of lemonade. */
+function PatternMat({ id }: { id: string }) {
+  const tex = useMemo(() => matTexture(id), [id]);
+  const fringe = id === 'picnic_mat_sky' ? '#8b3f8f' : id === 'picnic_mat_orange' ? '#fff3e2' : id === 'picnic_mat_mint' ? '#78d6b4' : '#ffffff';
+  return <group>
+    <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[2, 1.5]} /><meshStandardMaterial map={tex} roughness={1} side={THREE.DoubleSide} /></mesh>
+    {[-1, 1].map(s => Array.from({ length: 14 }, (_, i) => <mesh key={`${s}${i}`} position={[s * 1.04, 0.012, -0.65 + i * 0.1]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.08, 0.025]} /><meshStandardMaterial color={fringe} side={THREE.DoubleSide} /></mesh>))}
+    <group position={[0.68, 0.012, -0.42]}>
+      <mesh position={[0, 0.1, 0]}><boxGeometry args={[0.34, 0.18, 0.24]} /><meshStandardMaterial color="#d8aa6a" roughness={1} /></mesh>
+      <mesh position={[0, 0.2, 0]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[0.11, 0.014, 6, 14, Math.PI]} /><meshStandardMaterial color="#b0844f" /></mesh>
+    </group>
+    <group position={[-0.66, 0.012, 0.42]}>
+      <mesh position={[0, 0.11, 0]}><cylinderGeometry args={[0.07, 0.08, 0.22, 14]} /><meshStandardMaterial color="#fff6b8" transparent opacity={0.8} roughness={0.15} /></mesh>
+      <mesh position={[0.02, 0.24, 0]}><sphereGeometry args={[0.03, 8, 6]} /><meshStandardMaterial color="#ffe14d" /></mesh>
+    </group>
+  </group>;
 }
