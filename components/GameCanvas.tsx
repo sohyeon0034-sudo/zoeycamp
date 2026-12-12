@@ -2894,7 +2894,7 @@ const ChibiEyes = ({ blinking, mood, face }: { blinking: boolean; mood: 'default
             const kind = brows === 'arched' || brows === 'straight' || brows === 'thin' ? brows : 'basic';
             if (kind === 'arched') return <mesh position={[0, y - 0.024, 0.003]} rotation={[0, 0, Math.PI * 0.2 + side * 0.06]}><torusGeometry args={[0.026, 0.0032, 5, 12, Math.PI * 0.6]} /><meshBasicMaterial color={browCol} /></mesh>;
             const rot = kind === 'straight' ? 0 : side * (mood === 'sleepy' ? 0.12 : -0.05);
-            return <mesh position={[0, y, 0.003]} rotation={[0, 0, rot]}><boxGeometry args={[kind === 'thin' ? 0.034 : 0.04, kind === 'thin' ? 0.0038 : 0.006, 0.003]} /><meshBasicMaterial color={browCol} /></mesh>;
+            return <mesh position={[0, y, 0.0]} rotation={[0, 0, rot]}><boxGeometry args={[kind === 'thin' ? 0.034 : 0.04, kind === 'thin' ? 0.0038 : 0.006, 0.003]} /><meshBasicMaterial color={browCol} /></mesh>;
         })()}
     </group>)}</group>;
 };
@@ -4889,7 +4889,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                 </group>
             )}
             <mesh scale={faceScale}>
-               <sphereGeometry args={[0.22, 64, 48]} />
+               <sphereGeometry args={[0.22, 32, 32]} />
                <meshToonMaterial color={skinColor} />
             </mesh>
             {avatar.face?.shape === 'chubby' && [-1, 1].map(sx => <mesh key={`cheek${sx}`} position={[sx * 0.118, -0.082, 0.108]} scale={[1, 0.88, 0.9]}>

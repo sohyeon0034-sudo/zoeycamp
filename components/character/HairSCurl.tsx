@@ -26,7 +26,8 @@ function useCalmShell() {
       const toFace = Math.abs(a); // π at the centre of the face
       // Fringe: side-swept — it comes down near the brow on one side and lifts toward the part on the other.
       const phi = a > 0 ? Math.PI - a : -(Math.PI + a); // -0.9..0.9 across the forehead
-      const fringeE = 0.24 + 0.17 * Math.max(-1, Math.min(1, phi / 0.9));
+      // Kept well above the brows so the face looks exactly as before.
+      const fringeE = 0.32 + 0.1 * Math.max(-1, Math.min(1, phi / 0.9));
       // Columns beside the cheeks fall full length; toward the face they end at the fringe line.
       const k = ss(2.05, 2.55, toFace); // 0 = full length, 1 = fringe only
       const fullLen = arc + L * (1 - 0.12 * ss(1.4, 2.05, toFace));
