@@ -49,7 +49,7 @@ applyToonStyle();
 import { ACTIVITY_ITEMS } from '../services/retreatActivities';
 import { SoftBoxGeometry, ShellNecklace, Hem, legModeFor, FancyBoot } from './character/CharacterFit';
 import { SWIM_OUTFITS } from '../services/wardrobe';
-import { SCurlHair, HairShell, LONG_SHELL, Ponytail } from './character/HairSCurl';
+import { SCurlHair, HairShell, LONG_SHELL, BOB_SHELL, SHORT_SHELL, PIXIE_SHELL, Ponytail, TopBun } from './character/HairSCurl';
 import WindLeaves from './WindLeaves';
 import ReefLife, { DiveWorld, dive, DIVE_Y, DIVE_RADIUS } from './ReefLife';
 import { FACE_SHAPES, type FaceSettings } from '../services/face';
@@ -4987,18 +4987,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                         </mesh>
                     </group>
                     {isPonytail && <Ponytail color={hairColor} tie={isPonytailPink ? '#ff7eb9' : new THREE.Color(hairColor).multiplyScalar(0.7).getStyle()} />}
-                    {isTopBun && (
-                        <group>
-                            <mesh position={[0, 0.29, -0.08]}>
-                                <sphereGeometry args={[0.16, 18, 18]} />
-                                <meshToonMaterial color={hairColor} />
-                            </mesh>
-                            <mesh position={[0, 0.23, -0.08]} rotation={[Math.PI / 2, 0, 0]}>
-                                <torusGeometry args={[0.075, 0.008, 12, 24]} />
-                                <meshStandardMaterial color="#2ecc71" roughness={0.6} metalness={0} />
-                            </mesh>
-                        </group>
-                    )}
+                    {isTopBun && <TopBun color={hairColor} tie="#2ecc71" />}
                     {isHippie && (
                         // Soft voluminous perm: wavy layers fall behind the shoulders and frame the face from the
                         // sides only (nothing under the chin), finishing in bouncy curls.
@@ -5026,19 +5015,13 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     {isPixie && (
                         // Sleek black short cut, no fringe: a side-swept crown, tucked sides and a short tapered nape.
                         <group>
-                            <mesh position={[0, 0.0, -0.12]}><SoftBoxGeometry args={[0.46, 0.22, 0.2]} /><meshToonMaterial color={hairColor} /></mesh>
-                            {[-1, 1].map(sd => <mesh key={sd} position={[sd * 0.205, 0.0, -0.03]} scale={[0.6, 1.1, 1]}><sphereGeometry args={[0.08, 12, 10]} /><meshToonMaterial color={hairColor} /></mesh>)}
+                            <HairShell color={hairColor} opts={PIXIE_SHELL} />
                             <mesh position={[0.05, 0.2, 0.06]} rotation={[0.3, 0, -0.5]} scale={[1.3, 0.45, 0.9]}><sphereGeometry args={[0.12, 14, 10]} /><meshToonMaterial color={hairColor} /></mesh>
                         </group>
                     )}
                     {isSCurl && <SCurlHair color={hairColor} calm={avatar.hairstyle === 'SCURL_SOFT'} />}
                     {isLongHair && <HairShell color={hairColor} opts={LONG_SHELL} />}
-                    {isBob && (
-                        <mesh position={[0, -0.05, -0.1]}>
-                            <SoftBoxGeometry args={[0.49, 0.3, 0.2]} />
-                            <meshToonMaterial color={hairColor} />
-                        </mesh>
-                    )}
+                    {isBob && <HairShell color={hairColor} opts={avatar.gender === 'MALE' ? SHORT_SHELL : BOB_SHELL} />}
                 </group>
             )}
             <group position={[0, 0.05, 0]}>

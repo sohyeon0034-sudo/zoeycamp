@@ -28,6 +28,12 @@ export interface ShellOpts {
 }
 export const CALM_SHELL: ShellOpts = { L: 0.36, fringe: 0.32, skew: 0.1, curl: 0.05, rim: 0.02, full: 2.05 };
 /** Straight long hair: falls past the shoulders, hairline matches the original cap (y ≈ 0.14). */
+/** Chin-length bob: falls beside the cheeks and turns under at the ends. */
+export const BOB_SHELL: ShellOpts = { L: 0.27, fringe: 0.38, skew: 0, curl: 0.04, rim: 0.02, full: 2.1 };
+/** Boys' short cut: tidy back and sides ending around the ears. */
+export const SHORT_SHELL: ShellOpts = { L: 0.07, fringe: 0.38, skew: 0, curl: 0.01, rim: 0.014, full: 1.3 };
+/** Sleek pixie: close at the nape, no fringe. */
+export const PIXIE_SHELL: ShellOpts = { L: 0.1, fringe: 0.45, skew: 0, curl: 0.015, rim: 0.014, full: 1.3 };
 export const LONG_SHELL: ShellOpts = { L: 0.58, fringe: 0.38, skew: 0, curl: 0.018, rim: 0.016, full: 1.45 };
 
 function useHairShell(o: ShellOpts) {
@@ -169,5 +175,19 @@ export function Ponytail({ color, tie }: { color: string; tie: string }) {
     <mesh position={tip} material={mat}><sphereGeometry args={[0.022, 10, 8]} /></mesh>
     <mesh position={[0, 0.14, -0.25]} material={mat}><sphereGeometry args={[0.056, 14, 10]} /></mesh>
     <mesh position={root} rotation={[0.25, 0, 0]}><torusGeometry args={[0.056, 0.016, 10, 24]} /><meshToonMaterial color={tie} /></mesh>
+  </group>;
+}
+
+/** Top bun: a twisted bun on the crown that grows out of the hair (no seam), with a tie at its base. */
+export function TopBun({ color, tie }: { color: string; tie: string }) {
+  const mat = useMemo(() => new THREE.MeshToonMaterial({ color }), [color]);
+  const groove = useMemo(() => new THREE.MeshToonMaterial({ color: new THREE.Color(color).multiplyScalar(0.82) }), [color]);
+  return <group position={[0, 0, -0.06]}>
+    {/* Gathered base that blends from the cap into the bun */}
+    <mesh position={[0, 0.25, 0]} material={mat}><cylinderGeometry args={[0.07, 0.11, 0.06, 24]} /></mesh>
+    <mesh position={[0, 0.27, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.072, 0.013, 10, 28]} /><meshToonMaterial color={tie} /></mesh>
+    {/* The bun, with a spiral twist */}
+    <mesh position={[0, 0.34, 0]} scale={[1, 0.82, 1]} material={mat}><sphereGeometry args={[0.12, 28, 20]} /></mesh>
+    {[0, 1, 2].map(i => <mesh key={i} position={[0, 0.34 + (i - 1) * 0.03, 0]} rotation={[Math.PI / 2 + 0.25, 0, i * 2.1]} scale={[1, 1, 0.82]} material={groove}><torusGeometry args={[0.112 - Math.abs(i - 1) * 0.025, 0.006, 6, 32, Math.PI * 1.3]} /></mesh>)}
   </group>;
 }
