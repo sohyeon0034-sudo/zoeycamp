@@ -12,6 +12,7 @@ import TableCookPanel from './components/TableCookPanel';
 import { cancelActivity, findActivity, findCourse, HERE_STATION, isBusy, startActivity } from './services/timedActivities';
 import { createActivitySpots, createChristmasDecor, createHealingSpots, createHealingCorner, createOrchardItems, createPalmGroves, createTropicalPlaza, CHRISTMAS_PROP_IDS, missingEssentials, createScentedBaths, STARTER_PANTRY, tidyHomeIsland } from './services/retreatActivities';
 import IslandStories from './components/IslandStories';
+import DuckStory from './components/DuckStory';
 import GameHUD from './components/GameHUD';
 import './ui.css';
 import { decorateFriendIsland, isFriendIslandTheme, LEGACY_ISLAND_NAMES } from './services/friendIslands';
@@ -1145,6 +1146,7 @@ function App() {
 
       {saveStatus === 'saved' && <div role="status" aria-live="polite" className="toast-bottom toast-pill bg-emerald-800 text-white px-5 py-3 rounded-full shadow-lg text-sm font-bold">✓ 저장 완료! 편안한 순간을 담았어요.</div>}
       <IslandStories game={gameState} setGame={setGameState} visiting={visiting} openRequest={storyRequest} hideTrigger />
+      <DuckStory game={gameState} setGame={setGameState} visiting={visiting} />
       <RetreatActivities game={gameState} setGame={setGameState} selectedId={activityItemId} onClose={() => setActivityItemId(null)} />
       <TableCookPanel game={gameState} setGame={setGameState} />
       <IslandJourney hideTriggers tutorialRequest={helpRequest} open={dockOpen} onClose={() => setDockOpen(false)} visiting={visiting} onTravel={travelTo} onHome={returnHome} onBoatChange={setBoatReady} onInvite={() => { setDockOpen(false); setInviteOpen(true); }} />

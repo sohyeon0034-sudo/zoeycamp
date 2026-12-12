@@ -6152,10 +6152,13 @@ const GameCanvas = ({
         // Kaikōura: green coastal grassland inland (the grey shingle is drawn as a shore band).
         if (gameState.islandTheme === KAIKOURA_THEME) return '#7fae5f';
         // Bora Bora: powder-white coral sand.
-        if (gameState.islandTheme === BORA_THEME || gameState.islandTheme === PHUKET_THEME || gameState.islandTheme === GILI_THEME) return '#f4e7c8';
-        if (gameState.islandTheme === MALDIVES_THEME) return '#fbf3e0';
-        if (gameState.islandTheme === HAWAII_THEME) return '#f3e2bd';
-        if (gameState.islandTheme === OLUDENIZ_THEME || gameState.islandTheme === GREEK_THEME) return '#e9dfcb';
+        if (gameState.islandTheme === BORA_THEME) return '#f7eed6';      // powder-white motu sand
+        if (gameState.islandTheme === PHUKET_THEME) return '#ecdcb4';    // warm Andaman sand
+        if (gameState.islandTheme === GILI_THEME) return '#f8f1de';      // bright white coral sand
+        if (gameState.islandTheme === MALDIVES_THEME) return '#fdf8ec';  // almost white sandbar
+        if (gameState.islandTheme === HAWAII_THEME) return '#eccf92';    // golden sand by lava rock
+        if (gameState.islandTheme === OLUDENIZ_THEME) return '#d9d3c6';  // pale pebble beach
+        if (gameState.islandTheme === GREEK_THEME) return '#e7dccb';     // whitewashed stone
         // Red Sea: warm golden desert sand.
         if (gameState.islandTheme === REDSEA_THEME) return '#e6c288';
         switch (gameState.floor) {
@@ -6170,7 +6173,15 @@ const GameCanvas = ({
     const bgColor = getSkyColor();
     const groundColor = getGroundColor();
     const isSand = gameState.floor === FloorType.SAND;
+    // Each travel island has its own sea colour (see design/refs/islands_concept.png).
+    const ISLAND_WATER: Record<string, string> = {
+        [HAWAII_THEME]: '#36c4dc', [MALDIVES_THEME]: '#72f2e4', [GILI_THEME]: '#5fe2cf', [OLUDENIZ_THEME]: '#2fa6dc',
+        [GREEK_THEME]: '#2a6fc0', [KAIKOURA_THEME]: '#4f9fb4', [ICELAND_THEME]: '#3f86a8', [BORA_THEME]: '#3fdcb8',
+        [PHUKET_THEME]: '#47c4a6', [REDSEA_THEME]: '#22b6e0',
+    };
+    const islandWater = gameState.islandTheme ? ISLAND_WATER[gameState.islandTheme] : undefined;
     const waterStyle = useMemo(() => {
+        if (islandWater) return { color: islandWater, roughness: 0.22, metalness: 0.06, bumpScale: 0.08, displacementScale: 0.035, opacity: 0.84 };
         if (waterTheme === WaterTheme.EMERALD) {
             return {
                 color: '#58e0d8',
@@ -6189,7 +6200,7 @@ const GameCanvas = ({
             displacementScale: 0.04,
             opacity: 0.82
         };
-    }, [waterTheme]);
+    }, [waterTheme, islandWater]);
     const obstacleData = useMemo(() => {
         const radiusMap: Record<string, number> = {
             tree_pine: 1.1,

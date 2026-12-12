@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { GameState, TimeOfDay, WeatherType } from '../types';
 import { AVAILABLE_ITEMS } from '../constants';
+import { DuckStoryList } from './DuckStory';
 
 const CHAPTERS = [
   { title: '오늘은 퇴근했습니다', icon: '🧳', letter: '메일 알림은 잠시 꺼두었어. 여긴 네가 빨리 답장하지 않아도 괜찮은 곳이야. 좋아하는 자리에 앉아 숨을 한번 골라봐.', task: '편집을 마치고 돗자리·오두막·사우나 등에서 앉거나 누워 쉬기', event: 'rested', reward: 'books', rewardName: '쉬는 날의 책', note: '아무것도 하지 않아도 되는 시간을 처음 허락했다.' },
@@ -54,6 +55,7 @@ export default function IslandStories({ game, setGame, visiting, openRequest = 0
     {open && <div className="absolute inset-0 z-30 bg-slate-900/30 flex items-center justify-center p-4" onClick={() => setOpen(false)}>
       <section role="dialog" aria-modal="true" aria-label="나를 위한 작은 휴가" onClick={e => e.stopPropagation()} className="w-full max-w-md max-h-[82vh] overflow-auto bg-[#fffaf0] rounded-3xl shadow-2xl p-6">
         <div className="flex justify-between items-center"><h2 className="font-black text-teal-900">나를 위한 작은 휴가</h2><button type="button" className="dialog-close" aria-label="이야기 닫기" onClick={() => setOpen(false)}>✕</button></div>
+        <div className="mt-3" onClick={() => setOpen(false)}><DuckStoryList game={game} /></div>
         <div className="flex gap-2 my-4"><button onClick={() => setAlbum(false)} className={`px-4 py-2 rounded-full text-sm ${!album ? 'bg-teal-800 text-white' : 'bg-white'}`}>✉️ 오늘의 편지</button><button onClick={() => setAlbum(true)} className={`px-4 py-2 rounded-full text-sm ${album ? 'bg-teal-800 text-white' : 'bg-white'}`}>📔 추억 앨범 · {memories.length}</button></div>
         {album ? <div className="space-y-3">{memories.length === 0 && <p className="text-sm text-slate-500 py-6">작은 휴식을 즐기면 여기에 추억 카드가 쌓여요.</p>}{memories.map(m => <article key={m.chapter} className="bg-white rounded-2xl p-4 border border-amber-100"><span className="text-2xl">{CHAPTERS[m.chapter - 1]?.icon}</span><h3 className="font-bold text-teal-900 my-2">{m.chapter}. {m.title}</h3><p className="text-sm text-slate-600 leading-6">{m.note}</p><p className="text-xs text-slate-400 mt-3">{new Date(m.createdAt).toLocaleDateString('ko-KR')} · {m.weather} · {m.time}</p></article>)}</div> : chapter ? <>
           <span className="text-4xl block my-5">{chapter.icon}</span><p className="text-xs text-teal-600 font-bold">{index + 1}번째 이야기</p><h3 className="font-black text-xl mt-2 mb-4 text-teal-900">{chapter.title}</h3><p className="text-sm leading-7 text-slate-600">{chapter.letter}</p>

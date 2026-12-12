@@ -151,6 +151,9 @@ export interface GameState {
   stats?: PlayerStats;
   /** Shell pieces: the island currency earned by nomad work. */
   shells?: number;
+  /** 💎 Premium currency (bought later) and content the player has opened; see services/entitlements.ts. */
+  pearls?: number;
+  unlocks?: string[];
   /** Chosen nomad-work role (see NOMAD_JOBS). */
   nomadJob?: string;
   /** Skill experience by activity (e.g. surf). */
