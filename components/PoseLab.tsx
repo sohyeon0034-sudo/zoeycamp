@@ -12,7 +12,7 @@ import { ScenicItem } from './ScenicIslands';
  * Debug page (#poselab): every pose side by side with the same outfit, to inspect arms and joints.
  * Not part of the game; open /zoeycamp/#poselab.
  */
-type Case = { bangs?: string; label: string; pose: PoseType; mealId?: string; social?: SocialKind; recipe?: string; y?: number; mood?: 'bliss' | 'sleep' | 'excited' | 'sleepy' | 'happy' | 'yummy' | 'joy'; outfit?: string };
+type Case = { acc?: string[]; bangs?: string; label: string; pose: PoseType; mealId?: string; social?: SocialKind; recipe?: string; y?: number; mood?: 'bliss' | 'sleep' | 'excited' | 'sleepy' | 'happy' | 'yummy' | 'joy'; outfit?: string };
 const CASES: Case[] = [
   { label: 'IDLE', pose: 'IDLE' }, { label: 'SIT', pose: 'SIT' }, { label: 'COOK', pose: 'COOK' }, { label: 'COOK drip', pose: 'COOK', recipe: 'drip' },
   { label: 'YOGA', pose: 'YOGA' }, { label: 'READ', pose: 'READ' }, { label: 'WORK', pose: 'WORK' }, { label: 'MIX', pose: 'MIX' },
@@ -42,7 +42,7 @@ const base: AvatarState = {
 
 function Cell({ c, x, rowY, outfit, yaw }: { c: Case; x: number; rowY: number; outfit: string; yaw: number }) {
   const ref = useRef<THREE.Group>(null);
-  const avatar = useMemo(() => ({ ...base, accessories: new URLSearchParams(window.location.search).get('lei') ? ['RIBBON_BOW', 'FLOWER_LEI'] : base.accessories, outfit: (c.outfit ?? new URLSearchParams(window.location.search).get('outfit') ?? outfit) as AvatarState['outfit'], top: new URLSearchParams(window.location.search).get('top') ?? undefined, bottom: new URLSearchParams(window.location.search).get('bottom') ?? undefined, hairstyle: (new URLSearchParams(window.location.search).get('hair') ?? base.hairstyle) as AvatarState['hairstyle'], shoes: 'RED_CANVAS' as AvatarState['shoes'], face: { bangs: (c.bangs ?? new URLSearchParams(window.location.search).get('bangs') ?? undefined) as any }, pose: c.pose, position: [x, c.y ?? 0, 0] as [number, number, number], rotation: [0, yaw, 0] as [number, number, number] }), [c, x, outfit, yaw]);
+  const avatar = useMemo(() => ({ ...base, accessories: c.acc ?? (new URLSearchParams(window.location.search).get('acc') ? new URLSearchParams(window.location.search).get('acc')!.split(',') : new URLSearchParams(window.location.search).get('lei') ? ['RIBBON_BOW', 'FLOWER_LEI'] : base.accessories), outfit: (c.outfit ?? new URLSearchParams(window.location.search).get('outfit') ?? outfit) as AvatarState['outfit'], top: new URLSearchParams(window.location.search).get('top') ?? undefined, bottom: new URLSearchParams(window.location.search).get('bottom') ?? undefined, hairstyle: (new URLSearchParams(window.location.search).get('hair') ?? base.hairstyle) as AvatarState['hairstyle'], shoes: 'RED_CANVAS' as AvatarState['shoes'], face: { bangs: (c.bangs ?? new URLSearchParams(window.location.search).get('bangs') ?? undefined) as any }, pose: c.pose, position: [x, c.y ?? 0, 0] as [number, number, number], rotation: [0, yaw, 0] as [number, number, number] }), [c, x, outfit, yaw]);
   // Rows are stacked vertically by a parent group so each Player still stands on y = 0 locally.
   return <group position={[0, rowY, 0]}>
     <Player avatar={avatar} playerRef={ref} eyeMood={c.mood} mealId={c.mealId} socialKind={c.social} cookingRecipe={c.recipe} getGroundY={() => 0} umbrella={!!new URLSearchParams(window.location.search).get('umb')} />
@@ -66,7 +66,7 @@ export default function PoseLab() {
   if (new URLSearchParams(window.location.search).get('nap')) return <div style={{ position: 'fixed', inset: 0, background: '#e9efe9' }}><KeyboardControls map={[{ name: 'forward', keys: ['ArrowUp'] }]}><NapLab outfit="LAVENDER_CARDIGAN" /></KeyboardControls></div>;
   const faces = !!new URLSearchParams(window.location.search).get('faces');
   const [outfit, setOutfit] = useState('LAVENDER_CARDIGAN');
-  const [yaw, setYaw] = useState(0);
+  const [yaw, setYaw] = useState(Number(new URLSearchParams(window.location.search).get('yaw') ?? 0));
   const cols = 6;
   // ?only=IDLE,SIT  ?zoom=150  ?cy=1.1 — look closely at a few poses.
   const qp = new URLSearchParams(window.location.search);

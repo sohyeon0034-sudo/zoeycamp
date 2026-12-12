@@ -241,3 +241,25 @@ export function BodyShellGeometry({ w, h, d, y0, y1, at = 0, mw = 0.01, md = 0.0
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <primitive object={geometry} attach="geometry" />;
 }
+
+/**
+ * Thin dress / swimsuit straps that hug the round torso over each shoulder (front → over the top → back),
+ * instead of straight boxes whose ends stuck out past the body and showed through the arms from the side.
+ */
+export function ShoulderStraps({ w, h, d, x, width = 0.028, color, from = 0.09 }: { w: number; h: number; d: number; x: number; width?: number; color: string; from?: number }) {
+  const geo = useMemo(() => {
+    // Highest point of the body at this x: where the shoulder's rounded half-width meets x.
+    let yTop = h / 2;
+    for (let i = 0; i <= 60; i++) {
+      const y = h / 2 - (i / 60) * 0.2, k = roundScale((y + h / 2) / h, TORSO_ROUND);
+      if ((w / 2) * k > x + 0.004) { yTop = y; break; }
+    }
+    const off = 0.011, y0 = h / 2 - from, pts: THREE.Vector3[] = [];
+    const N = 10;
+    for (let i = 0; i <= N; i++) { const y = y0 + (yTop - y0) * (i / N); pts.push(new THREE.Vector3(0, y, roundFrontZ(w, h, d, x, y) + off)); }
+    pts.push(new THREE.Vector3(0, yTop + off, 0));
+    for (let i = N; i >= 0; i--) { const y = y0 + (yTop - y0) * (i / N); pts.push(new THREE.Vector3(0, y, -(roundFrontZ(w, h, d, x, y) + off))); }
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.009, 8, false);
+  }, [w, h, d, x, from]);
+  return <group>{[-1, 1].map(s => <mesh key={s} geometry={geo} position={[s * x, 0, 0]} scale={[width / 0.018, 1, 1]}><meshToonMaterial color={color} /></mesh>)}</group>;
+}

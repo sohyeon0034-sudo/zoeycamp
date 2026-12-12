@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { Hem, LegMode, SoftBoxGeometry, RoundTorsoGeometry, CurvedPrintGeometry, BAND_ROUND, BodyShellGeometry } from './CharacterFit';
+import { Hem, LegMode, legModeFor, SoftBoxGeometry, RoundTorsoGeometry, CurvedPrintGeometry, BAND_ROUND, BodyShellGeometry } from './CharacterFit';
 import { findBottom, findTop } from '../../services/wardrobe';
 
 const tex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat?: [number, number]) => {
@@ -170,7 +171,23 @@ export function MoonBackpack({ shoulderY, depth }: { shoulderY: number; depth: n
 const TOTE = { topRound: 0.08, topShrink: 0.92, botRound: 0.2, botShrink: 0.7, pear: 0.04, n: 2.4 };
 
 /** Shoulder bag: hangs at the hip on the right side, its handles curving up over the shoulder. */
-export function ShoulderBag({ kind, shoulderY, w, d }: { kind: 'RATTAN_BAG' | 'ECO_BAG_PURPLE' | 'ECO_BAG_BROWN'; shoulderY: number; w: number; d: number }) {
+export function ShoulderBag({ kind, shoulderY, w, d, h = 0.5, pose = 'IDLE', armRef }: { kind: 'RATTAN_BAG' | 'ECO_BAG_PURPLE' | 'ECO_BAG_BROWN'; shoulderY: number; w: number; d: number; h?: number; pose?: string; armRef?: React.RefObject<THREE.Group> }) {
+  const mode = legModeFor(pose);
+  const seated = mode === 'seated' || mode === 'cross';
+  const yawRef = useRef<THREE.Group>(null), swayRef = useRef<THREE.Group>(null);
+  // Live motion: when the arm on the bag side reaches forward or out (eating, cooking, hugging, waving) the bag
+  // slides round to the back of the shoulder so the arm never goes through it; while walking it sways gently.
+  useFrame((_, dt) => {
+    if (seated) return;
+    const a = armRef?.current, k = 1 - Math.pow(0.001, dt);
+    const pitch = a ? -a.rotation.x : 0, roll = a ? Math.abs(a.rotation.z) : 0;
+    const busy = Math.min(1, Math.max(0, (Math.abs(pitch) - 0.35) / 0.45) + Math.max(0, (roll - 0.4) / 0.5));
+    if (yawRef.current) yawRef.current.rotation.y += (0.7 * busy - yawRef.current.rotation.y) * k;
+    if (swayRef.current) {
+      const walk = busy > 0.05 ? 0 : -pitch * 0.35;
+      swayRef.current.rotation.x += (walk - swayRef.current.rotation.x) * k;
+    }
+  });
   const rattan = kind === 'RATTAN_BAG';
   const color = kind === 'ECO_BAG_PURPLE' ? '#b39ae6' : kind === 'ECO_BAG_BROWN' ? '#a07a54' : '#d9b27a';
   const strapColor = rattan ? '#8a5a34' : color;
@@ -186,8 +203,12 @@ export function ShoulderBag({ kind, shoulderY, w, d }: { kind: 'RATTAN_BAG' | 'E
     new THREE.Vector3(w / 2 + 0.03, shoulderY + 0.06, s2 * 0.03),
     new THREE.Vector3(w / 2 - 0.05, shoulderY + 0.025, s2 * 0.028),
   ]), 24, rattan ? 0.007 : 0.011, 6, false)), [bx, bagTop, bz, w, shoulderY, rattan]);
-  return <group>
-    <group position={[bx, by, bz]} rotation={[0, 0.12, 0]}>
+  // Seated: the bag rests on the seat beside the hip, handles flopped over its top.
+  const seatY = shoulderY - h + 0.02;
+  const flop = useMemo(() => [-1, 1].map(s2 => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.12, s2 * 0.06), new THREE.Vector3(0.03, 0.19, s2 * 0.035), new THREE.Vector3(0.07, 0.2, 0), new THREE.Vector3(0.09, 0.15, -s2 * 0.01),
+  ]), 16, rattan ? 0.007 : 0.011, 6, false)), [rattan]);
+  const body = <group rotation={[0, 0.12, 0]}>
       {rattan ? <>
         {/* Round woven rattan bag (face sideways) with a leather trim ring and a little clasp */}
         <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.115, 0.115, 0.06, 28]} /><meshToonMaterial color="#ffffff" map={weave} /></mesh>
@@ -199,8 +220,16 @@ export function ShoulderBag({ kind, shoulderY, w, d }: { kind: 'RATTAN_BAG' | 'E
         <mesh position={[0, 0.12, 0]}><RoundTorsoGeometry args={[0.058, 0.026, 0.226]} opts={BAND_ROUND} /><meshToonMaterial color={new THREE.Color(color).multiplyScalar(0.88).getStyle()} /></mesh>
         {[-1, 1].map(s2 => <mesh key={s2} position={[s2 * 0.0265, -0.01, 0]} rotation={[0, s2 * Math.PI / 2, 0]}><circleGeometry args={[0.042, 16]} /><meshBasicMaterial color={kind === 'ECO_BAG_PURPLE' ? '#fff4d6' : '#f3e6cf'} /></mesh>)}
       </>}
-    </group>
-    {handles.map((g, i) => <mesh key={i} geometry={g}><meshToonMaterial color={strapColor} /></mesh>)}
+    </group>;
+  if (seated) return <group position={[w / 2 + 0.16, seatY + (rattan ? 0.115 : 0.13), 0.03]} rotation={[0, 0, -0.12]}>
+    {body}
+    {flop.map((g, i) => <mesh key={i} geometry={g}><meshToonMaterial color={strapColor} /></mesh>)}
+  </group>;
+  return <group ref={yawRef}>
+    <group position={[w / 2 - 0.02, shoulderY + 0.04, 0]}><group ref={swayRef}><group position={[-(w / 2 - 0.02), -(shoulderY + 0.04), 0]}>
+      <group position={[bx, by, bz]}>{body}</group>
+      {handles.map((g, i) => <mesh key={i} geometry={g}><meshToonMaterial color={strapColor} /></mesh>)}
+    </group></group></group>
   </group>;
 }
 
