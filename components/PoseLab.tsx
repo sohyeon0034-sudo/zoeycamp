@@ -83,7 +83,7 @@ export default function PoseLab() {
       <Canvas orthographic camera={{ position: cy !== null ? [cx, cy, 30] : faces ? [0, 1.25, 30] : [0, -6, 30], zoom: zoomQ ?? (faces ? 150 : 42) }}>
         <ambientLight intensity={0.9} />
         <directionalLight position={[5, 10, 8]} intensity={1.2} />
-        {(qp.get('bangs') === 'all' ? BANG_CASES : faces ? FACE_CASES : CASES).filter(c => !only || only.includes(c.label)).map((c, i) => <Cell key={c.label} c={c} x={(i % cols - (cols - 1) / 2) * 1.6} rowY={-Math.floor(i / cols) * 2.3} outfit={outfit} yaw={yaw} />)}
+        {(qp.get('outfits') ? AVATAR_OUTFITS.map(o => ({ label: o.id, pose: (qp.get('pose') ?? 'EAT') as PoseType, mealId: qp.get('meal') ?? 'drip', outfit: o.id })).filter(c => qp.get('outfits') === 'all' || qp.get('outfits')!.split(',').includes(c.label)) : qp.get('bangs') === 'all' ? BANG_CASES : faces ? FACE_CASES : CASES).filter(c => !only || only.includes(c.label)).map((c, i) => <Cell key={c.label} c={c} x={(i % cols - (cols - 1) / 2) * 1.6} rowY={-Math.floor(i / cols) * 2.3} outfit={outfit} yaw={yaw} />)}
         <OrbitControls target={cy !== null ? [cx, cy, 0] : faces ? [0, 1.25, 0] : [0, -6, 0]} />
       </Canvas>
     </KeyboardControls>

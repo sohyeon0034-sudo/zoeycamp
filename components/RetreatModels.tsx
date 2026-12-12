@@ -17,6 +17,7 @@ import { CuteFryPan, CuteKettle, CutePot, CuteSquarePan } from './CuteCookware';
 import { CRAFT_GOODS } from '../services/timedActivities';
 import { useFrame } from '@react-three/fiber';
 import { GameItem } from '../types';
+import { GrapeVine, RicePaddy, WineBarrel } from './FarmPlus';
 import { CUP_RECIPES, ICED_DRINKS, FRUIT_GROW_TIME, FRUIT_TREES, GROW_TIME, PATCH_CROPS, TEA_COLORS } from '../services/retreatActivities';
 import { COCKTAILS } from '../services/timedActivities';
 
@@ -1125,6 +1126,9 @@ export function RetreatModel({ item, cooking = false, recipe }: { item: GameItem
   if (item.itemId === 'star_blanket') return <StarBlanket />;
   if (item.itemId === 'fishing_spot') return <FishingDeck active={cooking} />;
   if (item.itemId === 'singing_bowl') return <SingingBowl ringing={cooking} />;
+  if (item.itemId === 'grape_vine') return <GrapeVine plantedAt={item.itemState?.plantedAt ?? undefined} />;
+  if (item.itemId === 'rice_paddy') return <RicePaddy plantedAt={item.itemState?.plantedAt ?? undefined} />;
+  if (item.itemId === 'wine_barrel') return <WineBarrel startedAt={item.itemState?.wineAt ?? undefined} />;
   if (item.itemId === 'fruit_tree') return <FruitTree crop={item.itemState?.plantedAt ? item.itemState.crop : null} plantedAt={item.itemState?.plantedAt} />;
   if (item.itemId === 'soda_cooler') return <SodaCooler active={cooking} />;
   if (item.itemId === 'cocktail_bar') return <CocktailBar drink={item.itemState?.drink} mixing={cooking} />;

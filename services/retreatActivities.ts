@@ -1,17 +1,18 @@
-export const ACTIVITY_ITEMS = ['ice_box', 'soda_cooler', 'egg_swing_chair', 'beach_cabana', 'twin_hammock', 'resort_parasol', 'foot_wash', 'rocky_point', 'bicycle', 'beach_pool', 'yoga_mat', 'nordic_sauna', 'japanese_onsen', 'vegetable_patch', 'outdoor_kitchen', 'snorkel_spot', 'reading_nook', 'nomad_desk', 'fruit_tree', 'cocktail_bar', 'swim_ring_stand', 'blue_lagoon', 'palm_hammock', 'campfire', 'coastal_bench', 'star_blanket', 'fishing_spot', 'surfboard_rack', 'flower_bowl', 'mailbox', 'singing_bowl', 'bungeoppang_cart', 'photo_zone', 'photo_zone_flower', 'ukulele_stool', 'onsen_hinoki', 'onsen_rock_pool', 'onsen_milky', 'onsen_yuzu', 'onsen_foot', 'onsen_greentea', 'onsen_sakura', 'onsen_lavender', 'onsen_rose',
+export const ACTIVITY_ITEMS = ['grape_vine', 'rice_paddy', 'wine_barrel', 'ice_box', 'soda_cooler', 'egg_swing_chair', 'beach_cabana', 'twin_hammock', 'resort_parasol', 'foot_wash', 'rocky_point', 'bicycle', 'beach_pool', 'yoga_mat', 'nordic_sauna', 'japanese_onsen', 'vegetable_patch', 'outdoor_kitchen', 'snorkel_spot', 'reading_nook', 'nomad_desk', 'fruit_tree', 'cocktail_bar', 'swim_ring_stand', 'blue_lagoon', 'palm_hammock', 'campfire', 'coastal_bench', 'star_blanket', 'fishing_spot', 'surfboard_rack', 'flower_bowl', 'mailbox', 'singing_bowl', 'bungeoppang_cart', 'photo_zone', 'photo_zone_flower', 'ukulele_stool', 'onsen_hinoki', 'onsen_rock_pool', 'onsen_milky', 'onsen_yuzu', 'onsen_foot', 'onsen_greentea', 'onsen_sakura', 'onsen_lavender', 'onsen_rose',
   'volunteer_hut', 'sea_slide', 'craft_table', 'outdoor_cinema', 'selfcare_bath', 'sand_bath', 'ocean_swing', 'kayak_stand', 'boat_pier', 'treasure_sign', 'swim_buoys', 'tide_pool', 'plankton_cove', 'volleyball_court', 'kite_stand', 'sea_easel', 'tree_palm', 'tree_twin_palm',
   // Props with a quick interaction (see QUICK_ACTIONS in timedActivities).
   'beach_shower', 'lifeguard_tower', 'striped_parasol', 'bali_parasol', 'bali_daybed', 'outrigger_canoe', 'camping_chair', 'xmas_sleigh', 'pond', 'sandcastle', 'teddy_bear', 'snowman', 'snow_pile', 'radio', 'game_console', 'laptop', 'suitcase', 'coffee_cup', 'coconut_juice', 'coffee_pot', 'marshmallow', 'tangerine', 'tteokbokki', 'pineapple_skewer', 'asparagus_skewer', 'choco_cookie', 'gingerbread_house', 'pot', 'ramen_pot', 'camping_burner', 'xmas_tree', 'xmas_gifts', 'xmas_reindeer', 'snow_globe', 'lantern', 'candle', 'surfboard', 'duck_float'];
 export const STARTER_PANTRY: Record<string, number> = { tomato: 2, asparagus: 2, pasta: 3, egg: 4, rice: 4, beans: 3, tea_green: 2, tea_chamomile: 2, tea_earl: 2, tea_hibiscus: 2, meat: 2, mushroom: 2, noodles: 2, ricecake: 2, olive: 2, octopus: 2, flour: 3, milk: 2, cheese: 2, seaweed: 2, bread: 2, chocolate: 2, ham: 2, tuna: 2, spam: 2, shrimp: 2, crab: 1, coconut: 1 };
 export const INGREDIENT_NAMES: Record<string, string> = {
   tomato: '토마토', asparagus: '아스파라거스', strawberry: '딸기', mint: '민트', cucumber: '오이', carrot: '당근',
-  lemon: '레몬', lime: '라임', orange: '오렌지', cherry: '체리',
+  lemon: '레몬', lime: '라임', orange: '오렌지', cherry: '체리', grape: '포도', wine: '수제 와인',
   pasta: '파스타 면', egg: '달걀', rice: '쌀', beans: '커피 원두', fish: '생선', tea_green: '녹차 잎', tea_chamomile: '꿀', tea_hibiscus: '히비스커스 꽃잎', tea_earl: '홍차 잎', meat: '소고기', mushroom: '버섯', noodles: '라면 사리', ricecake: '떡', olive: '올리브·페타', octopus: '문어', coconut: '코코넛', flour: '밀가루', milk: '우유', cheese: '치즈', seaweed: '김', shrimp: '새우', crab: '꽃게', tuna: '참치 회', spam: '런천미트 햄', bread: '식빵', chocolate: '초콜릿', ham: '햄',
 };
 export const INGREDIENT_ICONS: Record<string, string> = {
   tea_hibiscus: '🌺',
   shrimp: '🦐', crab: '🦀',
   tomato: '🍅', asparagus: '🌿', strawberry: '🍓', mint: '🌱', cucumber: '🥒', carrot: '🥕',
+  grape: '🍇', wine: '🍷',
   lemon: '🍋', lime: '🟢', orange: '🍊', cherry: '🍒', pasta: '🍝', egg: '🥚', rice: '🍚', beans: '☕', fish: '🐟', tea_green: '🍵', tea_chamomile: '🍯', tea_earl: '🫖', meat: '🥩', mushroom: '🍄', noodles: '🍜', ricecake: '🍡', olive: '🫒', octopus: '🐙', coconut: '🥥', flour: '🌾', milk: '🥛', cheese: '🧀', seaweed: '🟩', bread: '🍞', chocolate: '🍫', ham: '🥓', tuna: '🐟', spam: '🥫',
 };
 export const GROW_TIME = 45000;
@@ -32,6 +33,7 @@ export const RECIPE_GROUPS = [
 ] as const;
 export const RECIPE_GROUP: Record<string, string> = {
   drip: 'drink', latte: 'drink', hot_choco: 'drink', iced_choco: 'drink', tea_green: 'drink', tea_chamomile: 'drink', tea_earl: 'drink', tea_hibiscus: 'drink',
+  wine_glass: 'drink', grape_juice: 'drink', steamed_rice: 'korean',
   ramen: 'korean', tteokbokki: 'korean', kimbap: 'korean', riceball: 'korean', omelet: 'korean',
   shabu: 'japanese', takoyaki: 'japanese', tuna_sushi: 'japanese', spam_musubi: 'japanese', grilled_fish: 'japanese',
   tom_yum: 'asian', seafood_boil: 'western', steak: 'western', coconut_shrimp: 'asian',
@@ -50,6 +52,9 @@ export const RECIPES = [
   { id: 'tea_hibiscus', name: '히비스커스 티', icon: '🌺', seconds: 8, needs: { tea_hibiscus: 1 }, motion: '붉은 꽃잎이 우러나길 기다리는 중' },
   { id: 'tea_earl', name: '밀크티', icon: '🧋', seconds: 10, needs: { tea_earl: 1, milk: 1 }, motion: '진하게 우린 홍차에 우유를 섞는 중' },
   { id: 'omelet', name: '폭신한 계란말이', icon: '🍳', seconds: 10, needs: { egg: 2 }, motion: '달걀을 돌돌 마는 중' },
+  { id: 'steamed_rice', name: '갓 지은 햅쌀밥', icon: '🍚', seconds: 10, needs: { rice: 1 }, motion: '솥에서 밥이 뜸 드는 중' },
+  { id: 'grape_juice', name: '생포도 주스', icon: '🍇', seconds: 7, needs: { grape: 2 }, motion: '포도알을 꾹꾹 짜는 중' },
+  { id: 'wine_glass', name: '수제 와인 한 잔', icon: '🍷', seconds: 5, needs: { wine: 1 }, motion: '잔에 와인을 천천히 따르는 중' },
   { id: 'riceball', name: '한입 주먹밥', icon: '🍙', seconds: 8, needs: { rice: 1 }, motion: '밥을 조물조물 뭉치는 중' },
   { id: 'grilled_fish', name: '레몬 생선구이', icon: '🐟', seconds: 12, needs: { fish: 1, lemon: 1 }, motion: '생선을 노릇하게 굽는 중' },
   { id: 'seafood_boil', name: '씨푸드 보일', icon: '🦀', seconds: 16, needs: { crab: 1, shrimp: 1 }, motion: '케이준 양념에 게·새우·옥수수를 푹 삶는 중' },

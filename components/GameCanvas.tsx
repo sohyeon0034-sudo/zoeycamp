@@ -4721,14 +4721,12 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         {(avatar.accessories.includes('SCARF_WHITE') || avatar.accessories.includes('SCARF_BLACK')) && <group position={[0, shoulderY + 0.025, 0]}><ThinScarf color={avatar.accessories.includes('SCARF_BLACK') ? '#26262b' : '#f8f6f0'} /></group>}
         {/* Arms - Blocky and connected */}
         <group position={[0, armPivotY, 0]}> 
-           {/* Body-fixed shoulder joints: stay put while the arms rotate, so there is never a gap. */}
-           {[-1, 1].map(side => <mesh key={`shoulder${side}`} position={[side * armX, 0.004, 0]} scale={[0.9, 0.9, 0.9]}>
-               <sphereGeometry args={[shoulderBallR, 18, 14]} /><meshToonMaterial color={((avatar.outfit === 'MIX' || SWIM_OUTFITS.includes(avatar.outfit)) && avatar.top && mixSleeve(avatar.top)) || getArmColor()} />
-           </mesh>)}
+           {/* Shoulder joints ride inside each arm (centred on the pivot), so they turn with it and never poke out. */}
            {/* Left Arm Pivot */}
            <group ref={leftArm} position={[-armX, 0, 0]} rotation={[0, 0, 0]}>
               {/* One smooth tapered limb from shoulder to wrist (no stacked blocks), so the arm reads as one piece */}
               <SoftArm length={taperH + armHUsed} armW={armW} color={getArmColor()} />
+              <mesh position={[0, 0, 0]}><sphereGeometry args={[shoulderBallR, 18, 14]} /><meshToonMaterial color={((avatar.outfit === 'MIX' || SWIM_OUTFITS.includes(avatar.outfit)) && avatar.top && mixSleeve(avatar.top)) || getArmColor()} /></mesh>
               {(avatar.outfit === 'MIX' || SWIM_OUTFITS.includes(avatar.outfit)) && avatar.top && mixSleeve(avatar.top) && <TeeSleeve armW={armW} color={mixSleeve(avatar.top)!} />}
               {avatar.outfit === 'BURGUNDY_SWEAT_JEAN_SKIRT' && (
                   <mesh position={[0, -(taperH + armHUsed) + 0.02, 0]}>
@@ -4753,6 +4751,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
            <group ref={rightArm} position={[armX, 0, 0]} rotation={[0, 0, 0]}>
               {/* One smooth tapered limb from shoulder to wrist (no stacked blocks), so the arm reads as one piece */}
               <SoftArm length={taperH + armHUsed} armW={armW} color={getArmColor()} />
+              <mesh position={[0, 0, 0]}><sphereGeometry args={[shoulderBallR, 18, 14]} /><meshToonMaterial color={((avatar.outfit === 'MIX' || SWIM_OUTFITS.includes(avatar.outfit)) && avatar.top && mixSleeve(avatar.top)) || getArmColor()} /></mesh>
               {(avatar.outfit === 'MIX' || SWIM_OUTFITS.includes(avatar.outfit)) && avatar.top && mixSleeve(avatar.top) && <TeeSleeve armW={armW} color={mixSleeve(avatar.top)!} />}
               {avatar.outfit === 'BURGUNDY_SWEAT_JEAN_SKIRT' && (
                   <mesh position={[0, -(taperH + armHUsed) + 0.02, 0]}>
@@ -6229,7 +6228,7 @@ const GameCanvas = ({
             xmas_tree: 1.0, xmas_gifts: 0.5, xmas_wreath: 0.4, candy_cane_lights: 0.7, xmas_reindeer: 0.6, xmas_sleigh: 0.9, gingerbread_house: 0.7, snow_globe: 0.4,
             tree_twin_palm: 1.0, tree_banana: 0.8, tree_traveler: 0.8, tree_plumeria: 0.9, tree_hibiscus: 0.7, tree_monstera: 0.7, tree_bird_paradise: 0.6,
             cocktail_bar: 1.0,
-            fruit_tree: 0.9,
+            fruit_tree: 0.9, grape_vine: 1.0, rice_paddy: 1.0, wine_barrel: 0.55,
             rain_shelter: 1.8,
             sunbed: 0.9,
             picnic_mat: 1.0, picnic_mat_sky: 1.0, picnic_mat_orange: 1.0, picnic_mat_mint: 1.0, picnic_mat_lemon: 1.0,

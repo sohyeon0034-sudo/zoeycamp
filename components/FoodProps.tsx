@@ -191,6 +191,44 @@ function KidsMeal() {
 }
 
 /** Tuna nigiri on a long wooden geta board, with pink ginger and a dab of wasabi. */
+/** Grain texture of akami: deep ruby red with fine pale sinew lines running diagonally, a little marbling at one edge. */
+function tunaTexture(seed: number) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+  const g = c.getContext('2d')!;
+  const grad = g.createLinearGradient(0, 0, 0, 64); grad.addColorStop(0, '#b3132e'); grad.addColorStop(0.55, '#c41f39'); grad.addColorStop(1, '#a8102a');
+  g.fillStyle = grad; g.fillRect(0, 0, 128, 64);
+  for (let k = -3; k < 9; k++) {
+    const x0 = k * 16 + (seed * 5) % 9;
+    g.strokeStyle = k % 2 ? 'rgba(255,190,198,0.55)' : 'rgba(255,214,220,0.35)'; g.lineWidth = k % 3 ? 1.2 : 2;
+    g.beginPath(); g.moveTo(x0, 0); g.bezierCurveTo(x0 + 10, 20, x0 + 18, 40, x0 + 30, 64); g.stroke();
+  }
+  g.fillStyle = 'rgba(255,225,230,0.18)'; for (let k = 0; k < 40; k++) g.fillRect((k * 37 + seed * 13) % 128, (k * 23) % 64, 2, 1);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/** One sashimi slice: a thick slab with squared, knife-cut ends, draped over the rice and glossy on top. */
+function TunaSlice({ seed = 0 }: { seed?: number }) {
+  const { geo, tex } = useMemo(() => {
+    const L = 0.135, W = 0.064, T = 0.016;
+    const g = new THREE.BoxGeometry(L, T, W, 16, 1, 4);
+    const pos = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const u = x / (L / 2);                       // -1..1 along the slice
+      const drape = -0.03 * Math.pow(Math.abs(u), 2.2); // ends fall over the sides of the rice
+      const taper = 1 - 0.12 * Math.abs(u);       // a touch thinner at the tips
+      pos.setXYZ(i, x, y * taper + drape + 0.004 * Math.sin(u * 3 + seed), z * (1 - 0.05 * Math.abs(u)));
+    }
+    g.computeVertexNormals();
+    return { geo: g, tex: tunaTexture(seed) };
+  }, [seed]);
+  return <group>
+    <mesh geometry={geo} castShadow><meshStandardMaterial map={tex} roughness={0.22} metalness={0.02} /></mesh>
+    {/* Wet sheen along the top */}
+    <mesh position={[0.008, 0.0095, -0.008]} rotation={[-Math.PI / 2, 0, 0.3]} scale={[1, 0.28, 1]}><circleGeometry args={[0.03, 16]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.22} depthWrite={false} /></mesh>
+  </group>;
+}
+
 function TunaSushi() {
   // Wooden geta board: three akami nigiri with glossy draped slices, knife-scored grain and a nori-free
   // rice bed; a ginger fan, a wasabi leaf and a soy dish with chopsticks on a rest.
@@ -203,11 +241,7 @@ function TunaSushi() {
       <mesh scale={[1, 0.62, 0.6]}><capsuleGeometry args={[0.042, 0.07, 6, 14]} />{M('#fffdf6', 0.95)}</mesh>
       {Array.from({ length: 8 }, (_, k) => <mesh key={k} position={[Math.cos(k * 1.7) * 0.045, -0.005 + (k % 3) * 0.008, Math.sin(k * 1.7) * 0.026]} rotation={[k, k * 2, 0]} scale={[1, 0.5, 0.5]}><sphereGeometry args={[0.008, 6, 4]} />{M('#ffffff', 0.9)}</mesh>)}
       {/* Tuna slice: thick, curved over the rice, deep red with lighter sinew stripes */}
-      <group position={[0, 0.03, 0]}>
-        <mesh rotation={[0, 0, Math.PI / 2]} scale={[0.42, 1.08, 0.82]}><capsuleGeometry args={[0.05, 0.075, 8, 16]} />{M('#c8243c', 0.18)}</mesh>
-        {[-0.035, -0.01, 0.015, 0.04].map((dx, k) => <mesh key={dx} position={[dx, 0.021, 0]} rotation={[0, 0.45, 0]}><boxGeometry args={[0.004, 0.003, 0.085]} />{M(k % 2 ? '#e8707e' : '#dd5868', 0.3)}</mesh>)}
-        <mesh position={[0.01, 0.024, -0.012]} scale={[1.6, 0.2, 0.5]}><sphereGeometry args={[0.02, 8, 6]} />{M('#ffffff', 0.1, { transparent: true, opacity: 0.35 })}</mesh>
-      </group>
+      <group position={[0, 0.05, 0]}><TunaSlice seed={i} /></group>
     </group>)}
     {/* Pickled ginger fan and a wasabi dab on a little leaf */}
     <group position={[0.24, 0.07, 0.06]}>{[0, 1, 2, 3].map(i => <mesh key={i} position={[i * 0.006, i * 0.005, 0]} rotation={[-0.5, i * 0.5, 0]} scale={[1, 0.18, 0.8]}><sphereGeometry args={[0.026, 12, 6]} />{M('#ffc3c8', 0.35)}</mesh>)}</group>
