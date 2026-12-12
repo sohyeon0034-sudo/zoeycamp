@@ -80,7 +80,7 @@ export function Hem({ color, map, width, depth, topY, hipY, below, legLength, mo
     const upper = topY - hipY;
     const r = Math.max(width, legLength * 1.15);
     return <group>
-      {upper > 0.02 && <mesh position={[0, hipY + upper / 2, 0]}><SoftBoxGeometry args={[width, upper, depth]} />{material}</mesh>}
+      {upper > 0.02 && <mesh position={[0, hipY + upper / 2, 0]}><RoundTorsoGeometry args={[width, upper, depth]} opts={BAND_ROUND} />{material}</mesh>}
       <mesh position={[0, hipY - 0.02, 0.06]} scale={[1, 0.32, 0.8]}><sphereGeometry args={[r, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />{material}</mesh>
       <mesh position={[0, hipY - 0.02, 0.06]} rotation={[-Math.PI / 2, 0, 0]} scale={[1, 0.8, 1]}><circleGeometry args={[r, 24]} />{material}</mesh>
     </group>;
@@ -88,14 +88,14 @@ export function Hem({ color, map, width, depth, topY, hipY, below, legLength, mo
   if (mode !== 'seated') {
     const drop = mode === 'active' ? Math.min(below, 0.05) : below;
     const height = topY - hipY + drop;
-    return <mesh position={[0, topY - height / 2, 0]}><SoftBoxGeometry args={[width, height, depth]} />{material}</mesh>;
+    return <mesh position={[0, topY - height / 2, 0]}><RoundTorsoGeometry args={[width, height, depth]} opts={SKIRT_ROUND} />{material}</mesh>;
   }
   const upper = topY - hipY;
   const forward = Math.min(below + 0.08, legLength - 0.06);
   const lapDepth = depth / 2 + forward;
   return <group>
-    {upper > 0.02 && <mesh position={[0, hipY + upper / 2, 0]}><SoftBoxGeometry args={[width, upper, depth]} />{material}</mesh>}
-    <mesh position={[0, hipY, forward - lapDepth / 2]}><SoftBoxGeometry args={[width, 0.16, lapDepth]} />{material}</mesh>
+    {upper > 0.02 && <mesh position={[0, hipY + upper / 2, 0]}><RoundTorsoGeometry args={[width, upper, depth]} opts={BAND_ROUND} />{material}</mesh>}
+    <mesh position={[0, hipY, forward - lapDepth / 2]}><RoundTorsoGeometry args={[width, 0.16, lapDepth]} opts={BAND_ROUND} />{material}</mesh>
   </group>;
 }
 
@@ -111,14 +111,20 @@ export interface RoundOpts {
   n: number;
   /** Extra roundness pushed out at the front of the tummy only (back stays flat for bags). */
   belly?: number;
+  /** A-line: how much wider the bottom is than the top. */
+  flare?: number;
 }
 export const TORSO_ROUND: RoundOpts = { topRound: 0.17, topShrink: 0.5, botRound: 0.08, botShrink: 0.82, pear: 0.035, n: 2.6, belly: 0.035 };
 const bellyAt = (t: number, o: RoundOpts) => (o.belly ?? 0) * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.05) / 0.8))), 1.3);
+/** Strapless tops and short shells: straight across the top, softly rounded edges. */
+export const TUBE_ROUND: RoundOpts = { topRound: 0.12, topShrink: 0.9, botRound: 0.1, botShrink: 0.86, pear: 0.035, n: 2.6, belly: 0.035 };
+/** A-line skirt: straight at the waist, gently flared at the hem. */
+export const SKIRT_ROUND: RoundOpts = { topRound: 0.12, topShrink: 0.8, botRound: 0.06, botShrink: 0.94, pear: 0, n: 2.4, flare: 0.14 };
 export const BAND_ROUND: RoundOpts = { topRound: 0.2, topShrink: 0.94, botRound: 0.2, botShrink: 0.94, pear: 0, n: 2.6 };
 
 /** Half-width / half-depth scale at height fraction t (0 = bottom, 1 = top). */
 function roundScale(t: number, o: RoundOpts) {
-  let k = 1 + o.pear * Math.sin(Math.PI * Math.min(1, t / 0.7)) - o.pear * 0.6 * Math.max(0, (t - 0.5) / 0.5);
+  let k = (1 + o.pear * Math.sin(Math.PI * Math.min(1, t / 0.7)) - o.pear * 0.6 * Math.max(0, (t - 0.5) / 0.5)) * (1 + (o.flare ?? 0) * Math.pow(1 - t, 1.3));
   if (t > 1 - o.topRound) { const s = (t - (1 - o.topRound)) / o.topRound; k *= o.topShrink + (1 - o.topShrink) * Math.sqrt(Math.max(0, 1 - s * s)); }
   if (t < o.botRound) { const s = (o.botRound - t) / o.botRound; k *= o.botShrink + (1 - o.botShrink) * Math.sqrt(Math.max(0, 1 - s * s)); }
   return k;
@@ -169,14 +175,14 @@ export function RoundTorsoGeometry({ args, opts = TORSO_ROUND }: { args: [number
 }
 
 /** A flat print bent onto the curved front of a round torso. */
-export function CurvedPrintGeometry({ w, h, d, size, cy, lift = 0.004 }: { w: number; h: number; d: number; size: number; cy: number; lift?: number }) {
+export function CurvedPrintGeometry({ w, h, d, size, sizeY, cy, lift = 0.004 }: { w: number; h: number; d: number; size: number; sizeY?: number; cy: number; lift?: number }) {
   const geometry = useMemo(() => {
-    const g = new THREE.PlaneGeometry(size, size, 16, 16);
+    const g = new THREE.PlaneGeometry(size, sizeY ?? size, 16, 16);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) + cy; p.setXYZ(i, x, y, roundFrontZ(w, h, d, x, y) + lift); }
     g.computeVertexNormals();
     return g;
-  }, [w, h, d, size, cy, lift]);
+  }, [w, h, d, size, sizeY, cy, lift]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <primitive object={geometry} attach="geometry" />;
 }
