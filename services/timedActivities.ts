@@ -117,7 +117,8 @@ const addKnowledge = (prev: GameState, gain: number): PlayerStats => ({ ...getSt
 // ---------------------------------------------------------------- helpers
 
 const ISLAND_RADIUS = 22;
-const SWIM_RING = ISLAND_RADIUS + 1.9;
+// Past the shallow beach shelf (waterline is R+1.9), where the water is deep enough to swim and snorkel.
+const SWIM_RING = ISLAND_RADIUS + 4.2;
 
 /** Offshore point straight out from the island centre past the station. */
 const offshore = (station: GameItem, ring = SWIM_RING) => {
@@ -361,7 +362,7 @@ export const TIMED_ACTIVITIES: TimedActivityDef[] = [
       { id: 'drift', name: '둥실둥실 떠다니기', icon: '🛟', seconds: 12, motion: '튜브에 기대 하늘 보는 중', description: '파도에 몸을 맡겨요. 휴식 +20' },
       { id: 'splash', name: '첨벙첨벙 발장구', icon: '💦', seconds: 10, motion: '신나게 발장구 치는 중', description: '물보라를 일으키며 놀아요. 휴식 +12 · 🐚 +1' },
     ],
-    placeAvatar: station => offshore(station, ISLAND_RADIUS + 1.6),
+    placeAvatar: station => offshore(station, ISLAND_RADIUS + 3.8),
     returnAvatar: backToShore,
     complete: (prev, course, _station, _roll, now) => course.id === 'splash'
       ? { patch: { stats: addRest(prev, 12, now), shells: getShells(prev) + 1 }, message: '💦 시원하게 놀았어요! 휴식 +12 · 발밑에서 🐚 +1' }
@@ -1237,7 +1238,7 @@ TIMED_ACTIVITIES.push({
     { id: 'snorkel', name: '스노클링', icon: '🤿', seconds: 15, motion: '물속 물고기 구경 중', description: '휴식 +10 · 가끔 🐚', pose: 'SNORKEL' },
     { id: 'float', name: '튜브 타기', icon: '🛟', seconds: 12, motion: '둥실둥실 떠다니는 중', description: '휴식 +15', pose: 'FLOAT' },
   ],
-  placeAvatar: station => offshore(station, Math.min(Math.max(Math.hypot(station.position[0], station.position[2]), ISLAND_RADIUS + 1.2), ISLAND_RADIUS + 7)),
+  placeAvatar: station => offshore(station, Math.min(Math.max(Math.hypot(station.position[0], station.position[2]), ISLAND_RADIUS + 4.2), ISLAND_RADIUS + 9)),
   returnAvatar: backToShore,
   complete: (prev, course, _s, roll, now) => course.id === 'float'
     ? { patch: { stats: addRest(prev, 15, now) }, message: '🛟 둥실둥실 · 휴식 +15' }

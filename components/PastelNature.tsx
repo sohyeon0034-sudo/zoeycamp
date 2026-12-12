@@ -151,31 +151,35 @@ export function ShoreWater({ night = false }: { night?: boolean }) {
   const foamB = useRef<THREE.Mesh>(null);
   const foamTex = useMemo(() => {
     // Wavy, scalloped foam edge drawn once and repeated around the ring.
-    const c = document.createElement('canvas'); c.width = 512; c.height = 64;
-    const ctx = c.getContext('2d')!;
+    // Drawn on a scratch canvas, then copied blurred so the foam has feathered edges instead of a hard white line.
+    const src = document.createElement('canvas'); src.width = 512; src.height = 64;
+    const ctx = src.getContext('2d')!;
     ctx.clearRect(0, 0, 512, 64);
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.moveTo(0, 0);
     for (let x = 0; x <= 512; x += 8) ctx.lineTo(x, 26 + Math.sin(x / 512 * Math.PI * 12) * 8 + Math.sin(x / 512 * Math.PI * 30) * 3);
     ctx.lineTo(512, 0); ctx.closePath(); ctx.fill();
     for (let i = 0; i < 40; i++) { ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.arc((i * 53) % 512, 34 + (i * 17) % 14, 2 + (i % 3), 0, Math.PI * 2); ctx.fill(); }
+    const c = document.createElement('canvas'); c.width = 512; c.height = 64;
+    const out = c.getContext('2d')!;
+    out.filter = 'blur(5px)'; out.drawImage(src, 0, 0);
     const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.repeat.set(10, 1);
     return t;
   }, []);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    if (foamA.current) { foamA.current.scale.setScalar(1 + Math.sin(t * 0.9) * 0.008); (foamA.current.material as THREE.MeshBasicMaterial).opacity = 0.85 + Math.sin(t * 0.9) * 0.1; }
-    if (foamB.current) { const p = (t * 0.18) % 1; foamB.current.scale.setScalar(1 + p * 0.06); (foamB.current.material as THREE.MeshBasicMaterial).opacity = (1 - p) * 0.5; }
+    if (foamA.current) { foamA.current.scale.setScalar(1 + Math.sin(t * 0.9) * 0.008); (foamA.current.material as THREE.MeshBasicMaterial).opacity = (night ? 0.22 : 0.42) + Math.sin(t * 0.9) * 0.06; }
+    if (foamB.current) { const p = (t * 0.18) % 1; foamB.current.scale.setScalar(1 + p * 0.06); (foamB.current.material as THREE.MeshBasicMaterial).opacity = (1 - p) * (night ? 0.08 : 0.18); }
     foamTex.offset.x = t * 0.004;
   });
   return <group>
     <mesh ref={foamA} position={[0, -0.47, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
       <ringGeometry args={[WATERLINE_R - 0.5, WATERLINE_R + 0.6, 128, 1]} />
-      <meshBasicMaterial map={foamTex} color="#ffffff" transparent opacity={0.9} depthWrite={false} />
+      <meshLambertMaterial map={foamTex} color="#f3f7f4" transparent opacity={0.42} depthWrite={false} />
     </mesh>
     <mesh ref={foamB} position={[0, -0.475, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
       <ringGeometry args={[WATERLINE_R + 0.9, WATERLINE_R + 1.2, 128, 1]} />
-      <meshBasicMaterial color="#ffffff" transparent opacity={0.4} depthWrite={false} />
+      <meshLambertMaterial color="#f3f7f4" transparent opacity={0.18} depthWrite={false} />
     </mesh>
   </group>;
 }
