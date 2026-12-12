@@ -145,7 +145,7 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
           <button type="button" onClick={discardTapped} className="flex-1 rounded-2xl bg-slate-200 text-slate-700 font-bold py-3">🗑️ 버리기 · 🐚 -2</button>
         </div>
         {(() => { const t = nearestTable(game, game.placedItems.find(i => i.id === mealTap.stationId)?.position ?? [0, 0, 0]); const n = (t?.itemState?.spread ?? []).length;
-          return t && !CUP_RECIPES.includes(mealTap.meal) ? <button type="button" disabled={n >= SPREAD_MAX} onClick={serveTapped} className="w-full mt-2 rounded-2xl bg-amber-400 text-amber-950 font-bold py-2.5 text-sm disabled:opacity-40">🍽️ 상에 차리기 {n > 0 ? `(지금 ${n}가지)` : ''}</button> : null; })()}
+          return t ? <button type="button" disabled={n >= SPREAD_MAX} onClick={serveTapped} className="w-full mt-2 rounded-2xl bg-amber-400 text-amber-950 font-bold py-2.5 text-sm disabled:opacity-40">🍽️ 상에 차리기 {n > 0 ? `(지금 ${n}가지)` : ''}</button> : null; })()}
         {mealTap.fromKitchen && <button type="button" onClick={() => { setKitchenOpenFor(mealTap.stationId); setMealTap(null); }} className="w-full mt-2 rounded-2xl border border-amber-200 bg-white text-amber-800 font-bold py-2.5 text-sm">🍳 다른 요리 하기</button>}
       </section>
     </div>}

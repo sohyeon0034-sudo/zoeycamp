@@ -4448,7 +4448,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   const isPonytailPink = avatar.hairstyle === 'PONYTAIL_PINK';
   const isTopBun = avatar.hairstyle === 'BUN_GREEN';
   const isHippie = avatar.hairstyle === 'HIPPIE';
-  const isSCurl = avatar.hairstyle === 'SCURL_MEDIUM';
+  const isSCurl = avatar.hairstyle === 'SCURL_MEDIUM' || avatar.hairstyle === 'SCURL_SOFT';
   const isPixie = avatar.hairstyle === 'PIXIE_BLACK';
   const hairColor = isPixie ? '#1c1b1f' : isBob ? '#2d3436' : "#5e412f";
   const showRainHood = avatar.outfit === 'YELLOW_RAINCOAT';
@@ -4899,7 +4899,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                             <mesh position={[0.05, 0.2, 0.06]} rotation={[0.3, 0, -0.5]} scale={[1.3, 0.45, 0.9]}><sphereGeometry args={[0.12, 14, 10]} /><meshToonMaterial color={hairColor} /></mesh>
                         </group>
                     )}
-                    {isSCurl && <SCurlHair color={hairColor} />}
+                    {isSCurl && <SCurlHair color={hairColor} calm={avatar.hairstyle === 'SCURL_SOFT'} />}
                     {isLongHair && (
                         <mesh position={[0, -0.2, -0.1]}>
                             <SoftBoxGeometry args={[0.46, 0.5, 0.15]} />
@@ -4942,7 +4942,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                    {/* Brim: a gently curved half-disc reaching out over the forehead */}
                    <group position={[0, -0.01, 0.2]} rotation={[0.12, 0, 0]}>
                      <mesh scale={[1, 1, 0.72]}><cylinderGeometry args={[0.21, 0.21, 0.018, 28, 1, false, -Math.PI / 2, Math.PI]} /><meshToonMaterial color="#6fa8e8" /></mesh>
-                     <mesh position={[0, -0.0095, 0]} scale={[0.98, 1, 0.7]} rotation={[Math.PI, 0, 0]}><circleGeometry args={[0.205, 28, Math.PI / 2, Math.PI]} /><meshToonMaterial color="#4f86c6" side={THREE.DoubleSide} /></mesh>
+                     <mesh position={[0, -0.006, 0]} scale={[0.98, 1, 0.7]}><cylinderGeometry args={[0.205, 0.205, 0.008, 28, 1, false, -Math.PI / 2, Math.PI]} /><meshToonMaterial color="#4f86c6" /></mesh>
                    </group>
                  </group>
               )}
@@ -4994,14 +4994,18 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                  </group>
               )}
               {avatar.accessories.includes('FLORAL_CAP') && (
-                  <group position={[0, -0.005, -0.04]}>
-                      <mesh><sphereGeometry args={[0.24, 32, 32, 0, Math.PI*2, 0, 1.5]} /><meshStandardMaterial color="white" /></mesh>
-                      {[...Array(10)].map((_, i) => (
-                          <mesh key={i} position={[Math.sin(i * 2.4) * 0.18, Math.sqrt(0.24 ** 2 - 0.18 ** 2), Math.cos(i * 2.4) * 0.18]}>
-                              <sphereGeometry args={[0.05]} />
-                              <meshStandardMaterial color={['#ff9ff3', '#feca57', '#54a0ff'][i%3]} />
-                          </mesh>
-                      ))}
+                  // Rubber swim cap snug over the hair (same footprint as the cap crown) with flat petal flowers on it.
+                  <group position={[0, 0.09, -0.03]} scale={[1.08, 0.86, 1.1]}>
+                      <mesh><sphereGeometry args={[0.268, 32, 22, 0, Math.PI * 2, 0, 1.72]} /><meshToonMaterial color="#fffaf6" side={THREE.DoubleSide} /></mesh>
+                      {[[0.35, 0], [0.75, 0.9], [0.8, 2.4], [0.7, 3.6], [0.85, 5.1], [1.2, 0.4], [1.25, 1.7], [1.2, 2.9], [1.3, 4.3], [1.25, 5.6]].map(([pol, az], i) => {
+                          const n = new THREE.Vector3(Math.sin(pol) * Math.sin(az), Math.cos(pol), Math.sin(pol) * Math.cos(az));
+                          const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+                          const col = ['#ff8fb8', '#ffc93c', '#7fb8ff', '#b99cff'][i % 4];
+                          return <group key={i} position={n.clone().multiplyScalar(0.27).toArray()} quaternion={q}>
+                              {[0, 1, 2, 3, 4].map(k => <mesh key={k} position={[Math.cos(k * 1.2566) * 0.024, Math.sin(k * 1.2566) * 0.024, 0]} scale={[1, 1, 0.35]}><sphereGeometry args={[0.019, 10, 8]} /><meshToonMaterial color={col} /></mesh>)}
+                              <mesh position={[0, 0, 0.005]} scale={[1, 1, 0.5]}><sphereGeometry args={[0.012, 8, 6]} /><meshToonMaterial color="#fff2a8" /></mesh>
+                          </group>;
+                      })}
                   </group>
               )}
             </group>

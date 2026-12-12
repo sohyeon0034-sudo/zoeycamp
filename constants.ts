@@ -264,6 +264,7 @@ export const AVATAR_HAIRSTYLES = [
   { id: 'HIPPIE', name: '히피펌', icon: '🌀' },
   { id: 'PIXIE_BLACK', name: '블랙 숏컷 (앞머리 없음)', icon: '🖤' },
   { id: 'SCURL_MEDIUM', name: '중단발 S컬펌', icon: '〰️' },
+  { id: 'SCURL_SOFT', name: '차분한 중단발 펌', icon: '🌙' },
 ];
 
 export const AVATAR_ACCESSORIES = [

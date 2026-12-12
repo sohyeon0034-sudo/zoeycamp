@@ -123,23 +123,36 @@ export function MoonBackpack({ shoulderY, depth }: { shoulderY: number; depth: n
   </group>;
 }
 
-/** Shoulder bag hanging at the hip on one side, strap across the shoulder. */
+/** Shoulder bag: hangs at the hip on the right side, its handles curving up over the shoulder. */
 export function ShoulderBag({ kind, shoulderY, w, d }: { kind: 'RATTAN_BAG' | 'ECO_BAG_PURPLE' | 'ECO_BAG_BROWN'; shoulderY: number; w: number; d: number }) {
   const rattan = kind === 'RATTAN_BAG';
   const color = kind === 'ECO_BAG_PURPLE' ? '#b39ae6' : kind === 'ECO_BAG_BROWN' ? '#a07a54' : '#d9b27a';
-  const weave = useMemo(() => rattan ? tex(64, 64, g => { g.fillStyle = '#d9b27a'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#b88d52'; g.lineWidth = 3; for (let i = -64; i < 64; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 64, 64); g.stroke(); g.beginPath(); g.moveTo(i + 64, 0); g.lineTo(i, 64); g.stroke(); } }, [2, 2]) : undefined, [rattan]);
-  const x = w / 2 + 0.07;
+  const strapColor = rattan ? '#8a5a34' : color;
+  const weave = useMemo(() => rattan ? tex(64, 64, g => { g.fillStyle = '#dcb47c'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#b88d52'; g.lineWidth = 3; for (let i = -64; i < 64; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 64, 64); g.stroke(); g.beginPath(); g.moveTo(i + 64, 0); g.lineTo(i, 64); g.stroke(); } }, [3, 3]) : undefined, [rattan]);
+  // Bag hangs just outside the hip, a little behind the arm; handles run up to the top of the shoulder.
+  const bx = w / 2 + 0.1, by = shoulderY - 0.43, bz = -0.05;
+  const bagTop = by + (rattan ? 0.11 : 0.13);
+  const handles = useMemo(() => [-1, 1].map(s2 => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    new THREE.Vector3(bx, bagTop - 0.01, bz + s2 * 0.06),
+    new THREE.Vector3(bx + 0.015, bagTop + 0.12, bz + s2 * 0.045),
+    new THREE.Vector3(w / 2 + 0.03, shoulderY + 0.03, s2 * 0.035),
+    new THREE.Vector3(w / 2 - 0.04, shoulderY + 0.025, s2 * 0.03),
+  ]), 24, rattan ? 0.007 : 0.011, 6, false)), [bx, bagTop, bz, w, shoulderY, rattan]);
   return <group>
-    <group position={[x, shoulderY - 0.5, 0.02]}>
-      {rattan
-        ? <mesh rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.45, 1]}><cylinderGeometry args={[0.12, 0.12, 0.24, 24]} /><meshToonMaterial color="#ffffff" map={weave} /></mesh>
-        : <mesh><SoftBoxGeometry args={[0.06, 0.28, 0.24]} /><meshToonMaterial color={color} /></mesh>}
-      {!rattan && <mesh position={[0.032, 0.02, 0]} rotation={[0, Math.PI / 2, 0]}><circleGeometry args={[0.04, 14]} /><meshBasicMaterial color={kind === 'ECO_BAG_PURPLE' ? '#fff4d6' : '#f3e6cf'} /></mesh>}
+    <group position={[bx, by, bz]} rotation={[0, 0.35, 0]}>
+      {rattan ? <>
+        {/* Round woven rattan bag (face sideways) with a leather trim ring and a little clasp */}
+        <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.115, 0.115, 0.06, 28]} /><meshToonMaterial color="#ffffff" map={weave} /></mesh>
+        {[-1, 1].map(s2 => <mesh key={s2} position={[s2 * 0.031, 0, 0]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[0.112, 0.006, 6, 28]} /><meshToonMaterial color="#8a5a34" /></mesh>)}
+        <mesh position={[0.034, 0.02, 0]}><boxGeometry args={[0.01, 0.03, 0.02]} /><meshStandardMaterial color="#d9b04a" metalness={0.6} roughness={0.3} /></mesh>
+      </> : <>
+        {/* Canvas tote: soft box with a folded top hem and a small round print */}
+        <mesh><SoftBoxGeometry args={[0.05, 0.26, 0.22]} /><meshToonMaterial color={color} /></mesh>
+        <mesh position={[0, 0.12, 0]}><SoftBoxGeometry args={[0.056, 0.025, 0.226]} /><meshToonMaterial color={new THREE.Color(color).multiplyScalar(0.88).getStyle()} /></mesh>
+        {[-1, 1].map(s2 => <mesh key={s2} position={[s2 * 0.0265, -0.01, 0]} rotation={[0, s2 * Math.PI / 2, 0]}><circleGeometry args={[0.042, 16]} /><meshBasicMaterial color={kind === 'ECO_BAG_PURPLE' ? '#fff4d6' : '#f3e6cf'} /></mesh>)}
+      </>}
     </group>
-    {/* Strap from the opposite shoulder across the chest to the bag */}
-    {rattan
-      ? <mesh position={[x - 0.01, shoulderY - 0.25, 0.02]}><torusGeometry args={[0.1, 0.008, 6, 16, Math.PI]} /><meshToonMaterial color="#b88d52" /></mesh>
-      : [d / 2 + 0.02, -d / 2 - 0.02].map(z => <mesh key={z} position={[0.02, shoulderY - 0.18, z]} rotation={[0, 0, -0.95]}><boxGeometry args={[0.03, 0.5, 0.008]} /><meshToonMaterial color={color} /></mesh>)}
+    {handles.map((g, i) => <mesh key={i} geometry={g}><meshToonMaterial color={strapColor} /></mesh>)}
   </group>;
 }
 
