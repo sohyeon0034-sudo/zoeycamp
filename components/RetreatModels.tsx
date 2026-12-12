@@ -5,6 +5,7 @@ import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import SeaSlide from './SeaSlide';
 import CraftTable from './CraftTable';
+import SodaCooler from './SodaCooler';
 import { FoodDish, FOOD_DISH_IDS } from './FoodProps';
 import { ToyFruit } from './SmoothNature';
 import OutdoorCinema from './OutdoorCinema';
@@ -939,6 +940,7 @@ export function RetreatModel({ item, cooking = false, recipe }: { item: GameItem
   if (item.itemId === 'fishing_spot') return <FishingDeck active={cooking} />;
   if (item.itemId === 'singing_bowl') return <SingingBowl ringing={cooking} />;
   if (item.itemId === 'fruit_tree') return <FruitTree crop={item.itemState?.plantedAt ? item.itemState.crop : null} plantedAt={item.itemState?.plantedAt} />;
+  if (item.itemId === 'soda_cooler') return <SodaCooler active={cooking} />;
   if (item.itemId === 'cocktail_bar') return <CocktailBar drink={item.itemState?.drink} mixing={cooking} />;
   if (item.itemId === 'swim_ring_stand') return <SwimRingStand active={cooking} />;
   if (item.itemId === 'nomad_desk') return <NomadDesk active={cooking} job={recipe?.split('_')[0]} />;

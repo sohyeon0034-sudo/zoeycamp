@@ -65,11 +65,11 @@ function Gingham() {
 function LogTable() {
   const bark = '#7a5638', cut = '#e6c79a';
   return <group>
-    <mesh position={[0, 0.51, 0]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, 0.55]} castShadow>
-      <cylinderGeometry args={[0.6, 0.6, 2.0, 18, 1, false, 0, Math.PI]} /><meshStandardMaterial color={bark} roughness={1} side={THREE.DoubleSide} />
-    </mesh>
-    <mesh position={[0, 0.51, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[2.0, 1.2]} />{wood(cut)}</mesh>
-    {[-1, 1].map(s => <mesh key={s} position={[s, 0.33, 0]} rotation={[0, 0, s * Math.PI / 2]} scale={[1, 1, 0.55]}><circleGeometry args={[0.6, 18, 0, Math.PI]} /><meshStandardMaterial color={cut} side={THREE.DoubleSide} /></mesh>)}
+    {/* Thick split-log slab: pale cut face on top, bark on the rounded sides */}
+    <mesh position={[0, 0.47, 0]} castShadow><boxGeometry args={[2.0, 0.1, 1.1]} />{wood(cut)}</mesh>
+    {[-1, 1].map(s => <mesh key={s} position={[0, 0.44, s * 0.55]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, 0.6]}><cylinderGeometry args={[0.08, 0.08, 2.0, 10]} /><meshStandardMaterial color={bark} roughness={1} /></mesh>)}
+    {[-1, 1].map(s => <mesh key={`e${s}`} position={[s * 1.0, 0.47, 0]}><boxGeometry args={[0.02, 0.1, 1.1]} /><meshStandardMaterial color="#d2ad7a" /></mesh>)}
+    {[-0.5, 0.1, 0.6].map(x => <mesh key={`g${x}`} position={[x, 0.521, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.18, 0.19, 24, 1, 0, Math.PI]} /><meshStandardMaterial color="#c9a274" /></mesh>)}
     {[-0.7, 0.7].map(x => <mesh key={x} position={[x, 0.11, 0]}><cylinderGeometry args={[0.2, 0.24, 0.24, 12]} /><meshStandardMaterial color={bark} roughness={1} /></mesh>)}
     {/* Stump stools on both sides */}
     {[-1, 1].flatMap(s => [-0.55, 0.55].map(x => <group key={`${s}${x}`} position={[x, 0, s * 0.8]}>

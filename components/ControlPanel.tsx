@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ItemIcon, requestThumbs } from './ItemThumbs';
 import { rugTexture, RUG_SHAPE } from './TentLooks';
+import { applyTumonLayout } from '../services/tumonLayout';
 /** Asks the game canvas to bake pictures for the items shown in the catalog. */
 const CatalogThumbs = ({ ids }: { ids: string[] }) => { const key = ids.join(','); useEffect(() => { requestThumbs(ids); }, [key]); return null; };
 
@@ -69,6 +70,14 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
   // Asked inside the panel (two taps) instead of window.confirm, which some in-app browsers silently block.
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmRestore, setConfirmRestore] = useState(false);
+  const [confirmTumon, setConfirmTumon] = useState(false);
+  const layoutTumon = () => {
+    if (!confirmTumon) { setConfirmTumon(true); return; }
+    setConfirmTumon(false);
+    try { localStorage.setItem(CLEAR_BACKUP_KEY, JSON.stringify(gameState.placedItems)); setHasClearBackup(true); } catch { /* undo is best effort */ }
+    setSelectedItemId(null);
+    setGameState(prev => applyTumonLayout({ ...prev, activityJob: null, cookingJob: null, tableCook: null }));
+  };
   const clearIsland = () => {
     if (!confirmClear) { setConfirmClear(true); return; }
     setConfirmClear(false);
@@ -907,6 +916,11 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
                     <button type="button" onClick={clearIsland} className="rounded-lg bg-rose-500 px-2.5 py-1 text-[11px] font-bold text-white">치우기</button>
                     <button type="button" onClick={() => setConfirmClear(false)} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600">취소</button></>
                 : <button type="button" onClick={clearIsland} disabled={gameState.placedItems.length === 0} className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 disabled:opacity-40">🧹 처음부터 꾸미기</button>}
+              {confirmTumon
+                ? <><span className="text-[11px] font-bold text-teal-700 self-center">앞쪽 해변을 투몬 비치 스타일로 바꿀까요? (되돌리기 가능)</span>
+                    <button type="button" onClick={layoutTumon} className="rounded-lg bg-teal-500 px-2.5 py-1 text-[11px] font-bold text-white">배치하기</button>
+                    <button type="button" onClick={() => setConfirmTumon(false)} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600">취소</button></>
+                : <button type="button" onClick={layoutTumon} className="rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700">🏝️ 투몬 비치로 배치</button>}
               {hasClearBackup && <button type="button" onClick={restoreIsland} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600">{confirmRestore ? '지금 배치를 치우고 되돌리기' : '↩️ 되돌리기'}</button>}
             </div>
             <label htmlFor="catalog-search" className="sr-only">아이템 검색</label>

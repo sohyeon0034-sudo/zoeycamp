@@ -8,7 +8,7 @@ import { useFrame } from '@react-three/fiber';
  * (RetreatModels' FoodModel draws these, scaled down to table size). Each faces +z, resting on y = 0.
  */
 
-export const FOOD_DISH_IDS = ['pancake', 'kimbap', 'bento', 'cookies', 'pizza', 'stew', 'kids_meal', 'cake', 'jam_toast'];
+export const FOOD_DISH_IDS = ['pancake', 'kimbap', 'bento', 'cookies', 'pizza', 'stew', 'kids_meal', 'cake', 'jam_toast', 'tuna_sushi', 'spam_musubi'];
 
 const M = (color: string, rough = 0.55, extra: Record<string, unknown> = {}) => <meshStandardMaterial color={color} roughness={rough} {...extra} />;
 
@@ -181,6 +181,38 @@ function KidsMeal() {
   </SideTable>;
 }
 
+/** Tuna nigiri on a long wooden geta board, with pink ginger and a dab of wasabi. */
+function TunaSushi() {
+  return <group rotation={[0, -0.2, 0]}>
+    <mesh position={[0, 0.035, 0]}><boxGeometry args={[0.56, 0.04, 0.22]} />{M('#d9b07a', 0.8)}</mesh>
+    {[-0.2, 0.2].map(x => <mesh key={x} position={[x, 0.008, 0]}><boxGeometry args={[0.04, 0.03, 0.2]} />{M('#b98d58', 0.8)}</mesh>)}
+    {[-0.15, 0, 0.15].map((x, i) => <group key={x} position={[x, 0.075, 0]} rotation={[0, (i - 1) * 0.08, 0]}>
+      {/* Rice pillow */}
+      <mesh scale={[1, 0.6, 0.62]}><capsuleGeometry args={[0.04, 0.06, 6, 12]} />{M('#fffdf6', 0.9)}</mesh>
+      {/* Glossy ruby-red tuna slice draped over the top, with pale fat lines */}
+      <mesh position={[0, 0.032, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.45, 1, 0.75]}><capsuleGeometry args={[0.05, 0.06, 6, 12]} />{M('#e0455a', 0.25)}</mesh>
+      {[-0.02, 0.015].map(dx => <mesh key={dx} position={[dx, 0.054, 0]} rotation={[0, 0, 0.5]}><boxGeometry args={[0.004, 0.002, 0.07]} />{M('#ff9aa8', 0.3)}</mesh>)}
+    </group>)}
+    {/* Pickled ginger and wasabi */}
+    <group position={[0.23, 0.06, 0.06]}>{[0, 1, 2].map(i => <mesh key={i} position={[i * 0.008, i * 0.006, 0]} rotation={[-0.4, i * 0.8, 0]} scale={[1, 0.25, 1]}><sphereGeometry args={[0.025, 10, 6]} />{M('#ffc3c8', 0.4)}</mesh>)}</group>
+    <mesh position={[0.23, 0.065, -0.05]} scale={[1, 0.7, 1]}><sphereGeometry args={[0.018, 10, 8]} />{M('#9ccf55', 0.6)}</mesh>
+  </group>;
+}
+
+/** Spam musubi: grilled luncheon-meat slices on rice blocks, belted with nori. */
+function SpamMusubi() {
+  return <SideTable>
+    <Plate r={0.25} color="#fff4e0" rim="#ffd9a8" />
+    {[[-0.09, 0.2], [0.09, -0.15]].map(([x, r], i) => <group key={i} position={[x, 0.03, 0]} rotation={[0, r, 0]}>
+      <mesh position={[0, 0.045, 0]}><boxGeometry args={[0.13, 0.08, 0.2]} />{M('#fffdf6', 0.9)}</mesh>
+      <mesh position={[0, 0.1, 0]}><boxGeometry args={[0.135, 0.03, 0.205]} />{M('#e8826a', 0.45)}</mesh>
+      {[-0.05, 0, 0.05].map(z => <mesh key={z} position={[0, 0.116, z]}><boxGeometry args={[0.12, 0.002, 0.008]} />{M('#9a4a32', 0.6)}</mesh>)}
+      {/* Nori belt */}
+      <mesh position={[0, 0.065, 0]}><boxGeometry args={[0.14, 0.13, 0.06]} />{M('#1f2a22', 0.6)}</mesh>
+    </group>)}
+  </SideTable>;
+}
+
 export function FoodDish({ meal }: { meal: string }) {
   switch (meal) {
     case 'pancake': return <PancakePlate />;
@@ -192,6 +224,8 @@ export function FoodDish({ meal }: { meal: string }) {
     case 'kids_meal': return <KidsMeal />;
     case 'cake': return <Cake />;
     case 'jam_toast': return <JamToast />;
+    case 'tuna_sushi': return <TunaSushi />;
+    case 'spam_musubi': return <SpamMusubi />;
     default: return null;
   }
 }
