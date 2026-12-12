@@ -1,5 +1,5 @@
 import { TOPS, BOTTOMS, LEGACY_SETS, SWIM_OUTFITS } from '../services/wardrobe';
-import { BROW_SHAPES, EYE_SHAPES, FACE_SHAPES, IRIS_COLORS, LASH_SHAPES, MOUTH_SHAPES } from '../services/face';
+import { BANG_STYLES, BROW_SHAPES, EYE_SHAPES, FACE_SHAPES, IRIS_COLORS, LASH_SHAPES, MOUTH_SHAPES } from '../services/face';
 import { decorateBaliRetreat } from '../services/baliRetreat';
 import { COASTAL_LIGHT_IDS, COASTAL_ITEM_IDS } from './CoastalItems';
 import React, { useState, useEffect, useRef } from 'react';
@@ -582,6 +582,18 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
                     <span className="text-[9px] text-slate-500 font-bold">{h.name}</span>
                   </button>
                 ))}
+              </div>
+            </div>
+
+            <div className="mb-2">
+              <span className="text-[10px] font-bold text-slate-400 block mb-2">앞머리</span>
+              <div className="flex gap-1.5 overflow-x-auto pb-2 scrollbar-hide">
+                {BANG_STYLES.map(b => { const cur = target.face?.bangs ?? (target.hairstyle === 'PIXIE_BLACK' || target.hairstyle === 'SCURL_SOFT' ? 'none' : 'antenna'); return (
+                  <button key={b.id} type="button" onClick={() => updateTarget({ face: { ...(target.face ?? {}), bangs: b.id } })}
+                    className={`shrink-0 px-2.5 py-1.5 bg-white rounded-xl border-2 flex flex-col items-center ${cur === b.id ? 'border-orange-300 bg-orange-50' : 'border-slate-100'}`}>
+                    <span className="text-base leading-none">{b.icon}</span>
+                    <span className="text-[9px] text-slate-500 font-bold mt-0.5 whitespace-nowrap">{b.name}</span>
+                  </button>); })}
               </div>
             </div>
 

@@ -51,6 +51,7 @@ import { SoftBoxGeometry, ShellNecklace, Hem, legModeFor, FancyBoot, RoundTorsoG
 import { SWIM_OUTFITS } from '../services/wardrobe';
 import { SCurlHair, HairShell, LONG_SHELL, BOB_SHELL, SHORT_SHELL, PIXIE_SHELL, Ponytail, TopBun } from './character/HairSCurl';
 import WindLeaves from './WindLeaves';
+import Bangs from './character/Bangs';
 import ReefLife, { DiveWorld, dive, DIVE_Y, DIVE_RADIUS } from './ReefLife';
 import { FACE_SHAPES, type FaceSettings } from '../services/face';
 import { CrabApron, mixArmColor, mixLegColor, MixOutfit, mixSleeve, MoonBackpack, ShoulderBag } from './character/Wardrobe3D';
@@ -2754,11 +2755,12 @@ const SOCIAL_LINES: Record<SocialKind, string[]> = {
 };
 
 /** Short T-shirt sleeve: a rounded cap over the shoulder that opens into a soft hem around the upper arm. */
-const SLEEVE_PROFILE = [[0.0, 0.03], [0.5, 0.026], [0.82, 0.008], [0.95, -0.03], [0.96, -0.07], [0.93, -0.105]];
+// A dome centred on the shoulder pivot, so the sleeve still covers the shoulder joint when the arm is raised.
+const SLEEVE_PROFILE = [[0.0, 0.058], [0.36, 0.054], [0.6, 0.046], [0.78, 0.034], [0.9, 0.018], [0.95, 0.0], [0.97, -0.04], [0.96, -0.075], [0.93, -0.105]];
 const TeeSleeve = ({ armW, color }: { armW: number; color: string }) => {
     const geo = useMemo(() => new THREE.LatheGeometry(SLEEVE_PROFILE.map(([r, y]) => new THREE.Vector2(r * armW * 0.86, y)), 24), [armW]);
     const hem = useMemo(() => new THREE.Color(color).multiplyScalar(0.93).getStyle(), [color]);
-    return <group position={[0, 0.005, 0]}>
+    return <group position={[0, 0.004, 0]}>
         <mesh geometry={geo}><meshToonMaterial color={color} side={THREE.DoubleSide} /></mesh>
         <mesh position={[0, -0.105, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.93 * armW * 0.86, 0.006, 6, 24]} /><meshToonMaterial color={hem} /></mesh>
     </group>;
@@ -4717,7 +4719,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         {/* Arms - Blocky and connected */}
         <group position={[0, armPivotY, 0]}> 
            {/* Body-fixed shoulder joints: stay put while the arms rotate, so there is never a gap. */}
-           {[-1, 1].map(side => <mesh key={`shoulder${side}`} position={[side * (armX - 0.018), 0.045 - shoulderBallR * 0.8, 0]} scale={[1.12, 0.9, 1]}>
+           {[-1, 1].map(side => <mesh key={`shoulder${side}`} position={[side * armX, 0.004, 0]} scale={[0.9, 0.9, 0.9]}>
                <sphereGeometry args={[shoulderBallR, 18, 14]} /><meshToonMaterial color={((avatar.outfit === 'MIX' || SWIM_OUTFITS.includes(avatar.outfit)) && avatar.top && mixSleeve(avatar.top)) || getArmColor()} />
            </mesh>)}
            {/* Left Arm Pivot */}
@@ -5005,16 +5007,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                         <sphereGeometry args={[0.235, 64, 40]} />
                         <meshToonMaterial color={hairColor} />
                     </mesh>
-                    <group visible={!isPixie && avatar.hairstyle !== 'SCURL_SOFT'}>
-                        <mesh position={[-0.03, 0.08, 0.18]} rotation={[0.1, 0, 0.08]}>
-                            <cylinderGeometry args={[0.012, 0.016, 0.16, 8]} />
-                            <meshToonMaterial color={hairColor} />
-                        </mesh>
-                        <mesh position={[0.03, 0.08, 0.18]} rotation={[0.1, 0, -0.08]}>
-                            <cylinderGeometry args={[0.012, 0.016, 0.16, 8]} />
-                            <meshToonMaterial color={hairColor} />
-                        </mesh>
-                    </group>
+                    <Bangs style={avatar.face?.bangs ?? (isPixie || avatar.hairstyle === 'SCURL_SOFT' ? 'none' : 'antenna')} color={hairColor} />
                     {isPonytail && <Ponytail color={hairColor} tie={isPonytailPink ? '#ff7eb9' : new THREE.Color(hairColor).multiplyScalar(0.7).getStyle()} />}
                     {isTopBun && <TopBun color={hairColor} tie="#2ecc71" />}
                     {isHippie && (

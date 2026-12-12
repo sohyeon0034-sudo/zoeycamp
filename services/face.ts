@@ -4,7 +4,14 @@ export type BrowShape = 'basic' | 'arched' | 'straight' | 'thin';
 export type LashShape = 'flick' | 'line' | 'long' | 'bottom' | 'none';
 export type MouthShape = 'cat' | 'smile' | 'dot' | 'grin' | 'pout' | 'tongue';
 export type FaceShape = 'round' | 'oval' | 'chubby' | 'slim';
-export interface FaceSettings { eyes?: EyeShape; iris?: string; brows?: BrowShape; lashes?: LashShape; mouth?: MouthShape; shape?: FaceShape }
+/** 앞머리. antenna = the original two little strands. */
+export type BangStyle = 'antenna' | 'straight' | 'side' | 'none' | 'part55' | 'perm' | 'slick' | 'see';
+export interface FaceSettings { eyes?: EyeShape; iris?: string; brows?: BrowShape; lashes?: LashShape; mouth?: MouthShape; shape?: FaceShape; bangs?: BangStyle }
+export const BANG_STYLES: Array<{ id: BangStyle; name: string; icon: string }> = [
+  { id: 'antenna', name: '기본 더듬이', icon: '🐜' }, { id: 'straight', name: '일자 앞머리', icon: '➖' }, { id: 'side', name: '사이드뱅', icon: '↗️' },
+  { id: 'see', name: '시스루뱅', icon: '🌫️' }, { id: 'perm', name: '앞머리 펌', icon: '🌀' }, { id: 'part55', name: '5:5 가르마', icon: '〽️' },
+  { id: 'slick', name: '슬릭번', icon: '🍡' }, { id: 'none', name: '앞머리 없음', icon: '○' },
+];
 
 export const EYE_SHAPES: Array<{ id: EyeShape; name: string; icon: string }> = [
   { id: 'round', name: '동글눈', icon: '👀' }, { id: 'big', name: '왕눈이', icon: '🥺' }, { id: 'almond', name: '아몬드눈', icon: '😏' },

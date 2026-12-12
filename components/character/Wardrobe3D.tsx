@@ -176,16 +176,18 @@ export function ShoulderBag({ kind, shoulderY, w, d }: { kind: 'RATTAN_BAG' | 'E
   const strapColor = rattan ? '#8a5a34' : color;
   const weave = useMemo(() => rattan ? tex(64, 64, g => { g.fillStyle = '#dcb47c'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#b88d52'; g.lineWidth = 3; for (let i = -64; i < 64; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 64, 64); g.stroke(); g.beginPath(); g.moveTo(i + 64, 0); g.lineTo(i, 64); g.stroke(); } }, [3, 3]) : undefined, [rattan]);
   // Bag hangs just outside the hip, a little behind the arm; handles run up to the top of the shoulder.
-  const bx = w / 2 + 0.1, by = shoulderY - 0.43, bz = -0.05;
+  // Kept clear of the arm and mitten hand (arm hangs at about x = w/2 + 0.06 with a ~0.05 radius).
+  const bx = w / 2 + (rattan ? 0.185 : 0.17), by = shoulderY - 0.42, bz = -0.075;
   const bagTop = by + (rattan ? 0.11 : 0.13);
   const handles = useMemo(() => [-1, 1].map(s2 => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
     new THREE.Vector3(bx, bagTop - 0.01, bz + s2 * 0.06),
-    new THREE.Vector3(bx + 0.015, bagTop + 0.12, bz + s2 * 0.045),
-    new THREE.Vector3(w / 2 + 0.03, shoulderY + 0.03, s2 * 0.035),
-    new THREE.Vector3(w / 2 - 0.04, shoulderY + 0.025, s2 * 0.03),
+    new THREE.Vector3(bx + 0.005, bagTop + 0.13, bz + s2 * 0.045),
+    new THREE.Vector3(w / 2 + 0.1, shoulderY + 0.05, -0.01 + s2 * 0.035),
+    new THREE.Vector3(w / 2 + 0.03, shoulderY + 0.06, s2 * 0.03),
+    new THREE.Vector3(w / 2 - 0.05, shoulderY + 0.025, s2 * 0.028),
   ]), 24, rattan ? 0.007 : 0.011, 6, false)), [bx, bagTop, bz, w, shoulderY, rattan]);
   return <group>
-    <group position={[bx, by, bz]} rotation={[0, 0.35, 0]}>
+    <group position={[bx, by, bz]} rotation={[0, 0.12, 0]}>
       {rattan ? <>
         {/* Round woven rattan bag (face sideways) with a leather trim ring and a little clasp */}
         <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.115, 0.115, 0.06, 28]} /><meshToonMaterial color="#ffffff" map={weave} /></mesh>

@@ -12,7 +12,7 @@ import { ScenicItem } from './ScenicIslands';
  * Debug page (#poselab): every pose side by side with the same outfit, to inspect arms and joints.
  * Not part of the game; open /zoeycamp/#poselab.
  */
-type Case = { label: string; pose: PoseType; mealId?: string; social?: SocialKind; recipe?: string; y?: number; mood?: 'bliss' | 'sleep' | 'excited' | 'sleepy' | 'happy' | 'yummy' | 'joy'; outfit?: string };
+type Case = { bangs?: string; label: string; pose: PoseType; mealId?: string; social?: SocialKind; recipe?: string; y?: number; mood?: 'bliss' | 'sleep' | 'excited' | 'sleepy' | 'happy' | 'yummy' | 'joy'; outfit?: string };
 const CASES: Case[] = [
   { label: 'IDLE', pose: 'IDLE' }, { label: 'SIT', pose: 'SIT' }, { label: 'COOK', pose: 'COOK' }, { label: 'COOK drip', pose: 'COOK', recipe: 'drip' },
   { label: 'YOGA', pose: 'YOGA' }, { label: 'READ', pose: 'READ' }, { label: 'WORK', pose: 'WORK' }, { label: 'MIX', pose: 'MIX' },
@@ -24,6 +24,9 @@ const CASES: Case[] = [
   { label: 'ACT dance', pose: 'ACT', mealId: 'act:dance' }, { label: 'ACT drink', pose: 'ACT', mealId: 'act:drink' }, { label: 'ACT decorate', pose: 'ACT', mealId: 'act:decorate' }, { label: 'ACT throw', pose: 'ACT', mealId: 'act:throw' },
   { label: 'SOC wave', pose: 'SOCIAL', social: 'wave' }, { label: 'SOC highfive', pose: 'SOCIAL', social: 'highfive' }, { label: 'SOC hug', pose: 'SOCIAL', social: 'hug' }, { label: 'SOC photo', pose: 'SOCIAL', social: 'photo' },
 ];
+
+/** ?bangs=all — every fringe side by side. */
+const BANG_CASES: Case[] = ['antenna', 'straight', 'side', 'see', 'perm', 'part55', 'slick', 'none'].map(b => ({ label: b, pose: 'IDLE' as PoseType, bangs: b }));
 
 /** ?faces=1 — expressions side by side. */
 const FACE_CASES: Case[] = [
@@ -39,7 +42,7 @@ const base: AvatarState = {
 
 function Cell({ c, x, rowY, outfit, yaw }: { c: Case; x: number; rowY: number; outfit: string; yaw: number }) {
   const ref = useRef<THREE.Group>(null);
-  const avatar = useMemo(() => ({ ...base, accessories: new URLSearchParams(window.location.search).get('lei') ? ['RIBBON_BOW', 'FLOWER_LEI'] : base.accessories, outfit: (c.outfit ?? outfit) as AvatarState['outfit'], pose: c.pose, position: [x, c.y ?? 0, 0] as [number, number, number], rotation: [0, yaw, 0] as [number, number, number] }), [c, x, outfit, yaw]);
+  const avatar = useMemo(() => ({ ...base, accessories: new URLSearchParams(window.location.search).get('lei') ? ['RIBBON_BOW', 'FLOWER_LEI'] : base.accessories, outfit: (c.outfit ?? new URLSearchParams(window.location.search).get('outfit') ?? outfit) as AvatarState['outfit'], top: new URLSearchParams(window.location.search).get('top') ?? undefined, bottom: new URLSearchParams(window.location.search).get('bottom') ?? undefined, hairstyle: (new URLSearchParams(window.location.search).get('hair') ?? base.hairstyle) as AvatarState['hairstyle'], shoes: 'RED_CANVAS' as AvatarState['shoes'], face: { bangs: (c.bangs ?? new URLSearchParams(window.location.search).get('bangs') ?? undefined) as any }, pose: c.pose, position: [x, c.y ?? 0, 0] as [number, number, number], rotation: [0, yaw, 0] as [number, number, number] }), [c, x, outfit, yaw]);
   // Rows are stacked vertically by a parent group so each Player still stands on y = 0 locally.
   return <group position={[0, rowY, 0]}>
     <Player avatar={avatar} playerRef={ref} eyeMood={c.mood} mealId={c.mealId} socialKind={c.social} cookingRecipe={c.recipe} getGroundY={() => 0} umbrella={!!new URLSearchParams(window.location.search).get('umb')} />
@@ -70,17 +73,18 @@ export default function PoseLab() {
   const only = qp.get('only')?.split(',');
   const zoomQ = qp.get('zoom') ? Number(qp.get('zoom')) : null;
   const cy = qp.get('cy') ? Number(qp.get('cy')) : null;
+  const cx = qp.get('cx') ? Number(qp.get('cx')) : 0;
   return <div style={{ position: 'fixed', inset: 0, background: '#e9efe9' }}>
     <div style={{ position: 'absolute', zIndex: 2, top: 8, left: 8, display: 'flex', gap: 6, flexWrap: 'wrap', maxWidth: '96vw' }}>
       <select value={outfit} onChange={e => setOutfit(e.target.value)} aria-label="outfit">{AVATAR_OUTFITS.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
       {[0, Math.PI / 2, Math.PI, -Math.PI / 2].map((y, i) => <button key={i} onClick={() => setYaw(y)} style={{ background: yaw === y ? '#2f6f57' : '#fff', color: yaw === y ? '#fff' : '#000', borderRadius: 6, padding: '2px 8px' }}>{['front', 'right', 'back', 'left'][i]}</button>)}
     </div>
     <KeyboardControls map={[{ name: 'forward', keys: ['ArrowUp'] }, { name: 'backward', keys: ['ArrowDown'] }, { name: 'left', keys: ['ArrowLeft'] }, { name: 'right', keys: ['ArrowRight'] }, { name: 'jump', keys: ['Space'] }]}>
-      <Canvas orthographic camera={{ position: cy !== null ? [0, cy, 30] : faces ? [0, 1.25, 30] : [0, -6, 30], zoom: zoomQ ?? (faces ? 150 : 42) }}>
+      <Canvas orthographic camera={{ position: cy !== null ? [cx, cy, 30] : faces ? [0, 1.25, 30] : [0, -6, 30], zoom: zoomQ ?? (faces ? 150 : 42) }}>
         <ambientLight intensity={0.9} />
         <directionalLight position={[5, 10, 8]} intensity={1.2} />
-        {(faces ? FACE_CASES : CASES).filter(c => !only || only.includes(c.label)).map((c, i) => <Cell key={c.label} c={c} x={(i % cols - (cols - 1) / 2) * 1.6} rowY={-Math.floor(i / cols) * 2.3} outfit={outfit} yaw={yaw} />)}
-        <OrbitControls target={cy !== null ? [0, cy, 0] : faces ? [0, 1.25, 0] : [0, -6, 0]} />
+        {(qp.get('bangs') === 'all' ? BANG_CASES : faces ? FACE_CASES : CASES).filter(c => !only || only.includes(c.label)).map((c, i) => <Cell key={c.label} c={c} x={(i % cols - (cols - 1) / 2) * 1.6} rowY={-Math.floor(i / cols) * 2.3} outfit={outfit} yaw={yaw} />)}
+        <OrbitControls target={cy !== null ? [cx, cy, 0] : faces ? [0, 1.25, 0] : [0, -6, 0]} />
       </Canvas>
     </KeyboardControls>
   </div>;
