@@ -299,6 +299,21 @@ function BbqGrill({ lit, active }: { lit: boolean; active: boolean }) {
   </group>;
 }
 
+const ICE_CUBES = (() => {
+  const out: Array<{ p: [number, number, number]; r: [number, number, number]; s: number }> = [];
+  const rnd = (n: number) => { const x = Math.sin(n * 91.7 + 13.1) * 43758.5; return x - Math.floor(x); };
+  let n = 0;
+  for (let layer = 0; layer < 3; layer++) for (let ix = 0; ix < 8; ix++) for (let iz = 0; iz < 5; iz++) {
+    const x = -0.36 + ix * 0.103 + (rnd(n) - 0.5) * 0.03, z = -0.2 + iz * 0.1 + (rnd(n + 1) - 0.5) * 0.03;
+    // Mound: higher layers only toward the middle.
+    const mid = 1 - Math.min(1, Math.hypot(x / 0.42, z / 0.25));
+    if (layer > 0 && mid < layer * 0.3) { n += 3; continue; }
+    out.push({ p: [x, 0.52 + layer * 0.045 + mid * 0.03, z], r: [rnd(n + 2) * 3, rnd(n + 3) * 3, rnd(n + 4) * 3], s: 0.055 + rnd(n + 5) * 0.025 });
+    n += 6;
+  }
+  return out;
+})();
+
 /** Picnic icebox: lid propped open, ice cubes, and the drinks you chose standing in the ice. */
 function IceBox({ drinks }: { drinks: string[] }) {
   const list = drinks.filter(id => ICEBOX_DRINKS.some(d => d.id === id)).slice(0, 8);
@@ -309,7 +324,9 @@ function IceBox({ drinks }: { drinks: string[] }) {
     {/* Lid hinged open at the back */}
     <group position={[0, 0.52, -0.28]} rotation={[-1.9, 0, 0]}><mesh position={[0, 0, 0.28]}><boxGeometry args={[0.92, 0.07, 0.57]} />{M('#ffffff', 0.4)}</mesh></group>
     {[-1, 1].map(s => <mesh key={s} position={[s * 0.47, 0.38, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.07, 0.015, 6, 12, Math.PI]} />{M('#ffffff')}</mesh>)}
-    {Array.from({ length: 12 }, (_, i) => <mesh key={i} position={[-0.36 + (i % 6) * 0.14, 0.52, i < 6 ? -0.14 : 0.14]} rotation={[i, i * 2, 0]}><boxGeometry args={[0.07, 0.06, 0.07]} /><meshStandardMaterial color="#e8f8ff" transparent opacity={0.75} roughness={0.05} /></mesh>)}
+    {/* Heaped with ice: a few layers of cubes mounding up above the rim, plus a pale icy fill underneath */}
+    <mesh position={[0, 0.49, 0]}><boxGeometry args={[0.83, 0.05, 0.48]} /><meshStandardMaterial color="#dff4fb" roughness={0.2} /></mesh>
+    {ICE_CUBES.map((c, i) => <mesh key={i} position={c.p} rotation={c.r}><boxGeometry args={[c.s, c.s * 0.9, c.s]} /><meshStandardMaterial color={i % 3 ? '#eefaff' : '#d4f1fb'} transparent opacity={0.82} roughness={0.08} metalness={0.05} /></mesh>)}
     {list.map((id, i) => { const d = ICEBOX_DRINKS.find(x => x.id === id); if (!d) return null; const x = -0.3 + (i % 4) * 0.2, z = i < 4 ? -0.1 : 0.1;
       return <group key={i} position={[x, 0.45, z]}>
         {d.kind === 'wine'

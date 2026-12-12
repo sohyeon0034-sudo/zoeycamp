@@ -1,4 +1,5 @@
 import React, { useMemo, useRef } from 'react';
+import { gust, flutter } from '../services/wind';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import PalmTree from './PalmTree';
@@ -43,7 +44,7 @@ function Blade({ length, width, bend, color, fold, tipSharp }: { length: number;
 function useSway(speed = 0.8, amount = 0.04) {
   const ref = useRef<THREE.Group>(null);
   const phase = useMemo(() => Math.random() * 6, []);
-  useFrame(({ clock }) => { if (ref.current) ref.current.rotation.z = Math.sin(clock.elapsedTime * speed + phase) * amount; });
+  useFrame(({ clock }) => { if (!ref.current) return; const t = clock.elapsedTime; ref.current.rotation.z = Math.sin(t * speed + phase) * amount - gust(t + phase * 0.2) * 0.12 + flutter(t, phase) * 0.04; });
   return ref;
 }
 

@@ -31,7 +31,7 @@ import RegionalPlant, { REGIONAL_PLANT_IDS } from './RegionalPlants';
 import { BLUSH_COLORS } from '../constants';
 import { PICNIC_MAT_IDS } from './PropUpgrades';
 import { setLampDarkness } from './DecorLight';
-import { addRest, COCKTAILS, TABLE_ITEM_IDS, currentRest, getStats, isBusy, MAX_PHOTOS, QUICK_ACTIONS, SLIDE_LOOP_MS, CRAFT_GOODS, SELFCARE_KINDS, PADDLE_LOOP, SWIM_LANE, UKE_SONGS, VOLUNTEER_TASKS, startActivity, seaStationId } from '../services/timedActivities';
+import { cancelActivity, addRest, COCKTAILS, TABLE_ITEM_IDS, currentRest, getStats, isBusy, MAX_PHOTOS, QUICK_ACTIONS, SLIDE_LOOP_MS, CRAFT_GOODS, SELFCARE_KINDS, PADDLE_LOOP, SWIM_LANE, UKE_SONGS, VOLUNTEER_TASKS, startActivity, seaStationId } from '../services/timedActivities';
 import { TableCookSet } from './TableCookSet';
 import { CuteUmbrellaCanopy, CuteUmbrellaHandle, CozyItem, COZY_ITEM_IDS, LivelyFire, PrettyMailbox, GooseDelivery, birthdayToday } from './CozyExtras';
 import { GIFT_ITEMS } from '../constants';
@@ -50,7 +50,8 @@ import { ACTIVITY_ITEMS } from '../services/retreatActivities';
 import { SoftBoxGeometry, ShellNecklace, Hem, legModeFor, FancyBoot } from './character/CharacterFit';
 import { SWIM_OUTFITS } from '../services/wardrobe';
 import { SCurlHair } from './character/HairSCurl';
-import ReefLife from './ReefLife';
+import WindLeaves from './WindLeaves';
+import ReefLife, { DiveWorld, dive, DIVE_Y, DIVE_RADIUS } from './ReefLife';
 import { FACE_SHAPES, type FaceSettings } from '../services/face';
 import { CrabApron, mixArmColor, mixLegColor, MixOutfit, mixSleeve, MoonBackpack, ShoulderBag } from './character/Wardrobe3D';
 import OutfitDetails from './character/OutfitDetails';
@@ -2150,6 +2151,18 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
     //   sways don't shake the whole screen.
     const comfort = readComfort();
     tmpT.set(currentPos.x, currentPos.y + 1, currentPos.z);
+    // Diving down to (or coming up from) the deep: jump the view with the player (a fade covers it),
+    // and keep the camera close under water so it stays inside the sea dome.
+    if (Math.abs(tmpT.y - controls.target.y) > 8) {
+        tmpC.copy(state.camera.position).sub(controls.target);
+        const under = tmpT.y < -10;
+        if (under) { tmpC.y = 0; tmpC.setLength(4.6); tmpC.y = 1.1; }
+        else { tmpC.y = 0; tmpC.setLength(12); tmpC.y = 4.2; }
+        controls.target.copy(tmpT); state.camera.position.copy(tmpT).add(tmpC);
+        prevPos.current.copy(currentPos);
+        return;
+    }
+    controls.maxDistance = currentPos.y < -10 ? 8 : (state.size.width < 800 ? 44 : 32);
     const gap = Math.hypot(tmpT.x - controls.target.x, tmpT.z - controls.target.z);
     const lambda = gap > 6 ? 2.5 : comfort.comfort ? 4.5 : 7;
     const kxz = 1 - Math.exp(-dt * lambda);
@@ -2836,7 +2849,7 @@ const HEAD_SCALE_ACTIVE = 1.12;
  * a thick upper lash line with a little outer flick. Sleepy = half-lidded.
  */
 const ChibiEyes = ({ blinking, mood, face }: { blinking: boolean; mood: 'default' | 'sleepy' | 'excited'; face?: FaceSettings }) => {
-    const shape = face?.eyes ?? 'round', lashes = face?.lashes ?? 'flick', brows = face?.brows ?? 'thin';
+    const shape = face?.eyes ?? 'round', lashes = face?.lashes ?? 'flick', brows = face?.brows ?? 'basic';
     const iris = face?.iris ?? '#7b4a2a';
     const lid = blinking ? 0.12 : mood === 'sleepy' ? 0.5 : 1;
     // Eye shape: overall scale and a tilt at the outer corner (up for almond, down for droopy).
@@ -2864,14 +2877,13 @@ const ChibiEyes = ({ blinking, mood, face }: { blinking: boolean; mood: 'default
         {!smiling && lashes === 'long' && mood !== 'sleepy' && [0.35, 0.75].map(a => <mesh key={a} position={[side * Math.cos(a) * 0.033 * sx, Math.sin(a) * 0.034 * sy * lid + 0.004, 0.008]} rotation={[0, 0, side * -(Math.PI / 2 - a) * 0.9]}><boxGeometry args={[0.004, 0.014, 0.002]} /><meshBasicMaterial color="#1c120c" /></mesh>)}
         {!smiling && lashes === 'bottom' && !blinking && [-0.4, 0, 0.4].map(a => <mesh key={a} position={[side * a * 0.03 * sx + side * 0.006, -0.042 * sy, 0.008]} rotation={[0, 0, side * a * 0.6]}><boxGeometry args={[0.003, 0.008, 0.002]} /><meshBasicMaterial color="#3a2618" /></mesh>)}
         </group>
-        {/* Brows */}
+        {/* Brows: one per eye. basic = the original soft slant, arched, straight, thin. */}
         {(() => {
-            const y = (mood === 'excited' ? 0.07 : 0.062) + (shape === 'big' ? 0.008 : 0);
-            const base = mood === 'sleepy' ? 0.12 : -0.05;
-            if (brows === 'arched') return <mesh position={[0, y - 0.006, 0]} rotation={[0, 0, 0]}><torusGeometry args={[0.024, 0.0032, 5, 12, Math.PI]} /><meshBasicMaterial color={browCol} /></mesh>;
-            const rot = brows === 'worried' ? side * 0.28 : brows === 'straight' ? 0 : side * base;
-            const thick = brows === 'thick' ? 0.011 : brows === 'straight' ? 0.007 : 0.006;
-            return <mesh position={[0, y, 0.0]} rotation={[0, 0, rot]}><boxGeometry args={[brows === 'thick' ? 0.046 : 0.04, thick, 0.003]} /><meshBasicMaterial color={browCol} /></mesh>;
+            const y = (mood === 'excited' ? 0.07 : 0.062) + (shape === 'big' ? 0.006 : 0);
+            const kind = brows === 'arched' || brows === 'straight' || brows === 'thin' ? brows : 'basic';
+            if (kind === 'arched') return <mesh position={[0, y - 0.024, 0.003]} rotation={[0, 0, Math.PI * 0.2 + side * 0.06]}><torusGeometry args={[0.026, 0.0032, 5, 12, Math.PI * 0.6]} /><meshBasicMaterial color={browCol} /></mesh>;
+            const rot = kind === 'straight' ? 0 : side * (mood === 'sleepy' ? 0.12 : -0.05);
+            return <mesh position={[0, y, 0.003]} rotation={[0, 0, rot]}><boxGeometry args={[kind === 'thin' ? 0.034 : 0.04, kind === 'thin' ? 0.0038 : 0.006, 0.003]} /><meshBasicMaterial color={browCol} /></mesh>;
         })()}
     </group>)}</group>;
 };
@@ -2880,7 +2892,12 @@ const ChibiEyes = ({ blinking, mood, face }: { blinking: boolean; mood: 'default
 const ChibiMouth = ({ mood, face }: { mood: 'default' | 'sleepy' | 'excited'; face?: FaceSettings }) => {
     const style = face?.mouth ?? 'cat';
     const ink = '#5a2a22';
-    if (mood === 'excited' || (mood === 'default' && style === 'grin')) return <group position={[0, -0.068, 0.014]}>
+    if (mood === 'default' && style === 'grin') return <group position={[0, -0.06, 0.0135]}>
+        {/* Wide open "D" smile with a pink tongue at the bottom */}
+        <mesh rotation={[0, 0, Math.PI]} scale={[1.15, 0.8, 1]}><circleGeometry args={[0.017, 18, 0, Math.PI]} /><meshBasicMaterial color="#6e2228" side={THREE.DoubleSide} /></mesh>
+        <mesh position={[0, -0.0095, 0.0006]} scale={[1.2, 0.5, 1]}><circleGeometry args={[0.009, 14]} /><meshBasicMaterial color="#ff8a9c" /></mesh>
+    </group>;
+    if (mood === 'excited') return <group position={[0, -0.068, 0.014]}>
         <mesh rotation={[0, 0, Math.PI]} scale={[1, 0.9, 0.4]}><circleGeometry args={[0.024, 16, 0, Math.PI]} /><meshBasicMaterial color="#7a2a2a" side={THREE.DoubleSide} /></mesh>
         <mesh position={[0, -0.008, 0.001]} scale={[1, 0.6, 1]}><circleGeometry args={[0.012, 12]} /><meshBasicMaterial color="#ff8f9f" /></mesh>
         <mesh position={[0.008, -0.003, 0.002]}><boxGeometry args={[0.007, 0.007, 0.002]} /><meshBasicMaterial color="#ffffff" /></mesh>
@@ -2888,17 +2905,21 @@ const ChibiMouth = ({ mood, face }: { mood: 'default' | 'sleepy' | 'excited'; fa
     if (mood === 'sleepy') return <mesh position={[0, -0.068, 0.014]}><torusGeometry args={[0.008, 0.003, 6, 14]} /><meshBasicMaterial color={ink} /></mesh>;
     if (style === 'smile') return <mesh position={[0, -0.058, 0.014]} rotation={[0, 0, Math.PI]}><torusGeometry args={[0.018, 0.003, 6, 16, Math.PI]} /><meshBasicMaterial color={ink} /></mesh>;
     if (style === 'dot') return <mesh position={[0, -0.066, 0.015]} scale={[1.3, 0.8, 0.4]}><sphereGeometry args={[0.005, 8, 6]} /><meshBasicMaterial color={ink} /></mesh>;
-    if (style === 'pout') return <group position={[0, -0.066, 0.015]}>
-        <mesh scale={[1, 0.8, 0.4]}><torusGeometry args={[0.007, 0.0035, 6, 14]} /><meshBasicMaterial color="#c75a6a" /></mesh>
+    if (style === 'pout') return <group position={[0, -0.064, 0.0135]}>
+        {/* Pursed little lips */}
+        <mesh scale={[1.25, 0.8, 0.35]}><sphereGeometry args={[0.0085, 12, 8]} /><meshBasicMaterial color="#d97482" /></mesh>
+        <mesh position={[0, 0, 0.003]}><boxGeometry args={[0.011, 0.0016, 0.001]} /><meshBasicMaterial color="#8a3a3a" /></mesh>
     </group>;
-    if (style === 'tongue') return <group position={[0, -0.06, 0.014]}>
-        <mesh rotation={[0, 0, Math.PI]}><torusGeometry args={[0.016, 0.003, 6, 16, Math.PI]} /><meshBasicMaterial color={ink} /></mesh>
-        <mesh position={[0.006, -0.018, 0.001]} scale={[1, 1.2, 0.4]}><sphereGeometry args={[0.008, 10, 8]} /><meshBasicMaterial color="#ff7f95" /></mesh>
+    if (style === 'tongue') return <group position={[0, -0.058, 0.0135]}>
+        <mesh rotation={[0, 0, Math.PI]}><torusGeometry args={[0.013, 0.0026, 6, 16, Math.PI]} /><meshBasicMaterial color={ink} /></mesh>
+        {/* Tongue peeking out from the middle of the smile */}
+        <mesh position={[0.003, -0.017, -0.001]} scale={[1, 1.15, 0.35]}><sphereGeometry args={[0.0068, 12, 8, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.65]} /><meshBasicMaterial color="#ff8299" side={THREE.DoubleSide} /></mesh>
+        <mesh position={[0.003, -0.016, 0.0012]}><boxGeometry args={[0.0012, 0.006, 0.001]} /><meshBasicMaterial color="#e0607a" /></mesh>
     </group>;
     return <group position={[0, -0.064, 0.014]}>{[-1, 1].map(s => <mesh key={s} position={[s * 0.011, 0, 0]} rotation={[0, 0, Math.PI]}><torusGeometry args={[0.011, 0.0028, 6, 12, Math.PI]} /><meshBasicMaterial color={ink} /></mesh>)}</group>;
 };
 
-const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarget, obstacles = [], getGroundY, cookingRecipe, mealId, socialKind, eyeMood, umbrella = false, freeSwim = false }: { freeSwim?: boolean; umbrella?: boolean; cookingRecipe?: string; mealId?: string; socialKind?: SocialKind; eyeMood?: 'bliss' | 'sleep' | 'excited' | 'sleepy' | 'happy' | 'yummy' | 'joy'; avatar: AvatarState, playerRef: React.RefObject<THREE.Group>, isPartner?: boolean, moveTarget?: [number, number, number] | null, setMoveTarget?: (target: [number, number, number] | null) => void, obstacles?: Array<{ position: [number, number, number]; radius: number }>, getGroundY?: (x: number, z: number) => number }) => {
+const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarget, obstacles = [], getGroundY, cookingRecipe, mealId, socialKind, eyeMood, umbrella = false, freeSwim = false, injured = false }: { injured?: boolean; freeSwim?: boolean; umbrella?: boolean; cookingRecipe?: string; mealId?: string; socialKind?: SocialKind; eyeMood?: 'bliss' | 'sleep' | 'excited' | 'sleepy' | 'happy' | 'yummy' | 'joy'; avatar: AvatarState, playerRef: React.RefObject<THREE.Group>, isPartner?: boolean, moveTarget?: [number, number, number] | null, setMoveTarget?: (target: [number, number, number] | null) => void, obstacles?: Array<{ position: [number, number, number]; radius: number }>, getGroundY?: (x: number, z: number) => number }) => {
   const bikeMoving = useRef(false);
   const leftLeg = useRef<THREE.Group>(null);
   const rightLeg = useRef<THREE.Group>(null);
@@ -3323,6 +3344,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             const dx = swimTap.x - fs.x, dz = swimTap.z - fs.z;
             if (Math.hypot(dx, dz) > 0.25) dir.set(dx, 0, dz); else fs.tapAt = swimTap.at;
         }
+        if (dive.on && avatar.pose === 'SNORKEL' && !fs.manual) { fs.manual = true; fs.x = dive.cx; fs.z = dive.cz; fs.yaw = groupRef.current.rotation.y; }
         if (dir.lengthSq() > 0) {
             if (!fs.manual) { fs.manual = true; fs.x = groupRef.current.position.x; fs.z = groupRef.current.position.z; fs.yaw = groupRef.current.rotation.y; }
             dir.normalize();
@@ -3334,11 +3356,17 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             const step = SWIM_SPEED * (avatar.pose === 'SWIM' ? 1.2 : 1) * fs.speed * delta;
             fs.x += Math.sin(fs.yaw) * step; fs.z += Math.cos(fs.yaw) * step;
             // Stay in the deep water ring around the island.
-            const r = Math.hypot(fs.x, fs.z), minR = ISLAND_RADIUS + 3, maxR = ISLAND_RADIUS + 16;
-            if (r < minR || r > maxR) { const k = Math.min(maxR, Math.max(minR, r)) / Math.max(r, 0.001); fs.x *= k; fs.z *= k; }
+            if (dive.on) {
+                // Under water: stay inside the dive area around the spot.
+                const dx = fs.x - dive.cx, dz = fs.z - dive.cz, r = Math.hypot(dx, dz);
+                if (r > DIVE_RADIUS) { fs.x = dive.cx + dx / r * DIVE_RADIUS; fs.z = dive.cz + dz / r * DIVE_RADIUS; }
+            } else {
+                const r = Math.hypot(fs.x, fs.z), minR = ISLAND_RADIUS + 3, maxR = ISLAND_RADIUS + 16;
+                if (r < minR || r > maxR) { const k = Math.min(maxR, Math.max(minR, r)) / Math.max(r, 0.001); fs.x *= k; fs.z *= k; }
+            }
             const t = state.clock.elapsedTime, m = 0.35 + fs.speed * 0.65;
             if (avatar.pose === 'SNORKEL') {
-                groupRef.current.position.set(fs.x, -0.62 + Math.sin(t * 1.6) * 0.03, fs.z);
+                groupRef.current.position.set(fs.x, (dive.on ? DIVE_Y + 1.7 : -0.62) + Math.sin(t * 1.6) * (dive.on ? 0.08 : 0.03), fs.z);
                 groupRef.current.rotation.set(Math.PI / 2 - 0.12 + Math.sin(t * 1.6) * 0.03, fs.yaw, Math.sin(t * 0.9) * 0.06);
                 const kick = Math.sin(t * 7) * 0.35 * m;
                 leftLeg.current?.rotation.set(kick, 0, 0.05); rightLeg.current?.rotation.set(-kick, 0, -0.05);
@@ -4597,6 +4625,13 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                       <meshToonMaterial color={skinColor} />
                   </mesh>
               )}
+              {injured && <group position={[0, Math.max(footY, bareFootY), 0.03]}>
+                  {/* Bandaged foot with a swollen, rosy big toe peeking out */}
+                  <mesh scale={[1, 0.85, 1]}><SoftBoxGeometry args={[footW * 1.12, footH * 1.25, footD * 0.8]} /><meshToonMaterial color="#fbf7ee" /></mesh>
+                  {[-0.3, 0, 0.3].map(k => <mesh key={k} position={[0, 0, k * footD * 0.6]} rotation={[0, 0, 0.12]}><boxGeometry args={[footW * 1.16, footH * 0.22, footD * 0.07]} /><meshToonMaterial color="#e9dfcc" /></mesh>)}
+                  <mesh position={[footW * 0.22, footH * 0.05, footD * 0.5]} scale={[1, 0.9, 1]}><sphereGeometry args={[footW * 0.3, 14, 10]} /><meshToonMaterial color="#ff8f86" /></mesh>
+                  <mesh position={[footW * 0.18, footH * 0.6, footD * 0.15]} rotation={[0, 0, 0.6]}><boxGeometry args={[footW * 0.5, 0.006, footW * 0.16]} /><meshToonMaterial color="#f6c9a8" /></mesh>
+              </group>}
            </group>
         </group>
         {getBody()}
@@ -4843,9 +4878,14 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                 </group>
             )}
             <mesh scale={faceScale}>
-               <sphereGeometry args={[0.22, 32, 32]} />
+               <sphereGeometry args={[0.22, 64, 48]} />
                <meshToonMaterial color={skinColor} />
             </mesh>
+            {avatar.face?.shape === 'chubby' && [-1, 1].map(sx => <mesh key={`cheek${sx}`} position={[sx * 0.118, -0.082, 0.108]} scale={[1, 0.88, 0.9]}>
+               {/* Soft mochi cheeks */}
+               <sphereGeometry args={[0.072, 20, 16]} />
+               <meshToonMaterial color={skinColor} />
+            </mesh>)}
              <mesh position={[0.22 * faceScale[0], 0, 0.05]} rotation={[0, 0.2, 0]}>
                <sphereGeometry args={[0.05]} />
                <meshToonMaterial color={skinColor} />
@@ -4920,8 +4960,9 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             </group>
             {!showRainHood && (
                 <group>
+                    {/* Hair cap: high-res so the hairline where it meets the head is a smooth curve, not a jagged seam */}
                     <mesh position={[0, 0.05, -0.05]}>
-                        <sphereGeometry args={[0.235]} />
+                        <sphereGeometry args={[0.235, 64, 40]} />
                         <meshToonMaterial color={hairColor} />
                     </mesh>
                     <group visible={!isPixie}>
@@ -5546,19 +5587,32 @@ const GameCanvas = ({
 
     const [flash, setFlash] = useState(false);
     // Snorkelling: clear-water view of the reef, and the triggerfish dodging mission.
-    const [diveView, setDiveView] = useState(true);
+    const [diving, setDiving] = useState(false);
+    const [diveFade, setDiveFade] = useState(0);
     const [reefMsg, setReefMsg] = useState<string | null>(null);
     const reefDodges = useRef(0);
     const reefMsgTimer = useRef<number | undefined>(undefined);
-    const sayReef = useCallback((text: string) => { setReefMsg(text); window.clearTimeout(reefMsgTimer.current); reefMsgTimer.current = window.setTimeout(() => setReefMsg(null), 3200); }, []);
-    const onReefBite = useCallback(() => { reefDodges.current = 0; sayReef('앗 따끔! 트리거피쉬 둥지에 너무 가까이 갔어요 🐟💢'); }, [sayReef]);
+    const sayReef = useCallback((text: string, ms = 3200) => { setReefMsg(text); window.clearTimeout(reefMsgTimer.current); reefMsgTimer.current = window.setTimeout(() => setReefMsg(null), ms); }, []);
+    const onReefBite = useCallback(() => {
+        // Nipped on the toe: it swells up, you climb out of the water and wrap it in a bandage.
+        reefDodges.current = 0;
+        setDiveFade(f => f + 1);
+        window.setTimeout(() => {
+            setGameState((prev: GameState) => ({ ...cancelActivity(prev), injury: { kind: 'toe', until: Date.now() + 3 * 60 * 1000 } }));
+            sayReef('앗 따끔!! 트리거피쉬가 발가락을 물었어요 🐟💢 발가락이 퉁퉁 부어서 물 밖으로 나와 붕대를 감았어요 🩹', 7000);
+        }, 260);
+    }, [sayReef, setGameState]);
     const onReefDodge = useCallback(() => {
         reefDodges.current += 1;
         if (reefDodges.current <= 5) { setGameState((prev: GameState) => ({ ...prev, shells: (prev.shells ?? 6) + 1 })); sayReef(`트리거피쉬를 따돌렸어요! 🐚 +1 (${reefDodges.current}/5)`); }
         else sayReef('트리거피쉬를 또 따돌렸어요! 🏊');
     }, [sayReef, setGameState]);
     const snorkeling = gameState.avatar.pose === 'SNORKEL';
-    useEffect(() => { if (!snorkeling) reefDodges.current = 0; }, [snorkeling]);
+    useEffect(() => { if (!snorkeling) { reefDodges.current = 0; setDiving(false); } }, [snorkeling]);
+    const diveOn = snorkeling && diving;
+    useEffect(() => { dive.on = diveOn; dive.cx = gameState.avatar.position[0]; dive.cz = gameState.avatar.position[2]; return () => { dive.on = false; }; }, [diveOn, gameState.avatar.position]);
+    // A short blue fade hides the jump between the surface and the deep.
+    const toggleDive = () => { setDiveFade(f => f + 1); window.setTimeout(() => setDiving(v => !v), 260); };
 
     // --- Friends: tap a friend to choose a little interaction, played out by both characters.
     const [social, setSocial] = useState<{ partnerId: string; kind: SocialKind } | null>(null);
@@ -5836,6 +5890,7 @@ const GameCanvas = ({
         }
         if (isEditMode || isBusy(gameState) || (e.delta ?? 0) > 8) return;
         if (e.intersections?.[0] && e.intersections[0].object !== e.eventObject) return;
+        if (gameState.injury && gameState.injury.until > Date.now()) { e.stopPropagation(); sayReef(`🩹 발가락이 나을 때까지 물놀이는 쉬어요 (${Math.ceil((gameState.injury.until - Date.now()) / 60000)}분)`); return; }
         const p = e.point as THREE.Vector3;
         if (Math.hypot(p.x, p.z) < ISLAND_RADIUS + 0.3 || Math.hypot(p.x, p.z) > ISLAND_RADIUS + 60) return;
         e.stopPropagation();
@@ -6615,7 +6670,7 @@ const GameCanvas = ({
                         metalness={waterStyle.metalness}
                         bumpScale={waterStyle.bumpScale}
                         displacementScale={waterStyle.displacementScale}
-                        opacity={snorkeling && diveView ? 0.32 : waterStyle.opacity}
+                        opacity={snorkeling ? 0.45 : waterStyle.opacity}
                         onTap={handleSeaTap}
                     />
                     {!isNight && <WaterGlitter />}
@@ -6664,8 +6719,10 @@ const GameCanvas = ({
 
                     {gameState.cookingJob && <CookingBubble job={gameState.cookingJob} playerRef={playerRef} setGame={setGameState} />}
                     {gameState.activityJob && <ActivityBubble job={gameState.activityJob} playerRef={playerRef} setGame={setGameState} />}
-                    {gameState.avatar.pose === 'SNORKEL' && <SnorkelEffects playerRef={playerRef} />}
-                    {snorkeling && <ReefLife center={gameState.avatar.position} playerRef={playerRef} onBite={onReefBite} onDodge={onReefDodge} />}
+                    {gameState.avatar.pose === 'SNORKEL' && !diveOn && <SnorkelEffects playerRef={playerRef} />}
+                    {!diveOn && <WindLeaves followRef={playerRef} />}
+                    {snorkeling && !diveOn && <ReefLife center={gameState.avatar.position} playerRef={playerRef} onBite={onReefBite} onDodge={onReefDodge} />}
+                    {diveOn && <><DiveWorld cx={gameState.avatar.position[0]} cz={gameState.avatar.position[2]} onFloorTap={(x, z) => { swimTap.x = x; swimTap.z = z; swimTap.at = performance.now(); }} /><ReefLife deep center={[gameState.avatar.position[0], 0, gameState.avatar.position[2]]} playerRef={playerRef} onBite={onReefBite} onDodge={onReefDodge} /></>}
                     {(gameState.avatar.pose === 'FLOAT' || gameState.avatar.pose === 'SURF' || gameState.avatar.pose === 'PADDLE' || gameState.avatar.pose === 'BOAT' || gameState.avatar.pose === 'SWIM') && <SnorkelEffects playerRef={playerRef} snorkel={false} />}
                     {gameState.avatar.pose === 'FISH' && <FishingLine playerRef={playerRef} />}
                     {gameState.avatar.pose === 'UKE' && <MusicNotes playerRef={playerRef} />}
@@ -6703,12 +6760,13 @@ const GameCanvas = ({
                             onCapture={(src) => setGameState((prev: GameState) => ({ ...prev, photos: [{ src, at: Date.now(), pose: prev.activityJob?.courseId ?? '' }, ...(prev.photos ?? [])].slice(0, MAX_PHOTOS) }))} /> : null;
                     })()}
                     <OutfitPoof targetRef={playerRef} trigger={poofCount} />
-                    {gameState.avatar.pose === 'SNORKEL' && <SeaTurtle followRef={playerRef} orbit={{ radius: 1.7, speed: -0.32, phase: 2 }} scale={0.8} />}
+                    {gameState.avatar.pose === 'SNORKEL' && !diveOn && <SeaTurtle followRef={playerRef} orbit={{ radius: 1.7, speed: -0.32, phase: 2 }} scale={0.8} />}
                     <Player 
                         cookingRecipe={gameState.cookingJob?.recipeId}
                         socialKind={gameState.avatar.pose === 'SOCIAL' ? social?.kind : undefined}
                         umbrella={!!gameState.umbrella}
                         freeSwim={gameState.activityJob?.activityId === 'sea'}
+                        injured={!!gameState.injury && gameState.injury.until > Date.now()}
                         eyeMood={playerMood}
                         mealId={gameState.tableCook ? `table:${gameState.tableCook.cooker}` : petCare && !gameState.activityJob ? (petCare.kind === 'pat' ? 'act:pet' : 'act:crouch') : gameState.activityJob?.activityId === 'volunteer' ? `act:${VOLUNTEER_TASKS.find(v => v.id === gameState.activityJob!.courseId)?.kind ?? 'crouch'}` : gameState.activityJob?.activityId === 'soda' ? `soda:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'quick' ? `act:${QUICK_ACTIONS[gameState.activityJob.courseId]?.kind ?? ''}` : gameState.activityJob?.activityId === 'paddle' ? `paddle:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'boat' ? `boat:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'beachcomb' ? (gameState.activityJob.courseId === 'treasure' ? 'act:dig' : 'act:crouch') : gameState.activityJob?.activityId === 'tidepool' ? 'act:crouch' : gameState.activityJob?.activityId === 'plankton' ? 'act:wade' : gameState.activityJob?.activityId === 'kite' ? `kite:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'paint' ? `paint:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'sandbath' ? 'act:crouch' : gameState.activityJob?.activityId === 'yoga' ? `roll:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'dance' ? `dance:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'selfcare' ? `act:${SELFCARE_KINDS[gameState.activityJob.courseId] ?? 'shower'}` : gameState.activityJob?.activityId === 'roast' ? `roast:${['tteok', 'sweet_potato', 'salmon'].includes(gameState.activityJob.courseId) ? gameState.activityJob.courseId : 'marshmallow'}` : gameState.activityJob?.activityId === 'craftshow' ? `show:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'craft' ? `craft:${CRAFT_GOODS.find(g => g.id === gameState.activityJob!.courseId)?.tag ?? 'hand'}` : gameState.activityJob?.activityId === 'uke' ? `uke:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'photo' ? `photo:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'eat' ? gameState.activityJob.courseId : gameState.activityJob?.activityId === 'sip' ? `cocktail:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'snack' ? `snack:${gameState.activityJob.courseId}` : gameState.restingTentId && gameState.avatar.pose === 'NAP' ? 'bed' : undefined}
                         avatar={dressedAvatar} 
@@ -6823,10 +6881,11 @@ const GameCanvas = ({
             <MovementControls game={gameState} onStop={stopMovementActivity} />
             {flash && <div className="photo-flash" aria-hidden="true" />}
             {snorkeling && <div className="absolute left-1/2 -translate-x-1/2 top-20 z-20 flex flex-col items-center gap-2 pointer-events-none">
-                <button type="button" onClick={() => setDiveView(v => !v)} className="pointer-events-auto rounded-full bg-white/90 shadow px-3 py-1.5 text-xs font-black text-sky-800">{diveView ? '🌊 물 위 보기' : '🫧 물속 보기'}</button>
+                <button type="button" onClick={toggleDive} className="pointer-events-auto rounded-full bg-white/90 shadow px-3.5 py-2 text-sm font-black text-sky-800">{diving ? '🌊 수면 위로' : '🤿 바닷속으로 잠수'}</button>
                 <div className="rounded-2xl bg-sky-900/70 text-white text-[11px] font-bold px-3 py-1.5 text-center">방향키나 바다를 눌러 헤엄쳐요 · 트리거피쉬 둥지(하얀 모래 고리)는 피해 가요!</div>
-                {reefMsg && <div className="rounded-2xl bg-white/95 text-sky-900 text-xs font-black px-3 py-2 shadow">{reefMsg}</div>}
             </div>}
+            {reefMsg && <div className="absolute left-1/2 -translate-x-1/2 top-44 z-20 rounded-2xl bg-white/95 text-sky-900 text-xs font-black px-3 py-2 shadow pointer-events-none max-w-[85vw] text-center">{reefMsg}</div>}
+            {diveFade > 0 && <div key={diveFade} className="dive-fade pointer-events-none absolute inset-0 z-10" aria-hidden="true" />}
             {gameState.activityJob?.activityId === 'uke' && <UkuleleAudio songId={gameState.activityJob.courseId} />}
         </div>
     );

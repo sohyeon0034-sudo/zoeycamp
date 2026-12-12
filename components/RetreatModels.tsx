@@ -880,20 +880,73 @@ function FruitTree({ crop, plantedAt }: { crop: string | null; plantedAt?: numbe
   </group>;
 }
 
-/** Glass whose liquid is built from stacked bands following a cocktail's gradient. */
+/** Hurricane glass outline (radius, height), and the liquid inside it. */
+const GLASS_PROFILE: Array<[number, number]> = [[0.012, 0.045], [0.03, 0.05], [0.058, 0.07], [0.068, 0.105], [0.056, 0.155], [0.06, 0.2], [0.078, 0.25]];
+const LIQ_BOTTOM = 0.054, LIQ_TOP = 0.218;
+const glassR = (y: number) => { for (let i = 1; i < GLASS_PROFILE.length; i++) { const [r1, y1] = GLASS_PROFILE[i - 1], [r2, y2] = GLASS_PROFILE[i]; if (y <= y2) return r1 + (r2 - r1) * ((y - y1) / (y2 - y1)); } return GLASS_PROFILE[GLASS_PROFILE.length - 1][0]; };
+
+/**
+ * A pretty cocktail: hurricane glass with a smooth colour gradient (top = gradient[0]), ice, a fruit wheel on the rim,
+ * a cherry, a paper umbrella and a striped bendy straw. liquidRef scales the liquid from the bottom (sipping).
+ */
 export function GradientGlass({ gradient, position, liquidRef, noStraw = false }: { gradient: string[]; position: [number, number, number]; liquidRef?: React.Ref<THREE.Group>; noStraw?: boolean }) {
-  const bands = 6;
-  const colors = Array.from({ length: bands }, (_, i) => {
-    const t = i / (bands - 1) * (gradient.length - 1);
-    const a = new THREE.Color(gradient[Math.floor(t)]); const b = new THREE.Color(gradient[Math.min(gradient.length - 1, Math.ceil(t))]);
-    return a.lerp(b, t - Math.floor(t));
-  });
+  const key = gradient.join(',');
+  const { glass, liquid } = useMemo(() => {
+    const glass = new THREE.LatheGeometry(GLASS_PROFILE.map(([r, y]) => new THREE.Vector2(r, y)), 36);
+    // Liquid: closed lathe hugging the inside of the bowl, coloured by height. Built from y=0 so it scales from the bottom.
+    const pts: THREE.Vector2[] = [new THREE.Vector2(0, 0)];
+    for (let k = 0; k <= 14; k++) { const y = LIQ_BOTTOM + (LIQ_TOP - LIQ_BOTTOM) * k / 14; pts.push(new THREE.Vector2(glassR(y) * 0.9, y - LIQ_BOTTOM)); }
+    pts.push(new THREE.Vector2(0, LIQ_TOP - LIQ_BOTTOM));
+    const liquid = new THREE.LatheGeometry(pts, 36);
+    const cols = gradient.map(c => new THREE.Color(c));
+    const pos = liquid.attributes.position, arr = new Float32Array(pos.count * 3), tmp = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const t = 1 - pos.getY(i) / (LIQ_TOP - LIQ_BOTTOM); // 0 at the top → gradient[0]
+      const f = Math.min(0.999, Math.max(0, t)) * (cols.length - 1), j = Math.floor(f);
+      tmp.copy(cols[j]).lerp(cols[Math.min(cols.length - 1, j + 1)], f - j);
+      arr[i * 3] = tmp.r; arr[i * 3 + 1] = tmp.g; arr[i * 3 + 2] = tmp.b;
+    }
+    liquid.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+    return { glass, liquid };
+  }, [key]);
+  // Garnish follows the drink: a lime wheel for green drinks, otherwise orange; the umbrella takes the top colour.
+  const last = new THREE.Color(gradient[gradient.length - 1]), hsl = { h: 0, s: 0, l: 0 }; last.getHSL(hsl);
+  const green = hsl.h > 0.17 && hsl.h < 0.45;
+  const fruit = green ? ['#8fd14f', '#e6f7b0'] : ['#ffa23a', '#ffe0a0'];
+  const umbrella = new THREE.Color(gradient[0]).lerp(new THREE.Color('#ff7eb6'), 0.5).getStyle();
   return <group position={position}>
-    {/* bottom of the gradient sits at the base of the glass; liquidRef lets callers lower the level */}
-    <group ref={liquidRef}>{colors.map((c, i) => <mesh key={i} position={[0, 0.02 + (bands - 1 - i) * 0.03, 0]}><cylinderGeometry args={[0.07 - (bands - 1 - i) * 0.002, 0.06 - (bands - 1 - i) * 0.002, 0.03, 14]} /><meshStandardMaterial color={c} /></mesh>)}</group>
-    <mesh position={[0, 0.11, 0]}><cylinderGeometry args={[0.08, 0.065, 0.22, 16, 1, true]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.25} side={THREE.DoubleSide} /></mesh>
-    {!noStraw && <mesh position={[0.05, 0.24, 0]} rotation={[0, 0, 0.3]}><cylinderGeometry args={[0.006, 0.006, 0.22, 6]} /><meshStandardMaterial color="#ff6f91" /></mesh>}
-    <mesh position={[-0.07, 0.2, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.04, 0.04, 0.01, 12]} /><meshStandardMaterial color={gradient[0]} /></mesh>
+    {/* Foot and stem */}
+    <mesh position={[0, 0.005, 0]}><cylinderGeometry args={[0.052, 0.056, 0.01, 28]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.45} roughness={0.05} /></mesh>
+    <mesh position={[0, 0.028, 0]}><cylinderGeometry args={[0.01, 0.014, 0.04, 12]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.45} roughness={0.05} /></mesh>
+    {/* Liquid */}
+    <group position={[0, LIQ_BOTTOM, 0]} ref={liquidRef}>
+      <mesh geometry={liquid}><meshStandardMaterial vertexColors roughness={0.25} transparent opacity={0.93} /></mesh>
+      {/* Ice cubes floating at the top */}
+      {[[0.02, 0.4], [-0.022, 1.9], [0.004, 3.6]].map(([x, r], i) => <mesh key={i} position={[x, LIQ_TOP - LIQ_BOTTOM - 0.008, (i - 1) * 0.02]} rotation={[0.3, r, 0.2]}><boxGeometry args={[0.03, 0.026, 0.03]} /><meshStandardMaterial color="#f4fdff" transparent opacity={0.55} roughness={0.05} /></mesh>)}
+    </group>
+    {/* Glass */}
+    <mesh geometry={glass}><meshStandardMaterial color="#ffffff" transparent opacity={0.2} roughness={0.04} metalness={0.1} side={THREE.DoubleSide} depthWrite={false} /></mesh>
+    <mesh position={[0, 0.25, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.078, 0.003, 6, 36]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.6} /></mesh>
+    {/* Fruit wheel on the rim */}
+    <group position={[0.074, 0.248, 0.01]} rotation={[0, 0.3, 0]}>
+      <mesh rotation={[0, Math.PI / 2, 0]}><cylinderGeometry args={[0.034, 0.034, 0.008, 20]} /><meshStandardMaterial color={fruit[0]} /></mesh>
+      <mesh position={[0.0045, 0, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.029, 0.029, 0.002, 20]} /><meshStandardMaterial color={fruit[1]} /></mesh>
+      {Array.from({ length: 4 }, (_, i) => <mesh key={i} position={[0.0058, 0, 0]} rotation={[i * Math.PI / 4, 0, 0]}><boxGeometry args={[0.001, 0.052, 0.002]} /><meshStandardMaterial color={fruit[0]} /></mesh>)}
+    </group>
+    {/* Cherry */}
+    <mesh position={[-0.02, 0.232, 0.025]}><sphereGeometry args={[0.014, 14, 10]} /><meshStandardMaterial color="#d81b3c" roughness={0.2} /></mesh>
+    <mesh position={[-0.017, 0.255, 0.026]} rotation={[0, 0, -0.35]}><cylinderGeometry args={[0.0015, 0.0015, 0.035, 5]} /><meshStandardMaterial color="#4f7a2a" /></mesh>
+    {/* Paper umbrella */}
+    <group position={[-0.035, 0.22, -0.02]} rotation={[0.25, 0, 0.35]}>
+      <mesh position={[0, 0.06, 0]}><cylinderGeometry args={[0.0018, 0.0018, 0.13, 5]} /><meshStandardMaterial color="#f5e6c8" /></mesh>
+      <mesh position={[0, 0.12, 0]}><coneGeometry args={[0.05, 0.022, 10, 1, true]} /><meshStandardMaterial color={umbrella} side={THREE.DoubleSide} /></mesh>
+      {Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[0, 0.119, 0]} rotation={[0, i * Math.PI / 5, 0]}><boxGeometry args={[0.1, 0.0008, 0.002]} /><meshStandardMaterial color="#ffffff" /></mesh>)}
+    </group>
+    {/* Striped bendy straw */}
+    {!noStraw && <group position={[0.03, 0.16, -0.02]} rotation={[0, 0, -0.18]}>
+      {Array.from({ length: 6 }, (_, i) => <mesh key={i} position={[0, i * 0.024, 0]}><cylinderGeometry args={[0.005, 0.005, 0.024, 8]} /><meshStandardMaterial color={i % 2 ? '#ffffff' : '#ff6f91'} /></mesh>)}
+      <group position={[0, 0.144, 0]} rotation={[0, 0, -0.9]}><mesh position={[0, 0.02, 0]}><cylinderGeometry args={[0.005, 0.005, 0.04, 8]} /><meshStandardMaterial color="#ff6f91" /></mesh></group>
+    </group>}
   </group>;
 }
 

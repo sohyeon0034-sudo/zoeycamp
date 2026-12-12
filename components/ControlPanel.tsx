@@ -545,7 +545,7 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
                 {row('눈 모양', 'eyes', EYE_SHAPES, 'round')}
                 <div className="mb-2"><span className="text-[10px] font-bold text-slate-400 block mb-1.5">눈동자 색</span>
                   <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">{IRIS_COLORS.map(c => <button key={c.id} type="button" aria-label={c.name} title={c.name} onClick={() => setFace({ iris: c.id })} className={`shrink-0 w-8 h-8 rounded-full border-2 ${(face.iris ?? '#7b4a2a') === c.id ? 'border-pink-400 scale-110' : 'border-white'}`} style={{ background: c.id }} />)}</div></div>
-                {row('눈썹', 'brows', BROW_SHAPES, 'thin')}
+                {row('눈썹', 'brows', BROW_SHAPES, 'basic')}
                 {row('속눈썹', 'lashes', LASH_SHAPES, 'flick')}
                 {row('입 모양', 'mouth', MOUTH_SHAPES, 'cat')}
               </div>;

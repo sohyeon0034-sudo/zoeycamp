@@ -299,3 +299,7 @@ button:focus-visible, input:focus-visible { outline:3px solid #6ca98c; outline-o
 
 /* Long descriptions read better in Pretendard at 13px. */
 .desc-text { font-family: 'Pretendard Variable', Pretendard, -apple-system, system-ui, sans-serif !important; font-size: 13px !important; line-height: 1.5 !important; font-weight: 400; letter-spacing: -0.01em; }
+
+/* Blue fade when diving under / surfacing */
+.dive-fade { background: #1f7fa8; animation: dive-fade 0.75s ease-in-out forwards; }
+@keyframes dive-fade { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0; } }

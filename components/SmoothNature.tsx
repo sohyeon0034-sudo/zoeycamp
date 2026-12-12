@@ -1,6 +1,7 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
+import { gust, flutter } from '../services/wind';
 
 /**
  * Smooth clay-toy trees and fruit (style concepts 19 & 20): every canopy is ONE continuous soft shape
@@ -58,6 +59,7 @@ export function SmoothRoundTree({ color = '#7fcf5a', trunk = '#b97a45', shape = 
 /** Clay coconut palm: banded tapered trunk with a gentle curve and an umbrella of broad drooping leaves. */
 export function SmoothPalm({ height = 3.2, lean = 0.3, seed = 0 }: { height?: number; lean?: number; seed?: number }) {
   const crown = useRef<THREE.Group>(null);
+  const leaves = useRef<THREE.Mesh[]>([]);
   const phase = useMemo(() => seed * 1.7 + 0.5, [seed]);
   const segs = useMemo(() => {
     const n = 7, len = height / n;
@@ -87,7 +89,9 @@ export function SmoothPalm({ height = 3.2, lean = 0.3, seed = 0 }: { height?: nu
     return g;
   }, []);
   useFrame(({ clock }) => {
-    if (crown.current) crown.current.rotation.z = -segs.topTilt * 0.5 + Math.sin(clock.elapsedTime * 0.8 + phase) * 0.025;
+    const t = clock.elapsedTime, g = gust(t + phase * 0.15);
+    if (crown.current) { crown.current.rotation.z = -segs.topTilt * 0.5 + Math.sin(t * 0.8 + phase) * 0.025 - g * 0.1; crown.current.rotation.x = g * 0.04 * Math.sin(t * 2 + phase); }
+    leaves.current.forEach((m, i) => { if (m) m.rotation.x = (i % 2 ? -0.12 : 0.05) + flutter(t + phase * 0.15, i * 1.7) * 0.18 - gust(t + phase * 0.15) * 0.08 * Math.cos(i * 0.785); });
   });
   return <group>
     {segs.out.map((s, i) => <group key={i} position={s.pos} rotation={[0, 0, -s.tilt]}>
@@ -98,7 +102,7 @@ export function SmoothPalm({ height = 3.2, lean = 0.3, seed = 0 }: { height?: nu
     <group ref={crown} position={segs.top}>
       {[[0.14, -0.12, 0.1], [-0.13, -0.14, 0.08], [0.0, -0.16, -0.15]].map((p, i) => <mesh key={i} position={p as [number, number, number]}><sphereGeometry args={[0.13, 16, 12]} />{mat('#8a5a34', 0.6)}</mesh>)}
       {Array.from({ length: 8 }, (_, i) => <group key={i} rotation={[0, (i / 8) * Math.PI * 2 + 0.2, 0]}>
-        <mesh geometry={leaf} position={[0, 0.06, 0.05]} rotation={[i % 2 ? -0.12 : 0.05, 0, 0]} castShadow>
+        <mesh ref={el => { if (el) leaves.current[i] = el; }} geometry={leaf} position={[0, 0.06, 0.05]} rotation={[i % 2 ? -0.12 : 0.05, 0, 0]} castShadow>
           <meshStandardMaterial color={i % 2 ? '#5db552' : '#6cc35e'} roughness={0.7} side={THREE.DoubleSide} />
         </mesh>
       </group>)}

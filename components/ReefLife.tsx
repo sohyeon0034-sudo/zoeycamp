@@ -15,6 +15,12 @@ import { beachY } from './PastelNature';
 
 /** Water surface height; the seabed comes from the beach slope (shallow near the island). */
 const SURFACE_Y = -0.62;
+/** The underwater dive world sits far below the island so its dome hides everything else. */
+export const DIVE_Y = -40;
+export const DIVE_DEPTH = 4.2;
+export const DIVE_RADIUS = 9;
+/** Shared dive state, read by the player and camera every frame. */
+export const dive = { on: false, cx: 0, cz: 0 };
 const rand = (seed: number) => { const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 const M = (color: string, extra: Record<string, unknown> = {}) => <meshStandardMaterial color={color} roughness={0.6} {...extra} />;
@@ -54,14 +60,14 @@ const Triggerfish = ({ angry }: { angry?: boolean }) => <group>
 </group>;
 
 /** Coral clusters on a sandy floor. */
-function Reef({ center }: { center: [number, number, number] }) {
+function Reef({ center, floor }: { center: [number, number, number]; floor?: number }) {
   const corals = useMemo(() => Array.from({ length: 26 }, (_, i) => {
     const a = rand(i) * Math.PI * 2, r = 0.8 + rand(i + 50) * 5.5;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    return { x, z, y: beachY(Math.hypot(center[0] + x, center[2] + z)) - 0.02, kind: i % 6, s: 0.45 + rand(i + 9) * 0.45, rot: rand(i + 3) * 6,
+    return { x, z, y: (floor ?? beachY(Math.hypot(center[0] + x, center[2] + z))) - 0.02, kind: i % 6, s: (floor !== undefined ? 1.1 : 0.45) + rand(i + 9) * (floor !== undefined ? 0.9 : 0.45), rot: rand(i + 3) * 6,
       color: ['#ff7f9e', '#ffb04a', '#b77ce8', '#ff6a55', '#7fd6c4', '#ffd84a'][Math.floor(rand(i + 7) * 6)] };
-  }), [center[0], center[2]]);
-  const fy = (x: number, z: number) => beachY(Math.hypot(center[0] + x, center[2] + z));
+  }), [center[0], center[2], floor]);
+  const fy = (x: number, z: number) => floor ?? beachY(Math.hypot(center[0] + x, center[2] + z));
   return <group>
     {corals.map((c, i) => <group key={i} position={[c.x, c.y, c.z]} rotation={[0, c.rot, 0]} scale={c.s}>
       {c.kind === 0 && /* branching */ [0, 1, 2, 3, 4].map(j => <mesh key={j} position={[Math.cos(j * 1.3) * 0.08, 0.2, Math.sin(j * 1.3) * 0.08]} rotation={[Math.cos(j * 1.3) * 0.35, 0, Math.sin(j * 1.3) * 0.35]}><cylinderGeometry args={[0.025, 0.04, 0.42, 6]} />{M(c.color)}</mesh>)}
@@ -88,6 +94,8 @@ const SCHOOLS: School[] = [
 ];
 
 export interface ReefLifeProps {
+  /** Deep dive world: flat floor at this height and the surface this far above it. */
+  deep?: boolean;
   /** Where the reef sits (the snorkel spot). */
   center: [number, number, number];
   playerRef: React.RefObject<THREE.Group>;
@@ -95,11 +103,13 @@ export interface ReefLifeProps {
   onDodge?: () => void;
 }
 
-export default function ReefLife({ center, playerRef, onBite, onDodge }: ReefLifeProps) {
+export default function ReefLife({ center, playerRef, onBite, onDodge, deep = false }: ReefLifeProps) {
+  const floorY = deep ? DIVE_Y : undefined, surfY = deep ? DIVE_Y + DIVE_DEPTH - 0.6 : SURFACE_Y;
+  const fishScale = deep ? 1.5 : 1;
   const schoolRefs = useRef<THREE.Group[][]>(SCHOOLS.map(() => []));
   // Two triggerfish guard nests on the reef.
   const nests = useMemo(() => [[2.6, -1.6], [-3.0, 1.4]] as Array<[number, number]>, []);
-  const floorAt = (x: number, z: number) => beachY(Math.hypot(center[0] + x, center[2] + z)) + 0.12;
+  const floorAt = (x: number, z: number) => (floorY ?? beachY(Math.hypot(center[0] + x, center[2] + z))) + 0.12 * fishScale;
   const trig = useRef(nests.map(([x, z]) => ({ x, z, y: -1, state: 'guard' as 'guard' | 'chase' | 'back', t: 0, cool: 0 })));
   const trigRefs = useRef<THREE.Group[]>([]);
   const angryRefs = useRef<THREE.Group[]>([]);
@@ -112,7 +122,7 @@ export default function ReefLife({ center, playerRef, onBite, onDodge }: ReefLif
       const wob = s.kind === 'baby' ? Math.sin(i * 2.7) * 0.25 : Math.sin(t * 0.7 + i) * 0.3;
       const r = s.r + wob;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      const floor = beachY(Math.hypot(center[0] + x, center[2] + z)) + 0.1, top = SURFACE_Y - 0.06;
+      const floor = (floorY ?? beachY(Math.hypot(center[0] + x, center[2] + z))) + 0.1 * fishScale, top = surfY - 0.06;
       const f = Math.min(1, Math.max(0, s.y + Math.sin(t * 1.3 + i) * 0.08 + (s.kind === 'baby' ? Math.cos(i * 1.9) * 0.12 : 0)));
       g.position.set(x, floor + (top - floor) * f, z);
       // Face along the circle.
@@ -134,8 +144,8 @@ export default function ReefLife({ center, playerRef, onBite, onDodge }: ReefLif
         f.t += dt;
         const dx = px - f.x, dz = pz - f.z, d = Math.hypot(dx, dz);
         const sp = 1.25 * dt;
-        f.x += (dx / Math.max(d, 0.001)) * sp; f.z += (dz / Math.max(d, 0.001)) * sp; f.y += (SURFACE_Y - 0.1 - f.y) * Math.min(1, dt * 2);
-        if (d < 0.45) { f.state = 'back'; f.cool = 6; onBite?.(); }
+        f.x += (dx / Math.max(d, 0.001)) * sp; f.z += (dz / Math.max(d, 0.001)) * sp; f.y += ((p ? p.y : surfY) - f.y) * Math.min(1, dt * 2);
+        if (d < 0.45 * fishScale) { f.state = 'back'; f.cool = 6; onBite?.(); }
         else if (Math.hypot(px - nx, pz - nz) > 4.2 || f.t > 6) { f.state = 'back'; f.cool = 3; onDodge?.(); }
       } else {
         const dx = nx - f.x, dz = nz - f.z, d = Math.hypot(dx, dz);
@@ -153,13 +163,44 @@ export default function ReefLife({ center, playerRef, onBite, onDodge }: ReefLif
   });
   const model = (k: School['kind']) => k === 'tang' ? <BlueTang /> : k === 'baby' ? <BabyFish /> : k === 'needle' ? <Needlefish /> : k === 'big' ? <BigFish /> : <StripedFish />;
   return <group position={[center[0], 0, center[2]]}>
-    <Reef center={center} />
-    {SCHOOLS.map((s, si) => Array.from({ length: s.n }, (_, i) => <group key={`${si}-${i}`} ref={el => { if (el) schoolRefs.current[si][i] = el; }} scale={s.kind === 'big' ? 0.6 : 0.8}>{model(s.kind)}</group>))}
-    {nests.map((_, i) => <group key={`t${i}`} ref={el => { if (el) trigRefs.current[i] = el; }} scale={0.9}>
+    <Reef center={center} floor={floorY} />
+    {SCHOOLS.map((s, si) => Array.from({ length: s.n }, (_, i) => <group key={`${si}-${i}`} ref={el => { if (el) schoolRefs.current[si][i] = el; }} scale={(s.kind === 'big' ? 0.6 : 0.8) * fishScale}>{model(s.kind)}</group>))}
+    {nests.map((_, i) => <group key={`t${i}`} ref={el => { if (el) trigRefs.current[i] = el; }} scale={0.9 * fishScale}>
       <group ref={el => { if (el) calmRefs.current[i] = el; }}><Triggerfish /></group>
       <group ref={el => { if (el) angryRefs.current[i] = el; }} visible={false}><Triggerfish angry /></group>
     </group>)}
     {/* Nest marks: a ring of pale sand */}
     {nests.map(([x, z], i) => <mesh key={`n${i}`} position={[x, floorAt(x, z) - 0.1, z]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.35, 0.6, 20]} /><meshStandardMaterial color="#f6ead0" /></mesh>)}
+  </group>;
+}
+
+/**
+ * The deep underwater world: an enclosing blue dome (hides the island above), a wide sandy floor,
+ * the shimmering surface seen from below, light shafts and rising bubbles. Fog tints everything blue.
+ */
+export function DiveWorld({ cx, cz, onFloorTap }: { cx: number; cz: number; onFloorTap?: (x: number, z: number) => void }) {
+  const rays = useRef<THREE.Mesh[]>([]);
+  const bubbles = useRef<THREE.Mesh[]>([]);
+  const surf = useRef<THREE.Mesh>(null);
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    rays.current.forEach((m, i) => { if (m) (m.material as THREE.MeshBasicMaterial).opacity = 0.07 + Math.sin(t * 0.6 + i * 1.7) * 0.04; });
+    bubbles.current.forEach((m, i) => { if (!m) return; const ph = (t * 0.18 + i * 0.137) % 1; m.position.y = DIVE_Y + 0.3 + ph * (DIVE_DEPTH - 0.4); m.position.x = cx + Math.cos(i * 2.4) * (2 + (i % 5)) + Math.sin(t + i) * 0.1; m.position.z = cz + Math.sin(i * 2.4) * (2 + (i % 5)); });
+    if (surf.current) surf.current.rotation.z = t * 0.02;
+  });
+  return <group>
+    <fog attach="fog" args={['#1c7aa6', 6, 24]} />
+    <mesh position={[cx, DIVE_Y + 1, cz]}><sphereGeometry args={[18, 32, 16]} /><meshBasicMaterial color="#1c7aa6" side={THREE.BackSide} fog={false} /></mesh>
+    <mesh position={[cx, DIVE_Y - 0.01, cz]} rotation={[-Math.PI / 2, 0, 0]} onClick={e => { if ((e.delta ?? 0) > 8) return; e.stopPropagation(); onFloorTap?.(e.point.x, e.point.z); }}><circleGeometry args={[18, 48]} /><meshStandardMaterial color="#c8b383" roughness={1} /></mesh>
+    {/* Sand ripples */}
+    {Array.from({ length: 9 }, (_, i) => <mesh key={`sr${i}`} position={[cx, DIVE_Y + 0.005, cz]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[1.5 + i * 1.6, 1.58 + i * 1.6, 48]} /><meshStandardMaterial color="#b9a372" /></mesh>)}
+    {/* Surface from below */}
+    <mesh ref={surf} position={[cx, DIVE_Y + DIVE_DEPTH, cz]} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[18, 40]} /><meshBasicMaterial color="#9fe6f5" transparent opacity={0.75} side={THREE.DoubleSide} fog={false} /></mesh>
+    <ambientLight intensity={0.2} color="#8fdcff" />
+    {/* Light shafts */}
+    {Array.from({ length: 7 }, (_, i) => <mesh key={`ray${i}`} ref={el => { if (el) rays.current[i] = el; }} position={[cx + Math.cos(i * 0.9) * (1.5 + i), DIVE_Y + DIVE_DEPTH / 2, cz + Math.sin(i * 0.9) * (1.5 + i)]} rotation={[0.15, 0, 0.12]}>
+      <cylinderGeometry args={[0.25, 0.7, DIVE_DEPTH, 10, 1, true]} /><meshBasicMaterial color="#e8fbff" transparent opacity={0.08} depthWrite={false} side={THREE.DoubleSide} />
+    </mesh>)}
+    {Array.from({ length: 24 }, (_, i) => <mesh key={`b${i}`} ref={el => { if (el) bubbles.current[i] = el; }}><sphereGeometry args={[0.03 + (i % 3) * 0.015, 8, 6]} /><meshBasicMaterial color="#e8fbff" transparent opacity={0.6} /></mesh>)}
   </group>;
 }

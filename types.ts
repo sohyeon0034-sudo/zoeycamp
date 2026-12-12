@@ -136,6 +136,8 @@ export interface IslandMemory {
 }
 
 export interface GameState {
+  /** A triggerfish nipped a toe: swollen and bandaged until this time. */
+  injury?: { kind: 'toe'; until: number };
   storyMemories?: IslandMemory[];
   storyEvents?: Record<string, boolean>;
   pantry?: Record<string, number>;

@@ -60,6 +60,19 @@ export const mixLegColor = (bottomId: string | undefined, skin: string) => { con
 export const mixSleeve = (topId: string | undefined) => { const t = findTop(topId); return t.style === 'tee' ? (t.print === 'stripe' ? '#ffffff' : t.color) : undefined; };
 export const mixArmColor = (topId: string | undefined, skin: string) => { const t = findTop(topId); return t.style === 'cardigan' ? t.color : skin; };
 
+/**
+ * Crew neckline: a sloped shoulder surface (lathe) from the neck out over the collarbones with a ribbed rim.
+ * It sits just above the skin at the neck base and the shirt's shoulder yoke, so those never flicker through.
+ */
+const COLLAR_PROFILE = [[0.085, 0.022], [0.11, 0.018], [0.14, 0.01], [0.17, 0.0], [0.2, -0.014]].map(([r, y]) => new THREE.Vector2(r, y));
+function TeeCollar({ h, color, rim }: { h: number; color: string; rim: string }) {
+  const geo = useMemo(() => new THREE.LatheGeometry(COLLAR_PROFILE, 40), []);
+  return <group position={[0, h / 2, 0]} scale={[1, 1, 0.8]}>
+    <mesh geometry={geo}><meshToonMaterial color={color} side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, 0.022, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.086, 0.008, 8, 40]} /><meshToonMaterial color={rim} /></mesh>
+  </group>;
+}
+
 export function MixOutfit({ top, bottom, skin, legMode, w, h, d, legH, layer = false }: { top?: string; bottom?: string; skin: string; legMode: LegMode; w: number; h: number; d: number; legH: number; layer?: boolean }) {
   // layer: worn over a swimsuit, so only the pieces that are set are drawn (slightly larger) and no skin torso.
   const T = findTop(top), B = findBottom(bottom);
@@ -85,7 +98,7 @@ export function MixOutfit({ top, bottom, skin, legMode, w, h, d, legH, layer = f
     {T.style !== 'blouse' && <mesh position={[0, h / 2 - 0.05, T.style === 'cardigan' ? -0.02 : 0]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, (d + 0.04) / 0.11]}><capsuleGeometry args={[0.055, w - 0.07, 6, 16]} /><meshToonMaterial color={topMap ? (T.print === 'stripe' ? '#ffffff' : T.color) : T.color} /></mesh>}
     {T.style === 'tank' && [-1, 1].map(s => <mesh key={s} position={[s * (w / 2 - 0.07), h / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.05, 0.07, d + 0.05]} /><meshToonMaterial color={T.color} /></mesh>)}
     {T.style === 'tank' && [-0.08, -0.04, 0, 0.04, 0.08].map(x => <mesh key={x} position={[x, 0.02, d / 2 + 0.021]}><boxGeometry args={[0.004, h - 0.14, 0.003]} /><meshToonMaterial color={new THREE.Color(T.color).multiplyScalar(0.88).getStyle()} /></mesh>)}
-    {T.style === 'tee' && <mesh position={[0, h / 2 - 0.005, 0.02]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.075, 0.012, 6, 18]} /><meshToonMaterial color={T.print === 'stripe' ? '#2b4a8a' : new THREE.Color(T.color).multiplyScalar(0.92).getStyle()} /></mesh>}
+    {(T.style === 'tee' || T.style === 'crop') && <TeeCollar h={h} color={topMap ? (T.print === 'stripe' ? '#ffffff' : T.color) : T.color} rim={T.print === 'stripe' ? '#2b4a8a' : new THREE.Color(T.color).multiplyScalar(0.92).getStyle()} />}
     {T.style === 'blouse' && <>
       <mesh position={[0, h / 2 - 0.09, 0]}><SoftBoxGeometry args={[w + 0.09, 0.08, d + 0.09]} /><meshToonMaterial color={T.color} /></mesh>
       {Array.from({ length: 7 }, (_, i) => <mesh key={i} position={[-w / 2 + 0.02 + i * (w - 0.04) / 6, h / 2 - 0.135, d / 2 + 0.047]}><sphereGeometry args={[0.018, 8, 6]} /><meshToonMaterial color={T.color} /></mesh>)}
@@ -111,15 +124,22 @@ export function MixOutfit({ top, bottom, skin, legMode, w, h, d, legH, layer = f
 
 // ------------------------------------------------------------------ bags and apron
 
-/** Sky-blue backpack with a white crescent moon and stars, worn on the back. */
+/** Two-tone backpack (light sky top, blue bottom) with a yellow crescent moon and stars, worn on the back. */
 export function MoonBackpack({ shoulderY, depth }: { shoulderY: number; depth: number }) {
+  const sky = '#a9dcf5', blue = '#3f7fd0', moon = '#ffd84a';
   return <group position={[0, shoulderY - 0.22, -depth / 2 - 0.07]}>
-    <mesh><SoftBoxGeometry args={[0.3, 0.34, 0.12]} /><meshToonMaterial color="#8fd0f0" /></mesh>
-    <mesh position={[0, -0.07, -0.065]}><SoftBoxGeometry args={[0.22, 0.13, 0.04]} /><meshToonMaterial color="#7ec3e6" /></mesh>
-    <mesh position={[0.02, 0.06, -0.063]} rotation={[0, Math.PI, 0]}><ringGeometry args={[0.045, 0.062, 20, 1, 0.6, Math.PI * 1.3]} /><meshBasicMaterial color="#ffffff" side={THREE.DoubleSide} /></mesh>
-    {[[-0.07, 0.11], [0.08, 0.12], [-0.05, 0.02]].map(([x, y], i) => <mesh key={i} position={[x, y, -0.062]} rotation={[0, Math.PI, i]}><circleGeometry args={[0.01, 4]} /><meshBasicMaterial color="#ffffff" /></mesh>)}
-    {[-1, 1].map(s => <mesh key={s} position={[s * 0.1, 0.08, 0.1]} rotation={[0.1, 0, 0]}><boxGeometry args={[0.035, 0.32, 0.015]} /><meshToonMaterial color="#6fb3d6" /></mesh>)}
-    <mesh position={[0, 0.18, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.035, 0.008, 6, 12, Math.PI]} /><meshToonMaterial color="#6fb3d6" /></mesh>
+    <mesh position={[0, 0.045, 0]}><SoftBoxGeometry args={[0.3, 0.25, 0.12]} /><meshToonMaterial color={sky} /></mesh>
+    <mesh position={[0, -0.115, 0]}><SoftBoxGeometry args={[0.302, 0.11, 0.122]} /><meshToonMaterial color={blue} /></mesh>
+    {/* Front pocket in blue with a sky-blue zip line */}
+    <mesh position={[0, -0.09, -0.065]}><SoftBoxGeometry args={[0.22, 0.12, 0.04]} /><meshToonMaterial color={blue} /></mesh>
+    <mesh position={[0, -0.035, -0.086]}><boxGeometry args={[0.2, 0.006, 0.002]} /><meshToonMaterial color={sky} /></mesh>
+    {/* Yellow crescent moon: a yellow disc with a sky disc biting into it */}
+    <mesh position={[0.02, 0.075, -0.0615]} rotation={[0, Math.PI, 0]}><circleGeometry args={[0.055, 28]} /><meshBasicMaterial color={moon} /></mesh>
+    <mesh position={[0.045, 0.09, -0.0625]} rotation={[0, Math.PI, 0]}><circleGeometry args={[0.05, 28]} /><meshBasicMaterial color={sky} /></mesh>
+    {[[-0.085, 0.13, 0.013], [0.1, 0.14, 0.009], [-0.06, 0.01, 0.01], [0.105, 0.02, 0.007]].map(([x, y, r], i) => <mesh key={i} position={[x, y, -0.0615]} rotation={[0, Math.PI, i * 0.4]}><circleGeometry args={[r, 5]} /><meshBasicMaterial color={moon} /></mesh>)}
+    {/* Straps and top handle */}
+    {[-1, 1].map(s => <mesh key={s} position={[s * 0.1, 0.08, 0.1]} rotation={[0.1, 0, 0]}><boxGeometry args={[0.035, 0.32, 0.015]} /><meshToonMaterial color={blue} /></mesh>)}
+    <mesh position={[0, 0.18, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.035, 0.008, 6, 12, Math.PI]} /><meshToonMaterial color={blue} /></mesh>
   </group>;
 }
 
