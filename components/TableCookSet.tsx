@@ -132,7 +132,24 @@ function PieceShape({ shape, mat, fat, sear, veins, cut }: { shape: IngredientSh
       <mesh material={mat}><cylinderGeometry args={[0.004, 0.004, 0.09, 6]} /></mesh>
       <mesh material={mat} position={[0, 0.046, 0]}><sphereGeometry args={[0.008, 8, 6]} /></mesh>
     </group>)}</group>;
-    case 'cabbage': return <mesh material={mat} rotation={[-Math.PI / 2, 0, 0.3]} scale={[1, 1.4, 1]}><circleGeometry args={[0.045, 10]} /></mesh>;
+    case 'cabbage': return <group rotation={[0, 0.3, 0]}>
+      {/* Napa cabbage leaves: a thick creamy-white rib that fans into a frilly yellow-green top, two leaves overlapping */}
+      {[[0, 0, 0], [0.018, 0.006, 0.35]].map(([dx, dy, r], k) => <group key={k} position={[dx, 0.004 + dy, 0]} rotation={[0, r, 0]}>
+        <mesh material={fat} position={[0, 0, -0.012]} scale={[1, 0.28, 1]}><capsuleGeometry args={[0.014, 0.055, 6, 10]} /></mesh>
+        <mesh material={fat} position={[0, 0, -0.012]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.3]}><capsuleGeometry args={[0.014, 0.05, 6, 10]} /></mesh>
+        {[[-0.018, 0.02], [0.018, 0.022], [0, 0.04], [-0.014, 0.046], [0.016, 0.048], [0, 0.058]].map(([x, z], i) => <mesh key={i} material={mat} position={[x, 0.002 + i * 0.0006, z]} rotation={[0, i, 0]} scale={[1, 0.14, 1]}><sphereGeometry args={[0.02, 10, 6]} /></mesh>)}
+        {[-0.01, 0.01].map(x => <mesh key={x} material={fat} position={[x, 0.006, 0.034]} rotation={[Math.PI / 2, 0, x * 25]}><cylinderGeometry args={[0.0015, 0.0015, 0.03, 4]} /></mesh>)}
+      </group>)}
+    </group>;
+    case 'bokchoy': return <group>
+      {/* Halved bok choy: pale spoon-shaped stems gathered at the base, dark glossy round leaves at the tips */}
+      <mesh position={[0, 0.008, -0.04]} scale={[1, 0.6, 0.8]}><sphereGeometry args={[0.016, 10, 8]} /><meshStandardMaterial color="#cfe7a0" roughness={0.4} /></mesh>
+      {[-0.35, -0.12, 0.12, 0.35].map((a, i) => <group key={i} position={[0, 0.006 + (i % 2) * 0.003, -0.04]} rotation={[0, a, 0]}>
+        <mesh position={[0, 0, 0.03]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.45]}><capsuleGeometry args={[0.009, 0.04, 6, 8]} /><meshStandardMaterial color="#d8edb0" roughness={0.35} /></mesh>
+        <mesh material={mat} position={[0, 0.003, 0.068]} scale={[1, 0.22, 1.25]}><sphereGeometry args={[0.019, 12, 8]} /></mesh>
+        <mesh position={[0, 0.0075, 0.064]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.0015, 0.0015, 0.03, 4]} /><meshStandardMaterial color="#cfe7a0" /></mesh>
+      </group>)}
+    </group>;
     case 'corn': return <group>
       <mesh material={mat}><cylinderGeometry args={[0.032, 0.032, 0.028, 14]} /></mesh>
       <mesh position={[0, 0.0145, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.014, 12]} /><meshStandardMaterial color="#fff1b8" /></mesh>

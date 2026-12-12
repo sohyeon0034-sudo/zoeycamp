@@ -13,7 +13,7 @@ import type { GameState } from '../types';
  */
 
 export type CookerId = 'hotpot' | 'grill' | 'lid' | 'kimbap';
-export type IngredientShape = 'ramyeon' | 'skewer' | 'konjac' | 'radish' | 'egg' | 'fishball' | 'yubu' | 'lotus' | 'potato' | 'slab' | 'belly' | 'shrimp' | 'shiitake' | 'enoki' | 'cabbage' | 'corn' | 'onion' | 'scallion' | 'kimchi' | 'garlic' | 'tofu' | 'dumpling' | 'sausage' | 'ricecake' | 'udon' | 'fishcake' | 'pepper' | 'tongue' | 'cube' | 'pumpkin' | 'eringi' | 'rawegg' | 'pa' | 'cheeseslice' | 'eggswirl' | 'tteokguk' | 'soup';
+export type IngredientShape = 'ramyeon' | 'skewer' | 'konjac' | 'radish' | 'egg' | 'fishball' | 'yubu' | 'lotus' | 'potato' | 'slab' | 'belly' | 'shrimp' | 'shiitake' | 'enoki' | 'cabbage' | 'corn' | 'onion' | 'scallion' | 'kimchi' | 'garlic' | 'tofu' | 'dumpling' | 'sausage' | 'ricecake' | 'udon' | 'fishcake' | 'pepper' | 'tongue' | 'cube' | 'pumpkin' | 'eringi' | 'rawegg' | 'pa' | 'cheeseslice' | 'eggswirl' | 'tteokguk' | 'soup' | 'bokchoy';
 
 export interface Cooker { id: CookerId; name: string; dish: string; icon: string; slots: number; broth?: string; description: string }
 export const COOKERS: Cooker[] = [
@@ -67,7 +67,8 @@ export const TABLE_INGREDIENTS: Ingredient[] = [
   { id: 'eringi', name: '새송이버섯', icon: '🍄', shape: 'eringi', raw: '#f6ecd8', done: '#dcb47a', cook: 5, grace: 10, cost: 0, taste: 6, on: ['grill', 'lid'] },
   { id: 'pumpkin', name: '단호박', icon: '🎃', shape: 'pumpkin', raw: '#ffb24a', done: '#f09a2e', cook: 7, grace: 10, cost: 0, taste: 6, on: ['grill'] },
   { id: 'enoki', name: '팽이버섯', icon: '🍄', shape: 'enoki', raw: '#fbf4e2', done: '#f1dfb8', cook: 3, grace: 10, cost: 0, taste: 5, on: ['hotpot'] },
-  { id: 'cabbage', name: '알배추', icon: '🥬', shape: 'cabbage', raw: '#8fdc6a', done: '#c3e889', cook: 4, grace: 14, cost: 0, taste: 5, on: ['hotpot'] },
+  { id: 'cabbage', name: '알배추', icon: '🥬', shape: 'cabbage', raw: '#8fd45e', done: '#b9d97a', cook: 4, grace: 14, cost: 0, taste: 5, on: ['hotpot'] },
+  { id: 'bokchoy', name: '청경채', icon: '🥬', shape: 'bokchoy', raw: '#3d9a3f', done: '#2f8838', cook: 3, grace: 14, cost: 0, taste: 5, on: ['hotpot'] },
   { id: 'corn', name: '옥수수', icon: '🌽', shape: 'corn', raw: '#ffe066', done: '#ffc93c', cook: 6, grace: 10, cost: 0, taste: 6, on: ['hotpot', 'grill'] },
   { id: 'onion', name: '양파', icon: '🧅', shape: 'onion', raw: '#f3eef6', done: '#e6c48f', cook: 5, grace: 8, cost: 0, taste: 4, on: ['grill'] },
   { id: 'scallion', name: '대파', icon: '🧄', shape: 'scallion', raw: '#c9ef9a', done: '#a8cf6a', cook: 3, grace: 10, cost: 0, taste: 4, on: ['hotpot', 'grill'] },
@@ -99,6 +100,9 @@ export const findIngredient = (id: string) => TABLE_INGREDIENTS.find(i => i.id =
 
 /** Dipping-sauce bases; mixing 2–3 of them makes a named sauce. */
 export const SAUCE_BASES = [
+  { id: 'peanut', name: '땅콩소스', icon: '🥜', color: '#c98f4e' },
+  { id: 'chili', name: '칠리소스', icon: '🌶️', color: '#e8452c' },
+  { id: 'chili_oil', name: '고추기름', icon: '🔥', color: '#b8241a' },
   { id: 'soy', name: '간장', icon: '🫙', color: '#5a3320' },
   { id: 'sesame', name: '참기름', icon: '🌻', color: '#d9a441' },
   { id: 'salt', name: '소금', icon: '🧂', color: '#f4f1ea' },
@@ -120,6 +124,10 @@ export const SAUCE_RECIPES: SauceRecipe[] = [
   { id: 'tare', name: '야키니꾸 타레', icon: '🍯', parts: ['soy', 'sugar', 'garlic'], color: '#6b3a1e', pairs: ['kalbi', 'harami', 'beef', 'pumpkin', 'eringi', 'corn'] },
   { id: 'negi_shio', name: '파소금 레몬', icon: '🍋', parts: ['salt', 'lemon'], color: '#eef2d8', pairs: ['tongue', 'kalbi', 'dice', 'onion'] },
   { id: 'chojang', name: '매콤 초장', icon: '🌶️', parts: ['gochujang', 'lemon', 'sugar'], color: '#e0442f', pairs: ['shrimp', 'fishcake', 'dumpling', 'ricecake'] },
+  { id: 'peanut_dip', name: '땅콩 소스', icon: '🥜', parts: ['peanut'], color: '#c98f4e', pairs: ['shabu', 'brisket', 'lamb', 'cabbage', 'bokchoy', 'tofu', 'enoki', 'shiitake', 'udon'] },
+  { id: 'mala_dip', name: '마라 고추기름 소스', icon: '🔥', parts: ['chili_oil', 'garlic', 'soy'], color: '#b8241a', pairs: ['shabu', 'lamb', 'fishball', 'lotus', 'potato', 'konjac', 'dumpling'] },
+  { id: 'peanut_chili', name: '매콤 땅콩 소스', icon: '🥜', parts: ['peanut', 'chili_oil'], color: '#b8602e', pairs: ['shabu', 'brisket', 'lamb', 'cabbage', 'bokchoy', 'tofu', 'udon', 'fishball'] },
+  { id: 'sweet_chili', name: '스위트 칠리', icon: '🌶️', parts: ['chili', 'lemon'], color: '#e8452c', pairs: ['shrimp', 'fishball', 'dumpling', 'fishcake', 'corn'] },
   { id: 'sesame_soy', name: '고소 깨간장', icon: '⚪', parts: ['soy', 'sesame', 'sesame_seed'], color: '#7a4b22', pairs: ['dumpling', 'udon', 'tofu', 'fishcake'] },
 ];
 
