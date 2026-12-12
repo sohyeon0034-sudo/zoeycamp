@@ -51,7 +51,7 @@ export interface Ingredient {
 }
 
 export const TABLE_INGREDIENTS: Ingredient[] = [
-  { id: 'belly', name: '삼겹살', icon: '🥓', shape: 'belly', raw: '#ee9f98', done: '#c4834a', cut: { w: 0.12, d: 0.045, h: 0.015, marble: 0.15 }, cook: 10, grace: 7, flip: true, cost: 1, taste: 12, on: ['lid'], meat: true },
+  { id: 'belly', name: '삼겹살', icon: '🥓', shape: 'belly', raw: '#e8807a', done: '#c4834a', cook: 10, grace: 7, flip: true, cost: 1, taste: 12, on: ['lid'], meat: true },
   { id: 'moksal', name: '목살', icon: '🥩', shape: 'slab', raw: '#e88d8a', done: '#b9774f', cook: 9, grace: 7, flip: true, cost: 1, taste: 12, on: ['lid'], meat: true, cut: { w: 0.11, d: 0.08, h: 0.022, marble: 0.35 } },
   { id: 'beef', name: '꽃등심', icon: '🥩', shape: 'slab', raw: '#c9414c', done: '#7c4630', cook: 7, grace: 6, flip: true, cost: 2, taste: 15, on: ['grill'], meat: true, cut: { w: 0.115, d: 0.08, h: 0.02, marble: 0.85 } },
   { id: 'kalbi', name: '갈비살', icon: '🥩', shape: 'slab', raw: '#b8363f', done: '#6e3a26', cook: 7, grace: 6, flip: true, cost: 2, taste: 15, on: ['grill'], meat: true, cut: { w: 0.14, d: 0.05, h: 0.018, marble: 0.6 } },
@@ -185,6 +185,7 @@ export const KIMBAP_FILLINGS: KimbapFilling[] = [
   { id: 'carrot', name: '당근', icon: '🥕', color: '#ff8a3d', cost: 0, cut: 'dot' },
   { id: 'burdock', name: '우엉', icon: '🪵', color: '#7a5233', cost: 0, cut: 'dot' },
   { id: 'kimchi', name: '김치', icon: '🌶️', color: '#e2552f', cost: 0, cut: 'leaf' },
+  { id: 'mukeunji', name: '묵은지', icon: '🥬', color: '#c4702c', cost: 0, cut: 'leaf' },
   { id: 'perilla', name: '깻잎', icon: '🌿', color: '#4f8f3a', cost: 0, cut: 'leaf' },
   { id: 'tuna', name: '참치마요', icon: '🐟', color: '#efdcb8', cost: 1, cut: 'mayo' },
   { id: 'cheese', name: '치즈', icon: '🧀', color: '#ffd23f', cost: 1, cut: 'strip' },
@@ -194,11 +195,14 @@ export const KIMBAP_FILLINGS: KimbapFilling[] = [
   { id: 'bulgogi', name: '불고기', icon: '🥩', color: '#7a3e25', cost: 2, cut: 'mayo' },
 ];
 export const findFilling = (id: string) => KIMBAP_FILLINGS.find(f => f.id === id);
-export const KIMBAP_MAX_FILLINGS = 6;
+export const KIMBAP_MAX_FILLINGS = 8;
 export const KIMBAP_SLICES = 8;
 
 export interface KimbapRecipe { name: string; need: string[]; bonus: number }
 export const KIMBAP_RECIPES: KimbapRecipe[] = [
+  { name: '계란폭탄김밥', need: ['egg', 'egg', 'egg'], bonus: 1.9 },
+  { name: '묵은지참치김밥', need: ['mukeunji', 'tuna'], bonus: 1.9 },
+  { name: '묵은지김밥', need: ['mukeunji'], bonus: 1.6 },
   { name: '꽉 찬 옛날 김밥', need: ['pickle', 'egg', 'spinach', 'carrot', 'burdock', 'ham'], bonus: 2 },
   { name: '김치참치김밥', need: ['kimchi', 'tuna', 'perilla'], bonus: 1.8 },
   { name: '불고기김밥', need: ['bulgogi', 'spinach', 'carrot'], bonus: 1.8 },
@@ -210,7 +214,9 @@ export const KIMBAP_RECIPES: KimbapRecipe[] = [
 ];
 /** The best recipe whose fillings are all in the roll, or a plain "나만의 김밥". */
 export function kimbapRecipe(fillings: string[]): KimbapRecipe {
-  const hits = KIMBAP_RECIPES.filter(r => r.need.every(n => fillings.includes(n)));
+  // A recipe may ask for the same filling more than once (e.g. three egg strips for 계란폭탄).
+  const count = (list: string[], id: string) => list.filter(x => x === id).length;
+  const hits = KIMBAP_RECIPES.filter(r => r.need.every(n => count(fillings, n) >= count(r.need, n)));
   return hits.sort((a, b) => b.bonus - a.bonus || b.need.length - a.need.length)[0] ?? { name: '나만의 김밥', need: [], bonus: 1 };
 }
 /** Points for one slice. */

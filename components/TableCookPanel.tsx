@@ -137,9 +137,14 @@ export default function TableCookPanel({ game, setGame }: { game: GameState; set
   // ---- kimbap
   const toggleFilling = (id: string) => setGame(prev => {
     const s = prev.tableCook, k = s?.kimbap; if (!s || !k || k.stage !== 'fill') return prev;
-    const has = k.fillings.includes(id);
-    const fillings = has ? k.fillings.filter(f => f !== id) : k.fillings.length >= KIMBAP_MAX_FILLINGS ? k.fillings : [...k.fillings, id];
+    // Tap adds one more (the same filling can go in several times); remove one with the − badge.
+    const fillings = k.fillings.length >= KIMBAP_MAX_FILLINGS ? k.fillings : [...k.fillings, id];
     return { ...prev, tableCook: { ...s, kimbap: { ...k, fillings } } };
+  });
+  const removeFilling = (id: string) => setGame(prev => {
+    const s = prev.tableCook, k = s?.kimbap; if (!s || !k || k.stage !== 'fill') return prev;
+    const i = k.fillings.lastIndexOf(id); if (i < 0) return prev;
+    return { ...prev, tableCook: { ...s, kimbap: { ...k, fillings: k.fillings.filter((_, j) => j !== i) } } };
   });
   const rollCost = (kb?.fillings ?? []).reduce((n, id) => n + (findFilling(id)?.cost ?? 0), 0);
   const rollUp = () => {
@@ -240,9 +245,9 @@ export default function TableCookPanel({ game, setGame }: { game: GameState; set
         return <div>
           {kb.stage === 'fill' && <>
             <p className="text-[11px] text-slate-500 mb-1">속재료 2~{KIMBAP_MAX_FILLINGS}개 {kb.fillings.length >= 2 && <b className="text-teal-800">→ {rec.name}{rec.bonus > 1 ? ` (맛 x${rec.bonus})` : ''}</b>}</p>
-            <div className="cook-row mb-1.5">{KIMBAP_FILLINGS.map(f => { const on = kb.fillings.includes(f.id); return <button key={f.id} type="button" aria-pressed={on} onClick={() => toggleFilling(f.id)} className={`cook-chip ${on ? 'on' : ''}`}>
-              <span className="cook-chip-icon">{f.icon}</span><span className="cook-chip-name">{f.name}</span><span className="cook-chip-cost">{f.cost ? `🐚${f.cost}` : '무료'}</span>
-            </button>; })}</div>
+            <div className="cook-row mb-1.5">{KIMBAP_FILLINGS.map(f => { const n = kb.fillings.filter(x => x === f.id).length; return <div key={f.id} className="relative flex-none"><button type="button" aria-pressed={n > 0} onClick={() => toggleFilling(f.id)} className={`cook-chip ${n ? 'on' : ''}`}>
+              <span className="cook-chip-icon">{f.icon}</span><span className="cook-chip-name">{f.name}{n > 1 ? ` ×${n}` : ''}</span><span className="cook-chip-cost">{f.cost ? `🐚${f.cost}` : '무료'}</span>
+            </button>{n > 0 && <button type="button" aria-label={`${f.name} 하나 빼기`} onClick={() => removeFilling(f.id)} className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-400 text-white text-xs font-black leading-none">−</button>}</div>; })}</div>
             <button type="button" onClick={rollUp} disabled={kb.fillings.length < 2 || getShells(game) < rollCost} className="w-full rounded-2xl bg-amber-400 text-white font-black py-2 text-sm disabled:opacity-40">🍙 돌돌 말기{rollCost ? ` · 🐚 ${rollCost}` : ''}</button>
           </>}
           {kb.stage === 'rolling' && <p className="text-sm font-bold text-teal-800 py-3 text-center animate-pulse">김발로 돌돌돌… 꾹꾹 💪</p>}

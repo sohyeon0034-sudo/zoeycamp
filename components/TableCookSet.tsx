@@ -72,15 +72,16 @@ function SearMarks({ w, d, y, sear, n = 3 }: { w: number; d: number; y: number; 
 
 function PieceShape({ shape, mat, fat, sear, veins, cut }: { shape: IngredientShape; mat: THREE.Material; fat: THREE.Material; sear: THREE.Material; veins?: THREE.Material; cut?: { w: number; d: number; h: number; marble: number } }) {
   switch (shape) {
-    case 'belly': { const L = 0.12, D = 0.045;
-      // Real 삼겹살: a long flat strip whose cut sides show stacked layers (fat, meat, a thin fat seam, meat,
-      // a fat cap), slightly uneven, with fine fat streaks across the top face.
-      const layers: Array<[THREE.Material, number, number]> = [[fat, 0.003, 0], [mat, 0.004, 0.002], [fat, 0.002, -0.001], [mat, 0.006, 0.0015]];
-      let y = 0;
+    case 'belly': { const L = 0.13, H = 0.011;
+      // 삼겹살 as it lies on the grill: the sliced side faces up, so lean meat and fat show as lengthwise stripes
+      // (fat edge, meat, thin fat seam, meat, fat), slightly uneven and wavy like a real slice.
+      const bands: Array<[THREE.Material, number]> = [[fat, 0.008], [mat, 0.011], [fat, 0.004], [mat, 0.013], [fat, 0.006], [mat, 0.006], [fat, 0.005]];
+      const D = bands.reduce((n, [, w]) => n + w, 0);
+      let z = -D / 2;
       return <group>
-        {layers.map(([m, h, wob], i) => { const cy = y + h / 2; y += h; return <RoundedBox key={i} args={[L + wob, h, D - Math.abs(wob)]} radius={Math.min(0.0016, h * 0.45)} smoothness={2} position={[0, cy, 0]} material={m} />; })}
-        {veins && <mesh material={veins} position={[0, y + 0.0004, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[L * 0.96, D * 0.9]} /></mesh>}
-        <SearMarks w={L - 0.01} d={D - 0.004} y={y + 0.0008} sear={sear} n={3} />
+        {bands.map(([m, w], i) => { const cz = z + w / 2; z += w; return <group key={i} position={[0, H / 2, cz]}>
+          <RoundedBox args={[L - (i % 2) * 0.003, H - (m === fat ? 0.0012 : 0), w + 0.0006]} radius={Math.min(0.002, w * 0.3)} smoothness={2} material={m} />
+        </group>; })}
       </group>; }
     case 'slab': { const c = cut ?? { w: 0.11, d: 0.075, h: 0.02, marble: 0.5 }; return <group>
       <RoundedBox args={[c.w, c.h, c.d]} radius={Math.min(0.008, c.h * 0.45)} smoothness={3} position={[0, c.h / 2, 0]} material={mat} />
@@ -160,7 +161,15 @@ function PieceShape({ shape, mat, fat, sear, veins, cut }: { shape: IngredientSh
     </group>;
     case 'scallion': return <mesh material={mat} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.011, 0.011, 0.08, 10]} /></mesh>;
     case 'pepper': return <mesh material={mat} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, 0.8]}><capsuleGeometry args={[0.012, 0.055, 6, 10]} /></mesh>;
-    case 'kimchi': return <group>{[0, 1].map(i => <mesh key={i} material={mat} position={[i * 0.02 - 0.01, i * 0.006, 0]} rotation={[-Math.PI / 2, 0, i * 0.8]} scale={[1.3, 1, 1]}><circleGeometry args={[0.03, 8]} /></mesh>)}</group>;
+    case 'kimchi': return <group>
+      {/* Napa kimchi: flat cabbage pieces (a pale pinkish rib with a wavy red leaf), chili flakes, a scallion ring */}
+      {[[0, 0, 0.3], [0.024, 0.003, -1.1], [-0.02, 0.006, 2.0]].map(([x, y, r], k) => <group key={k} position={[x, 0.002 + y, (k - 1) * 0.012]} rotation={[0, r, 0]}>
+        <mesh position={[0, 0.0008, -0.004]}><boxGeometry args={[0.016, 0.0028, 0.042]} /><meshStandardMaterial color="#f2b49a" roughness={0.35} /></mesh>
+        {[[-0.013, 0.008, 0.016], [0.013, 0.01, 0.015], [-0.01, 0.024, 0.014], [0.011, 0.025, 0.013], [0, 0.034, 0.014]].map(([lx, lz, lr], i) => <mesh key={i} material={mat} position={[lx, 0.001 + i * 0.0004, lz - 0.01]} rotation={[0, i * 0.9, 0]}><cylinderGeometry args={[lr, lr, 0.0016, 7]} /></mesh>)}
+        {Array.from({ length: 7 }, (_, i) => <mesh key={`f${i}`} position={[Math.cos(i * 2.2) * 0.013, 0.0045, 0.008 + Math.sin(i * 2.2) * 0.016]}><boxGeometry args={[0.0028, 0.0012, 0.0022]} /><meshStandardMaterial color="#9e1409" /></mesh>)}
+      </group>)}
+      <mesh position={[0.008, 0.008, 0.016]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.0045, 0.0016, 5, 10]} /><meshStandardMaterial color="#6fbf4a" /></mesh>
+    </group>;
     case 'garlic': return <mesh material={mat} scale={[1, 1.2, 1]}><sphereGeometry args={[0.017, 10, 8]} /></mesh>;
     case 'rawegg': return <group>
       {/* Cracked raw egg: a watery, see-through white that sets opaque, around a glossy yolk that slowly mattes over */}
@@ -283,6 +292,8 @@ function Piece({ piece, cooker, pos, surfaceY }: { piece: TablePiece; cooker: Co
     onPointerUp={e => { e.stopPropagation(); window.dispatchEvent(new CustomEvent('zc-table-piece', { detail: { uid: piece.uid } })); }}>
     {ing.shape === 'ramyeon' ? <RamenNoodles piece={piece} mat={mat} cooker={cooker} /> : <PieceShape shape={ing.shape} mat={mat} fat={fat} sear={sear} veins={veins} cut={ing.cut} />}
     <mesh ref={spark} visible={false}><octahedronGeometry args={[0.012, 0]} /><meshBasicMaterial color="#fff6b0" /></mesh>
+    {/* Generous invisible tap target so flipping / eating by tapping the food itself is easy on a phone */}
+    <mesh position={[0, 0.02, 0]}><sphereGeometry args={[0.055, 8, 6]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
   </group>;
 }
 

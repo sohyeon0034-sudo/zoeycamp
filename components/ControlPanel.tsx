@@ -27,6 +27,8 @@ interface ControlPanelProps {
   isEditMode: boolean;
   setIsEditMode: (value: boolean) => void;
   panelMode?: 'FULL' | 'WEATHER';
+  /** Close the weather panel entirely. */
+  onClose?: () => void;
 }
 
 const WATER_THEME_OPTIONS = [
@@ -54,7 +56,8 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
   onRotateItem,
   isEditMode,
   setIsEditMode,
-  panelMode = 'FULL'
+  panelMode = 'FULL',
+  onClose
 }) => {
   // Start decorating from scratch: remove every placed object (tents stay). The previous layout is kept for undo.
   /** Finer furniture groups for the decorate catalog, by item id. */
@@ -594,9 +597,11 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
       >
         <div className="w-5" /> {/* Spacer for centering */}
         <h2 className="text-sm font-black text-slate-700 text-center tracking-wide">{isWeatherOnly ? '날씨와 분위기' : '나의 섬 꾸미기'}</h2>
-        <button className="text-slate-400 hover:text-slate-600">
+        {isWeatherOnly && onClose
+          ? <button type="button" aria-label="닫기" className="w-7 h-7 rounded-full text-slate-500 hover:bg-white/70 font-black" onClick={e => { e.stopPropagation(); onClose(); }}>✕</button>
+          : <button className="text-slate-400 hover:text-slate-600">
           {isMinimized ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-        </button>
+        </button>}
       </div>
 
       {/* Screen Content */}

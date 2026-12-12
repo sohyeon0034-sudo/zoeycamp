@@ -1166,7 +1166,7 @@ function App() {
           {([['CUSTOM_1','음악 1'],['CUSTOM_2','음악 2'],['WAVE','파도 소리'],['PEACEFUL','잔잔한 음악'],['RAIN','빗소리'],['OFF','음악 끄기']] as const).map(([id,label]) => <button key={id} onClick={() => handleBgmSelect(id)} className={`w-full px-3 py-3 rounded-xl flex justify-between text-xs ${id === 'OFF' ? (!isBgmOn ? 'bg-emerald-100' : '') : isBgmOn && bgmType === id ? 'bg-emerald-100 text-teal-900 font-bold' : 'text-slate-600 hover:bg-slate-50'}`} aria-pressed={id === 'OFF' ? !isBgmOn : isBgmOn && bgmType === id}><span>{label}</span>{(id === 'OFF' ? !isBgmOn : isBgmOn && bgmType === id) && <Check size={14} />}</button>)}
         </div>}
       >
-        {(isEditMode || isWeatherPanelOpen) && <ControlPanel gameState={gameState} setGameState={setGameState} selectedItemId={selectedItemId} setSelectedItemId={setSelectedItemId} onRemoveItem={handleRemoveItem} onRotateItem={handleRotateItem} isEditMode={isEditMode} setIsEditMode={setIsEditMode} panelMode={isEditMode ? 'FULL' : 'WEATHER'} />}
+        {(isEditMode || isWeatherPanelOpen) && <ControlPanel gameState={gameState} setGameState={setGameState} selectedItemId={selectedItemId} setSelectedItemId={setSelectedItemId} onRemoveItem={handleRemoveItem} onRotateItem={handleRotateItem} isEditMode={isEditMode} setIsEditMode={setIsEditMode} panelMode={isEditMode ? 'FULL' : 'WEATHER'} onClose={() => setIsWeatherPanelOpen(false)} />}
       </GameHUD>
     </div>
   );
