@@ -65,17 +65,22 @@ export default function PoseLab() {
   const [outfit, setOutfit] = useState('LAVENDER_CARDIGAN');
   const [yaw, setYaw] = useState(0);
   const cols = 6;
+  // ?only=IDLE,SIT  ?zoom=150  ?cy=1.1 — look closely at a few poses.
+  const qp = new URLSearchParams(window.location.search);
+  const only = qp.get('only')?.split(',');
+  const zoomQ = qp.get('zoom') ? Number(qp.get('zoom')) : null;
+  const cy = qp.get('cy') ? Number(qp.get('cy')) : null;
   return <div style={{ position: 'fixed', inset: 0, background: '#e9efe9' }}>
     <div style={{ position: 'absolute', zIndex: 2, top: 8, left: 8, display: 'flex', gap: 6, flexWrap: 'wrap', maxWidth: '96vw' }}>
       <select value={outfit} onChange={e => setOutfit(e.target.value)} aria-label="outfit">{AVATAR_OUTFITS.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
       {[0, Math.PI / 2, Math.PI, -Math.PI / 2].map((y, i) => <button key={i} onClick={() => setYaw(y)} style={{ background: yaw === y ? '#2f6f57' : '#fff', color: yaw === y ? '#fff' : '#000', borderRadius: 6, padding: '2px 8px' }}>{['front', 'right', 'back', 'left'][i]}</button>)}
     </div>
     <KeyboardControls map={[{ name: 'forward', keys: ['ArrowUp'] }, { name: 'backward', keys: ['ArrowDown'] }, { name: 'left', keys: ['ArrowLeft'] }, { name: 'right', keys: ['ArrowRight'] }, { name: 'jump', keys: ['Space'] }]}>
-      <Canvas orthographic camera={{ position: faces ? [0, 1.25, 30] : [0, -6, 30], zoom: faces ? 150 : 42 }}>
+      <Canvas orthographic camera={{ position: cy !== null ? [0, cy, 30] : faces ? [0, 1.25, 30] : [0, -6, 30], zoom: zoomQ ?? (faces ? 150 : 42) }}>
         <ambientLight intensity={0.9} />
         <directionalLight position={[5, 10, 8]} intensity={1.2} />
-        {(faces ? FACE_CASES : CASES).map((c, i) => <Cell key={c.label} c={c} x={(i % cols - (cols - 1) / 2) * 1.6} rowY={-Math.floor(i / cols) * 2.3} outfit={outfit} yaw={yaw} />)}
-        <OrbitControls target={faces ? [0, 1.25, 0] : [0, -6, 0]} />
+        {(faces ? FACE_CASES : CASES).filter(c => !only || only.includes(c.label)).map((c, i) => <Cell key={c.label} c={c} x={(i % cols - (cols - 1) / 2) * 1.6} rowY={-Math.floor(i / cols) * 2.3} outfit={outfit} yaw={yaw} />)}
+        <OrbitControls target={cy !== null ? [0, cy, 0] : faces ? [0, 1.25, 0] : [0, -6, 0]} />
       </Canvas>
     </KeyboardControls>
   </div>;

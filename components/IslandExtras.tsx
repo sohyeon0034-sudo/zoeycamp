@@ -3,7 +3,7 @@ import DecorLight from './DecorLight';
 import { necklacePoint } from './character/CharacterFit';
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Text } from '@react-three/drei';
+import { RoundedBox, Text } from '@react-three/drei';
 import * as THREE from 'three';
 
 export const RainShelter = ({ lit = false }: { lit?: boolean }) => (
@@ -96,13 +96,42 @@ export const BaliItem = ({ kind, lit = true }: { kind: string; lit?: boolean }) 
       {Array.from({ length: 5 }, (_, p) => <mesh key={p} position={[Math.cos(p * 1.256) * 0.055, 0, Math.sin(p * 1.256) * 0.055]} scale={[1, 0.3, 1]}><sphereGeometry args={[0.055, 8, 6]} /><meshStandardMaterial color={i % 2 ? '#fff0ba' : '#f3a0b5'} /></mesh>)}
     </group>)}
   </group>;
-  if (kind === 'stone_lantern') return <group>
-    <mesh position={[0, 0.12, 0]}><boxGeometry args={[0.65, 0.24, 0.65]} /><meshStandardMaterial color="#7b8174" /></mesh>
-    <mesh position={[0, 0.45, 0]}><boxGeometry args={[0.26, 0.6, 0.26]} /><meshStandardMaterial color="#8f9385" /></mesh>
-    {[-0.24, 0.24].flatMap(x => [-0.24, 0.24].map(z => <mesh key={`${x}${z}`} position={[x, 0.9, z]}><boxGeometry args={[0.08, 0.45, 0.08]} /><meshStandardMaterial color="#7b8174" /></mesh>))}
-    <group position={[0, 0.92, 0]}><WarmLantern lit={lit} /></group>
-    <mesh position={[0, 1.25, 0]} rotation={[0, Math.PI / 4, 0]}><coneGeometry args={[0.6, 0.35, 4]} /><meshStandardMaterial color="#737a6a" /></mesh>
-  </group>;
+  if (kind === 'stone_lantern') {
+    // Balinese temple lantern: stepped base, carved column, a chamber with arched windows,
+    // a three-tier roof with lifted corners, soft moss and a frangipani offering at its feet.
+    const stone = '#a49c8a', light = '#bdb5a2', dark = '#857d6c', moss = '#8fae6e';
+    const mat = (c: string) => <meshStandardMaterial color={c} roughness={0.95} />;
+    return <group>
+      {[[0.78, 0.1, 0.05], [0.64, 0.1, 0.15], [0.5, 0.08, 0.24]].map(([w, h, y], i) => <RoundedBox key={i} args={[w, h, w]} radius={0.025} smoothness={2} position={[0, y, 0]}>{mat(i % 2 ? light : stone)}</RoundedBox>)}
+      {/* Moss creeping over the base */}
+      {[[0.3, 0.1, 0.32], [-0.33, 0.1, -0.2], [0.22, 0.2, -0.26]].map(([x, y, z], i) => <mesh key={i} position={[x, y, z]} scale={[1, 0.35, 1]}><sphereGeometry args={[0.07, 10, 8]} /><meshStandardMaterial color={moss} roughness={1} /></mesh>)}
+      {/* Carved octagonal column with a band */}
+      <mesh position={[0, 0.5, 0]}><cylinderGeometry args={[0.13, 0.16, 0.55, 8]} />{mat(stone)}</mesh>
+      <mesh position={[0, 0.5, 0]}><cylinderGeometry args={[0.175, 0.175, 0.07, 8]} />{mat(dark)}</mesh>
+      <mesh position={[0, 0.8, 0]}><cylinderGeometry args={[0.3, 0.17, 0.1, 8]} />{mat(light)}</mesh>
+      {/* Lantern chamber: four corner posts, arched windows glowing from inside */}
+      {[-1, 1].flatMap(x => [-1, 1].map(z => <mesh key={`${x}${z}`} position={[x * 0.19, 1.02, z * 0.19]}><boxGeometry args={[0.07, 0.36, 0.07]} />{mat(stone)}</mesh>))}
+      {[0, Math.PI / 2, Math.PI, -Math.PI / 2].map(r => <group key={r} rotation={[0, r, 0]}>
+        <mesh position={[0, 1.18, 0.2]}><boxGeometry args={[0.34, 0.06, 0.04]} />{mat(light)}</mesh>
+        <mesh position={[0, 1.08, 0.2]} rotation={[0, 0, Math.PI]}><torusGeometry args={[0.1, 0.018, 6, 14, Math.PI]} />{mat(light)}</mesh>
+      </group>)}
+      <mesh position={[0, 1.0, 0]}><boxGeometry args={[0.3, 0.3, 0.3]} /><meshStandardMaterial color={lit ? '#ffe3a3' : '#d8cfb6'} emissive="#ffbd62" emissiveIntensity={lit ? 1.1 : 0} transparent opacity={0.85} /></mesh>
+      <group position={[0, 1.0, 0]}><WarmLantern lit={lit} /></group>
+      {/* Three-tier roof with upturned corners and a lotus finial */}
+      {[[0.66, 0.08, 1.27], [0.48, 0.07, 1.39], [0.3, 0.06, 1.5]].map(([w, h, y], i) => <group key={i} position={[0, y, 0]}>
+        <mesh rotation={[0, Math.PI / 4, 0]}><cylinderGeometry args={[w * 0.5, w * 0.72, h, 4]} />{mat(i % 2 ? light : stone)}</mesh>
+        {[0, 1, 2, 3].map(c => <mesh key={c} position={[Math.cos(c * Math.PI / 2 + Math.PI / 4) * w * 0.66, h * 0.6, Math.sin(c * Math.PI / 2 + Math.PI / 4) * w * 0.66]} rotation={[0, -(c * Math.PI / 2 + Math.PI / 4), 0.6]}><coneGeometry args={[0.025, 0.09, 6]} />{mat(dark)}</mesh>)}
+      </group>)}
+      <mesh position={[0, 1.6, 0]}><sphereGeometry args={[0.07, 12, 10]} />{mat(light)}</mesh>
+      <mesh position={[0, 1.7, 0]}><coneGeometry args={[0.035, 0.12, 8]} />{mat(stone)}</mesh>
+      {/* Frangipani offering on the step */}
+      <group position={[0.2, 0.2, 0.26]}>
+        <mesh scale={[1, 0.35, 1]}><cylinderGeometry args={[0.08, 0.06, 0.05, 10]} /><meshStandardMaterial color="#c9a86a" /></mesh>
+        {[0, 1, 2, 3, 4].map(i => <mesh key={i} position={[Math.cos(i * 1.256) * 0.03, 0.02, Math.sin(i * 1.256) * 0.03]} rotation={[-Math.PI / 2 + 0.3, 0, i * 1.256]} scale={[1, 0.55, 1]}><circleGeometry args={[0.025, 10]} /><meshStandardMaterial color="#fffaf0" side={THREE.DoubleSide} /></mesh>)}
+        <mesh position={[0, 0.028, 0]}><sphereGeometry args={[0.012, 8, 6]} /><meshStandardMaterial color="#ffcf4a" /></mesh>
+      </group>
+    </group>;
+  }
   if (kind === 'bamboo_torch') return <group>
     <mesh position={[0, 0.85, 0]}><cylinderGeometry args={[0.055, 0.075, 1.7, 8]} /><meshStandardMaterial color="#a4844e" /></mesh>
     <mesh position={[0, 1.72, 0]}><cylinderGeometry args={[0.15, 0.08, 0.25, 8]} /><meshStandardMaterial color="#66472f" /></mesh>

@@ -87,7 +87,7 @@ function decorateIceland(base: GameState): GameState {
     time: TimeOfDay.NIGHT,
     weather: WeatherType.SNOWY,
     waterTheme: WaterTheme.BLUE,
-    tents: [{ ...base.tents[0], id: 'iceland_tent', type: 'WINDOW', size: 'MEDIUM', pattern: 'NAVY_STARS', isLit: true, isDoorOpen: true, position: [-9, 0, 4] }],
+    tents: [{ ...base.tents[0], id: 'iceland_tent', type: 'WINDOW', size: 'MEDIUM', pattern: 'SKY_CLOUD', isLit: true, isDoorOpen: true, position: [-9, 0, 4] }],
     placedItems: items,
     pets: [{ ...base.pets[0], id: 'host_pet', name: 'Snaer', type: 'Maltese', position: [-3, 0, 3] }],
     partners: [{ ...base.avatar, id: 'friend_host', outfit: 'GREY_HOODIE', hairstyle: 'BUN_GREEN', accessories: [], position: [2, 0, 3] }],

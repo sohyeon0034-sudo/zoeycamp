@@ -47,7 +47,7 @@ export function decorateBaliRetreat(base: GameState): GameState {
     cameraMode: 'ISLAND',
     restingTentId: null,
     cookingJob: null,
-    tents: [{ id: 'bali_living_tent', type: 'WINDOW', size: 'LARGE', pattern: 'BOTANICAL', rug: 'ETHNIC', isLit: true, isDoorOpen: true, position: [5, 0, -6] }],
+    tents: [{ id: 'bali_living_tent', type: 'WINDOW', size: 'LARGE', pattern: 'SAGE_SPRIG', rug: 'JUTE_ROUND', isLit: true, isDoorOpen: true, position: [5, 0, -6] }],
     placedItems: items,
     avatar: { ...base.avatar, position: [0,0,8], rotation: [0,0,0], pose: 'IDLE' },
     pets: base.pets.map((pet, i) => ({ ...pet, position: [-1 - i * 0.8, 0, 7] })),

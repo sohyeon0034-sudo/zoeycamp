@@ -115,7 +115,6 @@ export const AVAILABLE_ITEMS: ItemBlueprint[] = [
   { id: 'festoon_lights', name: '감성 전구 가랜드', icon: '💡', category: ItemCategory.DECORATION },
   { id: 'bamboo_torch', name: '대나무 횃불 조명', icon: '🔥', category: ItemCategory.DECORATION },
   { id: 'rain_shelter', name: '비를 피하는 오두막', icon: '🛖', category: ItemCategory.FURNITURE },
-  { id: 'ev_car', name: '캠핑카', icon: '🚙', category: ItemCategory.VEHICLE },
   { id: 'sunbed', name: '선베드', icon: '🏖️', category: ItemCategory.FURNITURE },
   { id: 'picnic_mat', name: '피크닉 매트', icon: '🏁', category: ItemCategory.FURNITURE },
   { id: 'orange_mat', name: '동그란 매트', icon: '🟠', category: ItemCategory.FURNITURE },
@@ -275,24 +274,22 @@ export const PET_TYPES = [
 
 export const TENT_PATTERNS = [
     { id: 'MINT_STRIPES', name: '민트 해변 스트라이프', icon: '🌊' },
-    { id: 'SAND_GINGHAM', name: '모래빛 깅엄 체크', icon: '🧺' },
-    { id: 'BOTANICAL', name: '보태니컬 리프', icon: '🌿' },
-    { id: 'NAVY_STARS', name: '별이 빛나는 밤', icon: '🌌' },
-    { id: 'TERRACOTTA', name: '테라코타 기하학', icon: '🔶' },
-    { id: 'ORANGE', name: 'Classic Orange', icon: '🟠' },
-    { id: 'RED', name: 'Red', icon: '🔴' },
-    { id: 'DOTS', name: 'Black & Dots', icon: '⚫' },
-    { id: 'RAINBOW', name: 'Rainbow', icon: '🌈' },
-    { id: 'HEARTS', name: 'Pink Hearts', icon: '💖' },
-    { id: 'YELLOW_STARS', name: 'Yellow Stars', icon: '⭐' },
-    { id: 'KHAKI_OUTDOOR', name: 'Khaki Outdoor', icon: '🏕️' },
+    { id: 'PEACH_SCALLOP', name: '복숭아 스캘럽', icon: '🍑' },
+    { id: 'LEMON_GINGHAM', name: '레몬 깅엄', icon: '🍋' },
+    { id: 'LILAC_DAISY', name: '라일락 데이지', icon: '🌼' },
+    { id: 'SKY_CLOUD', name: '하늘 구름', icon: '☁️' },
+    { id: 'SAGE_SPRIG', name: '세이지 새싹', icon: '🌿' },
+    { id: 'CORAL_WAVE', name: '코랄 물결', icon: '🪸' },
+    { id: 'CREAM_BERRY', name: '크림 딸기', icon: '🍓' },
 ];
 
 export const RUG_OPTIONS = [
-    { id: 'ETHNIC', name: 'Ethnic Brown', icon: '🟤' },
-    { id: 'BLUE_FUR', name: 'Blue Mustang', icon: '🔵' },
-    { id: 'SILVER', name: 'Silver Foil', icon: '💿' },
-    { id: 'VINTAGE', name: 'Vintage Cloth', icon: '📜' },
+    { id: 'CLOUD_SHAG', name: '구름 털러그', icon: '☁️' },
+    { id: 'PASTEL_RINGS', name: '파스텔 링 러그', icon: '🌈' },
+    { id: 'JUTE_ROUND', name: '라탄 원형 러그', icon: '🧺' },
+    { id: 'BERBER', name: '베르베르 다이아', icon: '🔶' },
+    { id: 'MINT_CHECK', name: '민트 체크 러그', icon: '🟩' },
+    { id: 'DAISY_MAT', name: '데이지 꽃 러그', icon: '🌼' },
 ];
 
 /** Items that only arrive as gifts (not in the shop). */

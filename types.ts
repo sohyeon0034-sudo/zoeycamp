@@ -54,12 +54,14 @@ export type TentSize = 'SMALL' | 'MEDIUM' | 'LARGE';
 
 export interface TentState {
   id: string;
-  type: 'TRIANGLE' | 'SQUARE' | 'WINDOW' | 'OUTDOOR';
+  type: 'TRIANGLE' | 'SQUARE' | 'WINDOW' | 'OUTDOOR' | 'CAMPER';
   /** A small TV set up inside the tent. */
   tv?: boolean;
   size: TentSize;
-  pattern: 'ORANGE' | 'RED' | 'DOTS' | 'RAINBOW' | 'HEARTS' | 'YELLOW_STARS' | 'KHAKI_OUTDOOR' | 'MINT_STRIPES' | 'SAND_GINGHAM' | 'BOTANICAL' | 'NAVY_STARS' | 'TERRACOTTA';
-  rug: 'ETHNIC' | 'BLUE_FUR' | 'SILVER' | 'VINTAGE'; 
+  /** One of TENT_PATTERNS (older saves may still hold retired ids; they still draw). */
+  pattern: string;
+  /** One of RUG_OPTIONS; retired ids fall back to the first rug. */
+  rug: string;
   isLit: boolean;
   isDoorOpen: boolean;
   position: [number, number, number];

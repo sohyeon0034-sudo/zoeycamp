@@ -41,7 +41,10 @@ export function ItemIcon({ id, icon, size = 44 }: { id: string; icon: string; si
 
 const fakeItem = (itemId: string): GameItem => ({ id: `thumb-${itemId}`, itemId, name: '', icon: '', category: ItemCategory.DECORATION, position: [0, 0, 0], rotation: [0, 0, 0], itemState: {} } as GameItem);
 
-export function ThumbBaker({ render }: { render: (item: GameItem) => React.ReactNode }) {
+/**
+ * `render` gets a thumbnail key: a plain item id, or `outfit:ID`, `shoes:ID`, `hair:ID`, `acc:ID`, `tent:PATTERN`.
+ */
+export function ThumbBaker({ render }: { render: (key: string, item: GameItem) => React.ReactNode }) {
   const gl = useThree(s => s.gl);
   const [current, setCurrent] = useState<string | null>(null);
   const frames = useRef(0);
@@ -72,6 +75,12 @@ export function ThumbBaker({ render }: { render: (item: GameItem) => React.React
     frames.current += 1;
     if (frames.current < 3) return; // let the model mount and settle
     const box = new THREE.Box3().setFromObject(holder.current);
+    // Close-ups: shoes show the feet, hairstyles the head.
+    if (!box.isEmpty()) {
+      const h = box.max.y - box.min.y;
+      if (current.startsWith('shoes:')) box.max.y = box.min.y + h * 0.24;
+      else if (current.startsWith('hair:') || current.startsWith('acc:')) box.min.y = box.max.y - h * 0.55;
+    }
     if (box.isEmpty() || !isFinite(box.min.x)) {
       failed.add(current);
     } else {
@@ -106,5 +115,5 @@ export function ThumbBaker({ render }: { render: (item: GameItem) => React.React
     window.dispatchEvent(new CustomEvent(EVT, { detail: done }));
   });
 
-  return current ? createPortal(<group ref={holder} key={current}>{render(fakeItem(current))}</group>, scene) : null;
+  return current ? createPortal(<group ref={holder} key={current}>{render(current, fakeItem(current))}</group>, scene) : null;
 }

@@ -22,6 +22,7 @@ import { BeachCrabs, SwimTube, ToyFish, ToyFishVariant } from './SeaToys';
 import { PINE_COLORS, SmoothPine, SmoothRoundTree } from './SmoothNature';
 import { BigBlush, HappyEyes, HappyMouth, HeadEmotes, OutfitPoof, type EmoteKind, type FaceMood } from './FaceFX';
 import { ThumbBaker } from './ItemThumbs';
+import { paintTentPattern } from './TentLooks';
 import { setLampDarkness } from './DecorLight';
 import { addRest, COCKTAILS, TABLE_ITEM_IDS, currentRest, getStats, isBusy, MAX_PHOTOS, QUICK_ACTIONS, SLIDE_LOOP_MS, CRAFT_GOODS, SELFCARE_KINDS, PADDLE_LOOP, SWIM_LANE, UKE_SONGS, VOLUNTEER_TASKS, startActivity, seaStationId } from '../services/timedActivities';
 import { TableCookSet } from './TableCookSet';
@@ -51,7 +52,7 @@ import { generatePetThought } from '../services/geminiService';
 import { DoorOpen } from 'lucide-react';
 
 // --- Constants ---
-const MOVEMENT_SPEED = 4;
+const MOVEMENT_SPEED = 5.2;
 const ISLAND_RADIUS = 22;
 const ISLAND_TOP_Y = 0;
 const ISLAND_HEIGHT = 0.6;
@@ -193,6 +194,11 @@ const createPatternTexture = (type: string) => {
     canvas.height = 512;
     const ctx = canvas.getContext('2d')!;
     
+    if (paintTentPattern(ctx, type)) {
+        const t = new THREE.CanvasTexture(canvas);
+        t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+        return t;
+    }
     if (['MINT_STRIPES', 'SAND_GINGHAM', 'BOTANICAL', 'NAVY_STARS', 'TERRACOTTA'].includes(type)) {
         ctx.fillStyle = type === 'NAVY_STARS' ? '#243e58' : type === 'TERRACOTTA' ? '#efd6bd' : '#f8f1dc';
         ctx.fillRect(0, 0, 512, 512);
@@ -3808,7 +3814,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         if (leftArm.current) leftArm.current.rotation.set(0, 0, -2.5 - w);
         if (rightArm.current) rightArm.current.rotation.set(0, 0, 2.5 + w);
     }
-    if (umbrella && avatar.pose === 'IDLE' && rightArm.current) rightArm.current.rotation.set(-0.55 + (isMoving ? Math.sin(state.clock.elapsedTime * 6) * 0.04 : 0), 0, 0.28);
+    if (umbrella && avatar.pose === 'IDLE' && rightArm.current) rightArm.current.rotation.set(-0.55 + (isMoving ? Math.sin(state.clock.elapsedTime * 6) * 0.04 : 0), 0, 0.42);
   });
 
   const skinToneMap: Record<string, string> = {
@@ -4482,7 +4488,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
               {avatar.pose === 'ACT' && mealId?.startsWith('show:') && <group position={[0.06, -(taperH + armHUsed + handHUsed / 2) - 0.08, 0.04]} rotation={[Math.PI / 2, 0, 0]}>
                   <CraftGoodModel id={mealId.slice(5)} />
               </group>}
-              {umbrella && avatar.pose === 'IDLE' && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.02]} rotation={[0.55, 0, 0.03]}>
+              {umbrella && avatar.pose === 'IDLE' && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.02]} rotation={[0.55, 0, -0.62]}>
                   {/* Shaft runs straight up; canopy sits just over the head. */}
                   {/* Held at the side: the shaft runs up past the big head and the canopy covers it from above. */}
                   <mesh position={[0, 0.64, 0]}><cylinderGeometry args={[0.012, 0.012, 1.48, 6]} /><meshStandardMaterial color="#f5f0e6" /></mesh>
@@ -6107,6 +6113,21 @@ const GameCanvas = ({
         };
     }, [actionMenu, actionMenuOffsets, applyActionPose, getOffsetPosition, gameState.placedItems, gameState.tents, gameState.cameraMode, onTentMusic, setGameState]);
 
+    // Catalog/picker pictures: items, the character in an outfit/shoes/hair/accessory, or a tent pattern.
+    const thumbRef = useRef<THREE.Group>(null);
+    const renderThumb = (key: string, item: GameItem) => {
+        const [kind, id] = key.includes(':') ? key.split(':') : ['item', key];
+        if (kind === 'item') return renderItemVisual(item);
+        if (kind === 'tent') {
+            const base = gameState.tents[0];
+            return base ? <TentMesh tent={{ ...base, position: [0, 0, 0], rotation: [0, 0.4, 0], pattern: id as any }} /> : null;
+        }
+        const a = gameState.avatar;
+        const avatar: AvatarState = { ...a, pose: 'IDLE', position: [0, 0, 0], rotation: [0, 0.35, 0],
+            ...(kind === 'outfit' ? { outfit: id as any } : kind === 'shoes' ? { shoes: id as any } : kind === 'hair' ? { hairstyle: id as any } : kind === 'acc' ? { accessories: [id as any] } : {}) };
+        return <Player avatar={avatar} playerRef={thumbRef} isPartner getGroundY={() => 0} />;
+    };
+
     // What a placed item looks like (shared by the island and the decorate-catalog thumbnails).
     const renderItemVisual = (item: GameItem) => <>
                             {item.itemId === 'tree_pine' && <Tree type={0} />}
@@ -6397,7 +6418,7 @@ const GameCanvas = ({
                         </DraggableObject>
                     ))}
 
-                    {isEditMode && <ThumbBaker render={renderItemVisual} />}
+                    {isEditMode && <ThumbBaker render={renderThumb} />}
                     {gameState.placedItems.filter((item: GameItem) => item.id !== gameState.activeBikeId).map(item => (
                         <DraggableObject 
                             key={item.id} 

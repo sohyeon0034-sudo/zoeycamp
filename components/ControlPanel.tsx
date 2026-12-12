@@ -11,6 +11,7 @@ import {
 import * as THREE from 'three';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ItemIcon, requestThumbs } from './ItemThumbs';
+import { rugTexture, RUG_SHAPE } from './TentLooks';
 /** Asks the game canvas to bake pictures for the items shown in the catalog. */
 const CatalogThumbs = ({ ids }: { ids: string[] }) => { const key = ids.join(','); useEffect(() => { requestThumbs(ids); }, [key]); return null; };
 
@@ -56,18 +57,22 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
   // Start decorating from scratch: remove every placed object (tents stay). The previous layout is kept for undo.
   const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
   const [hasClearBackup, setHasClearBackup] = useState(() => { try { return !!localStorage.getItem(CLEAR_BACKUP_KEY); } catch { return false; } });
+  // Asked inside the panel (two taps) instead of window.confirm, which some in-app browsers silently block.
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmRestore, setConfirmRestore] = useState(false);
   const clearIsland = () => {
-    if (gameState.activityJob || gameState.cookingJob) { alert('하고 있는 활동을 마치거나 취소한 뒤에 비울 수 있어요.'); return; }
-    if (!window.confirm(`텐트만 남기고 섬에 놓인 물건 ${gameState.placedItems.length}개를 모두 치울까요?\n'되돌리기'로 지금 배치를 다시 불러올 수 있어요.`)) return;
+    if (!confirmClear) { setConfirmClear(true); return; }
+    setConfirmClear(false);
     try { localStorage.setItem(CLEAR_BACKUP_KEY, JSON.stringify(gameState.placedItems)); setHasClearBackup(true); } catch { /* undo is best effort */ }
     setSelectedItemId(null);
-    setGameState(prev => ({ ...prev, placedItems: [] }));
+    setGameState(prev => ({ ...prev, activityJob: null, cookingJob: null, tableCook: null, placedItems: [] }));
   };
   const restoreIsland = () => {
     let saved: GameItem[] | null = null;
     try { saved = JSON.parse(localStorage.getItem(CLEAR_BACKUP_KEY) ?? 'null'); } catch { saved = null; }
     if (!Array.isArray(saved)) return;
-    if (gameState.placedItems.length && !window.confirm('지금 놓은 물건은 치우고, 비우기 전 배치로 되돌릴까요?')) return;
+    if (gameState.placedItems.length && !confirmRestore) { setConfirmRestore(true); return; }
+    setConfirmRestore(false);
     setSelectedItemId(null);
     setGameState(prev => ({ ...prev, placedItems: saved! }));
     try { localStorage.removeItem(CLEAR_BACKUP_KEY); } catch { /* ignore */ }
@@ -178,8 +183,8 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
       id: `tent_${Date.now()}`,
       type: 'TRIANGLE',
       size: 'MEDIUM',
-      pattern: 'ORANGE',
-      rug: 'ETHNIC',
+      pattern: 'PEACH_SCALLOP',
+      rug: 'CLOUD_SHAG',
       isLit: false,
       isDoorOpen: true,
       position: [(Math.random() - 0.5) * 6, 0, (Math.random() - 0.5) * 6]
@@ -355,8 +360,8 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
             <h2 className="text-base font-black text-orange-600 tracking-wide text-center">
                {isPet ? '동물 이동' : (isFriend ? '친구 이동' : '사물 배치')}
             </h2>
-            <button onClick={() => setSelectedItemId(null)} aria-label="배치 완료하고 목록으로" className="text-teal-700 bg-white px-3 py-2 rounded-xl text-xs font-bold">
-               <span>완료</span>
+            <button onClick={() => setSelectedItemId(null)} aria-label="배치 완료하고 목록으로" className="panel-done-button">
+               <span>✓ 배치 완료</span>
             </button>
           </div>
 
@@ -431,6 +436,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
       return (
         <div className="space-y-6 animate-pop">
             <div>
+              <CatalogThumbs ids={[...outfits.map(o => `outfit:${o.id}`), ...shoes.map(x => `shoes:${x.id}`), ...hairstyles.map(h => `hair:${h.id}`), ...accessories.map(a => `acc:${a.id}`)]} />
               <span className="text-[10px] font-bold text-slate-400 block mb-2">옷</span>
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
                 {outfits.map(o => (
@@ -441,7 +447,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                         target.outfit === o.id ? 'border-pink-300 bg-pink-50' : 'border-slate-100 bg-white'
                     }`}
                   >
-                     <span className="text-xl">{o.icon}</span>
+                     <ItemIcon id={`outfit:${o.id}`} icon={o.icon} size={52} />
                      <span className="text-[9px] font-bold text-slate-500 truncate w-full text-center px-1">{o.name}</span>
                   </button>
                 ))}
@@ -459,7 +465,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                         target.shoes === s.id ? 'border-blue-300 bg-blue-50' : 'border-slate-100 bg-white'
                     }`}
                   >
-                     <span className="text-xl">{s.icon}</span>
+                     <ItemIcon id={`shoes:${s.id}`} icon={s.icon} size={44} />
                      <span className="text-[9px] font-bold text-slate-500 truncate w-full text-center px-1">{s.name}</span>
                   </button>
                 ))}
@@ -476,7 +482,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                     className={`w-10 h-10 bg-white rounded-lg flex items-center justify-center text-lg shrink-0 border border-slate-100 transition-all ${target.accessories.includes(a.id) ? 'bg-purple-50 ring-2 ring-purple-300' : 'opacity-70'}`}
                     title={a.name}
                   >
-                    {a.icon}
+                    <ItemIcon id={`acc:${a.id}`} icon={a.icon} size={36} />
                   </button>
                 ))}
               </div>
@@ -509,7 +515,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                     onClick={() => updateTarget({ hairstyle: h.id })}
                     className={`px-3 py-2 bg-white rounded-lg flex flex-col items-center justify-center shrink-0 border border-slate-100 ${target.hairstyle === h.id ? 'ring-2 ring-orange-300 bg-orange-50' : ''}`}
                   >
-                    <span className="text-lg">{h.icon}</span>
+                    <ItemIcon id={`hair:${h.id}`} icon={h.icon} size={40} />
                     <span className="text-[9px] text-slate-500 font-bold">{h.name}</span>
                   </button>
                 ))}
@@ -682,7 +688,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                  {gameState.tents.map((tent, index) => {
                    const isActive = tent.id === activeTentId;
                    const sizeLabel = tent.size === 'SMALL' ? 'S' : tent.size === 'MEDIUM' ? 'M' : 'L';
-                   const tentIcon = tent.type === 'TRIANGLE' ? '⛺️' : tent.type === 'SQUARE' ? '🏠' : tent.type === 'OUTDOOR' ? '🧗' : '🏕️';
+                   const tentIcon = tent.type === 'TRIANGLE' ? '⛺️' : tent.type === 'SQUARE' ? '🏠' : tent.type === 'OUTDOOR' ? '🧗' : tent.type === 'CAMPER' ? '🚐' : '🏕️';
                    return (
                      <button
                        key={tent.id}
@@ -712,7 +718,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
              {/* Type Selection */}
              <div className="bg-slate-50 p-3 rounded-2xl">
                 <span className="text-xs font-bold text-slate-400 block mb-2">텐트 형태</span>
-                <div className="flex gap-2">
+                <div className="flex gap-2 overflow-x-auto scrollbar-hide [&>button]:min-w-[86px] [&>button]:whitespace-nowrap">
                    <button 
                       onClick={() => updateTent({ type: 'TRIANGLE' })}
                       className={`flex-1 py-2 rounded-xl flex items-center justify-center gap-2 transition-all ${activeTent.type === 'TRIANGLE' ? 'bg-orange-100 text-orange-600 border border-orange-200' : 'bg-white text-slate-400'}`}
@@ -736,6 +742,12 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                       className={`flex-1 py-2 rounded-xl flex items-center justify-center gap-2 transition-all ${activeTent.type === 'OUTDOOR' ? 'bg-orange-100 text-orange-600 border border-orange-200' : 'bg-white text-slate-400'}`}
                    >
                      <span className="text-lg">🧗</span> 아웃도어
+                   </button>
+                   <button 
+                      onClick={() => updateTent({ type: 'CAMPER' })}
+                      className={`flex-1 py-2 rounded-xl flex items-center justify-center gap-2 transition-all ${activeTent.type === 'CAMPER' ? 'bg-orange-100 text-orange-600 border border-orange-200' : 'bg-white text-slate-400'}`}
+                   >
+                     <span className="text-lg">🚐</span> 캠핑카
                    </button>
                 </div>
              </div>
@@ -770,6 +782,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
              </div>
              {/* Patterns */}
              <div className="bg-orange-50/80 p-3 rounded-2xl">
+                <CatalogThumbs ids={TENT_PATTERNS.map(p => `tent:${p.id}`)} />
                 <span className="text-xs font-bold text-orange-400 block mb-2">무늬</span>
                 <div className="flex gap-2 overflow-x-auto scrollbar-hide">
                   {TENT_PATTERNS.map(pat => (
@@ -781,7 +794,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                       }`}
                       title={pat.name}
                     >
-                      <span>{pat.icon}</span><span className="text-[9px] font-bold text-slate-600">{pat.name}</span>
+                      <ItemIcon id={`tent:${pat.id}`} icon={pat.icon} size={48} /><span className="text-[9px] font-bold text-slate-600">{pat.name}</span>
                     </button>
                   ))}
                 </div>
@@ -799,7 +812,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                         activeTent.rug === rug.id ? 'border-pink-400 bg-white' : 'border-white bg-white/50'
                       }`}
                     >
-                      <span className="text-xl">{rug.icon}</span>
+                      <img src={(rugTexture(rug.id).image as HTMLCanvasElement).toDataURL()} alt="" className={`w-11 h-11 object-cover ${RUG_SHAPE[rug.id] === 'round' ? 'rounded-full' : 'rounded-md'}`} />
                       <span className="text-[9px] font-bold text-pink-500 truncate w-full text-center px-1">{rug.name}</span>
                     </button>
                   ))}
@@ -836,6 +849,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
         {activeTab === 'NATURE' && (
           <div className="space-y-3 animate-pop">
              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">나무와 텃밭</h3>
+            <CatalogThumbs ids={AVAILABLE_ITEMS.filter(i => i.category === ItemCategory.PLANT).map(i => i.id)} />
             <div className="grid grid-cols-4 gap-1.5">
               {AVAILABLE_ITEMS.filter(i => i.category === ItemCategory.PLANT).map(item => (
                 <button
@@ -843,7 +857,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
                   onClick={() => addItem(item)}
                   className="aspect-square bg-green-50 rounded-lg flex flex-col items-center justify-center gap-0.5 hover:bg-green-100 transition-all border border-green-100 hover:border-green-300 active:scale-95"
                 >
-                  <span className="text-lg">{item.icon}</span>
+                  <ItemIcon id={item.id} icon={item.icon} size={40} />
                   <span className="text-[8px] text-green-700 font-bold truncate w-full text-center px-1 leading-tight">{item.name}</span>
                 </button>
               ))}
@@ -868,9 +882,13 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
             return `${item.name} ${item.id} ${aliases}`.toLowerCase().includes(catalogQuery.trim().toLowerCase());
           });
           return <div>
-            <div className="flex gap-2 mb-3">
-              <button type="button" onClick={clearIsland} disabled={gameState.placedItems.length === 0} className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 disabled:opacity-40">🧹 처음부터 꾸미기</button>
-              {hasClearBackup && <button type="button" onClick={restoreIsland} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600">↩️ 되돌리기</button>}
+            <div className="flex flex-wrap gap-2 mb-3">
+              {confirmClear
+                ? <><span className="text-[11px] font-bold text-rose-700 self-center">물건 {gameState.placedItems.length}개를 모두 치울까요? (텐트는 남아요)</span>
+                    <button type="button" onClick={clearIsland} className="rounded-lg bg-rose-500 px-2.5 py-1 text-[11px] font-bold text-white">치우기</button>
+                    <button type="button" onClick={() => setConfirmClear(false)} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600">취소</button></>
+                : <button type="button" onClick={clearIsland} disabled={gameState.placedItems.length === 0} className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 disabled:opacity-40">🧹 처음부터 꾸미기</button>}
+              {hasClearBackup && <button type="button" onClick={restoreIsland} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600">{confirmRestore ? '지금 배치를 치우고 되돌리기' : '↩️ 되돌리기'}</button>}
             </div>
             <label htmlFor="catalog-search" className="sr-only">아이템 검색</label>
             <input id="catalog-search" className="catalog-search" placeholder="아이템 검색 · 조명, 사우나, 커피…" value={catalogQuery} onChange={e => setCatalogQuery(e.target.value)} />

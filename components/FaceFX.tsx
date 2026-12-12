@@ -16,10 +16,26 @@ export type EmoteKind = 'hearts' | 'notes' | 'sparkles' | 'steam';
 const INK = '#2a1a12';
 
 /** Arched "^ ^" eyes; joy squeezes them into "> <". */
+/** One eye of the ">  <" joy face: two strokes that meet in a rounded point toward the nose. */
+function JoyChevron({ side }: { side: number }) {
+  const L = 0.036, T = 0.0095, ang = 0.6;
+  const apex = -side * L * Math.cos(ang) / 2; // point faces the nose
+  return <group>
+    {[1, -1].map(k => {
+      const dx = side * Math.cos(ang), dy = k * Math.sin(ang);
+      return <group key={k}>
+        <mesh position={[apex + dx * L / 2, dy * L / 2, 0]} rotation={[0, 0, Math.atan2(dy, dx)]}><boxGeometry args={[L, T, 0.003]} /><meshBasicMaterial color={INK} /></mesh>
+        <mesh position={[apex + dx * L, dy * L, 0.0016]}><circleGeometry args={[T / 2, 10]} /><meshBasicMaterial color={INK} /></mesh>
+      </group>;
+    })}
+    <mesh position={[apex, 0, 0.0016]}><circleGeometry args={[T / 2 * 1.05, 12]} /><meshBasicMaterial color={INK} /></mesh>
+  </group>;
+}
+
 export function HappyEyes({ mood }: { mood: FaceMood }) {
   return <group>{[-1, 1].map(side => <group key={side} position={[side * 0.083, 0.008, 0.006]}>
     {mood === 'joy'
-      ? [1, -1].map(k => <mesh key={k} position={[side * -0.008, k * 0.011, 0]} rotation={[0, 0, side * k * 0.55]}><boxGeometry args={[0.042, 0.009, 0.003]} /><meshBasicMaterial color={INK} /></mesh>)
+      ? <JoyChevron side={side} />
       : <mesh rotation={[0, 0, 0]}><torusGeometry args={[0.026, 0.0075, 6, 16, Math.PI]} /><meshBasicMaterial color={INK} /></mesh>}
     {mood !== 'joy' && <mesh position={[side * 0.028, 0.012, 0]} rotation={[0, 0, side * -0.7]}><boxGeometry args={[0.014, 0.006, 0.003]} /><meshBasicMaterial color={INK} /></mesh>}
   </group>)}</group>;

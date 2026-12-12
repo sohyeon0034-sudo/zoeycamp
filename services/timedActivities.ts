@@ -724,7 +724,7 @@ TIMED_ACTIVITIES.push({
  * Quick interactions for props that had no reaction. One course per prop (course id = item id).
  * `kind` drives the 'ACT' pose animation; SIT / LIE / COOK reuse existing poses.
  */
-export interface QuickAction { label: string; icon: string; seconds: number; pose: PoseType; kind?: string; dist: number; y?: number; rest: number; shells?: number; gives?: Record<string, number>; message: string }
+export interface QuickAction { label: string; icon: string; seconds: number; pose: PoseType; kind?: string; dist: number; y?: number; /** Sit in the item facing the same way it does (chairs), instead of facing it. */ sitIn?: boolean; rest: number; shells?: number; gives?: Record<string, number>; message: string }
 export const QUICK_ACTIONS: Record<string, QuickAction> = {
   ocean_swing: { label: '바다 그네 타기', icon: '🌊', seconds: 10, pose: 'SIT', dist: 0, y: 0.18, rest: 14, message: '🌊 발끝에 파도가 찰랑, 그네가 살랑 — 길리 섬 기분 그대로' },
   tree_palm: { label: '코코넛 따기', icon: '🥥', seconds: 6, pose: 'ACT', kind: 'shake', dist: 0.6, rest: 4, gives: { coconut: 2 }, message: '🥥 야자수를 흔들었더니 코코넛 두 개가 툭! 칵테일 바에서 주스로 만들 수 있어요' },
@@ -735,7 +735,7 @@ export const QUICK_ACTIONS: Record<string, QuickAction> = {
   bali_parasol: { label: '파라솔 아래서 쉬기', icon: '⛱️', seconds: 10, pose: 'SIT', dist: 0.5, rest: 12, message: '⛱️ 바람이 살랑, 기분 좋은 그늘이에요' },
   bali_daybed: { label: '데이베드에 누워 낮잠', icon: '🛋️', seconds: 12, pose: 'NAP', dist: 0, rest: 18, message: '🛋️ 푹신한 데이베드에서 늘어지게 쉬었어요' },
   outrigger_canoe: { label: '카누에 앉아 보기', icon: '🛶', seconds: 8, pose: 'SIT', dist: 0, y: 0.05, rest: 8, message: '🛶 노를 저어 바다로 나가는 상상을 했어요' },
-  camping_chair: { label: '캠핑 의자에 앉기', icon: '🪑', seconds: 8, pose: 'SIT', dist: 0, y: 0.08, rest: 8, message: '🪑 느긋하게 기대앉았어요' },
+  camping_chair: { label: '캠핑 의자에 앉기', icon: '🪑', seconds: 8, pose: 'SIT', dist: 0.04, y: 0.1, sitIn: true, rest: 8, message: '🪑 느긋하게 기대앉았어요' },
   xmas_sleigh: { label: '썰매에 타 보기', icon: '🛷', seconds: 8, pose: 'SIT', dist: 0, y: 0.28, rest: 8, message: '🛷 루돌프, 출발! 기분만큼은 하늘을 날아요' },
   pond: { label: '잉어에게 밥 주기', icon: '🐟', seconds: 8, pose: 'ACT', kind: 'crouch', dist: 1.7, rest: 8, message: '🐟 잉어들이 뻐끔뻐끔 모여들었어요' },
   sandcastle: { label: '모래성 쌓기', icon: '🏰', seconds: 10, pose: 'ACT', kind: 'crouch', dist: 0.8, rest: 10, message: '🏰 탑을 하나 더 올렸어요!' },
@@ -781,6 +781,10 @@ TIMED_ACTIVITIES.push({
       return { position: [station.position[0] + Math.sin(a) * 0.75, 0.64, station.position[2] + Math.cos(a) * 0.75], rotation: [0, a, 0] };
     }
     const q = QUICK_ACTIONS[station.itemId];
+    if (q?.sitIn) {
+      const a = station.rotation[1];
+      return { position: [station.position[0] + Math.sin(a) * q.dist, q.y ?? 0, station.position[2] + Math.cos(a) * q.dist], rotation: [0, a, 0] };
+    }
     return facing(station, q?.dist ?? 0.8, q?.y ?? 0);
   },
   returnAvatar: station => inFront(station, Math.max(1.1, (QUICK_ACTIONS[station.itemId]?.dist ?? 0.8) + 0.6)),
