@@ -157,27 +157,36 @@ function Stew() {
 }
 
 function KidsMeal() {
+  // A big round omurice with a ketchup smiley, rosy cheeks and a little bear-ear rice pair, on a polka-dot plate.
   return <SideTable color="#efffe9">
-    {/* Green divided tray */}
-    <mesh position={[0, 0.02, 0]} scale={[1.25, 1, 0.9]}><cylinderGeometry args={[0.24, 0.22, 0.035, 28]} />{M('#9be07a', 0.35)}</mesh>
-    <mesh position={[0, 0.04, 0]} scale={[1.2, 1, 0.85]}><cylinderGeometry args={[0.22, 0.22, 0.008, 28]} />{M('#f4ffef', 0.5)}</mesh>
-    {/* Fried rice dome with a little flag */}
-    <group position={[-0.12, 0.045, 0.02]}>
-      <mesh scale={[1, 0.75, 1]}><sphereGeometry args={[0.08, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />{M('#f2b36d', 0.8)}</mesh>
-      {Array.from({ length: 8 }, (_, i) => <mesh key={i} position={[Math.cos(i) * 0.05, 0.03 + (i % 3) * 0.008, Math.sin(i) * 0.05]}><sphereGeometry args={[0.008, 6, 5]} />{M(['#ff8a3d', '#7fd36f', '#ffd84a'][i % 3])}</mesh>)}
-      <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[0.003, 0.003, 0.08, 4]} />{M('#c9a46a')}</mesh>
-      <mesh position={[0.02, 0.125, 0]}><boxGeometry args={[0.04, 0.025, 0.002]} />{M('#ff5a6a')}</mesh>
+    <mesh position={[0, 0.015, 0]}><cylinderGeometry args={[0.27, 0.22, 0.03, 32]} />{M('#ffffff', 0.3)}</mesh>
+    {Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2; return <mesh key={i} position={[Math.cos(a) * 0.245, 0.031, Math.sin(a) * 0.245]}><cylinderGeometry args={[0.012, 0.012, 0.002, 10]} />{M(i % 2 ? '#ffb3c7' : '#9fd8f0', 0.4)}</mesh>; })}
+    {/* Omelette dome */}
+    <group position={[0, 0.03, 0.01]}>
+      <mesh scale={[1.15, 0.62, 0.95]}><sphereGeometry args={[0.16, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />{M('#ffd84a', 0.4)}</mesh>
+      {/* Bear ears made of rice peeking out */}
+      {[-1, 1].map(s => <group key={s} position={[s * 0.12, 0.07, -0.08]}>
+        <mesh><sphereGeometry args={[0.045, 14, 10]} />{M('#ffd84a', 0.4)}</mesh>
+        <mesh position={[0, 0.005, 0.03]} scale={[1, 1, 0.4]}><sphereGeometry args={[0.024, 10, 8]} />{M('#ff9fb4', 0.4)}</mesh>
+      </group>)}
+      {/* Ketchup face: eyes, smile, cheeks */}
+      {[-0.05, 0.05].map(x => <mesh key={x} position={[x, 0.088, 0.06]} rotation={[-0.75, 0, 0]} scale={[1, 1.3, 0.5]}><sphereGeometry args={[0.016, 10, 8]} />{M('#d8322b', 0.2)}</mesh>)}
+      {[-0.05, 0.05].map(x => <mesh key={`h${x}`} position={[x + 0.006, 0.094, 0.066]}><sphereGeometry args={[0.005, 6, 5]} />{M('#ffffff', 0.2)}</mesh>)}
+      <mesh position={[0, 0.07, 0.095]} rotation={[-0.95, 0, Math.PI]}><torusGeometry args={[0.032, 0.007, 6, 16, Math.PI]} />{M('#d8322b', 0.2)}</mesh>
+      {[-0.095, 0.095].map(x => <mesh key={`c${x}`} position={[x, 0.065, 0.085]} rotation={[-0.9, 0, 0]} scale={[1, 0.6, 0.35]}><sphereGeometry args={[0.022, 10, 8]} />{M('#ff8fa8', 0.5)}</mesh>)}
     </group>
-    {/* Smiley omelette */}
-    <group position={[0.1, 0.05, 0.04]}>
-      <mesh scale={[1.2, 0.5, 0.9]}><sphereGeometry args={[0.07, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />{M('#ffd84a', 0.5)}</mesh>
-      {[-0.025, 0.025].map(x => <mesh key={x} position={[x, 0.036, 0.02]}><sphereGeometry args={[0.008, 6, 5]} />{M('#e94b3c')}</mesh>)}
-      <mesh position={[0, 0.033, 0.035]} rotation={[-0.4, 0, Math.PI]}><torusGeometry args={[0.02, 0.004, 5, 10, Math.PI]} />{M('#e94b3c')}</mesh>
+    {/* Sides: broccoli tree, cherry tomato, star carrot, little flag */}
+    <group position={[0.19, 0.03, 0.12]}>
+      <mesh position={[0, 0.02, 0]}><cylinderGeometry args={[0.008, 0.011, 0.04, 6]} />{M('#9ccf6a')}</mesh>
+      {[[0, 0.05, 0], [0.02, 0.045, 0.01], [-0.02, 0.045, -0.01]].map((p, i) => <mesh key={i} position={p as [number, number, number]}><sphereGeometry args={[0.022, 8, 6]} />{M('#3f9a3f', 0.8)}</mesh>)}
     </group>
-    {/* Salad leaf, meatballs */}
-    <mesh position={[0.08, 0.045, -0.09]} scale={[1.3, 0.25, 0.9]}><sphereGeometry args={[0.06, 12, 8]} />{M('#6cc45a', 0.6)}</mesh>
-    {[[0.12, -0.08], [0.06, -0.1]].map(([x, z], i) => <mesh key={i} position={[x, 0.07, z]}><sphereGeometry args={[0.025, 10, 8]} />{M('#8a4a2a', 0.6)}</mesh>)}
-    <mesh position={[-0.12, 0.06, -0.1]} rotation={[0, 0.5, 0]}><boxGeometry args={[0.07, 0.04, 0.04]} />{M('#ff8a6a', 0.5)}</mesh>
+    <mesh position={[-0.2, 0.055, 0.1]}><sphereGeometry args={[0.028, 12, 10]} />{M('#ff3d3d', 0.25)}</mesh>
+    <mesh position={[-0.17, 0.045, 0.17]} rotation={[0, 0.3, 0]}><cylinderGeometry args={[0.024, 0.024, 0.012, 5]} />{M('#ff8a3d')}</mesh>
+    <group position={[0.05, 0.13, -0.05]}>
+      <mesh><cylinderGeometry args={[0.003, 0.003, 0.11, 4]} />{M('#c9a46a')}</mesh>
+      <mesh position={[0.022, 0.04, 0]}><boxGeometry args={[0.045, 0.03, 0.002]} />{M('#ffffff')}</mesh>
+      <mesh position={[0.022, 0.04, 0.0015]}><circleGeometry args={[0.008, 10]} /><meshBasicMaterial color="#ff5a6a" /></mesh>
+    </group>
   </SideTable>;
 }
 

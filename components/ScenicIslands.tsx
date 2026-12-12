@@ -432,6 +432,45 @@ function CliffWaterfall() {
   </group>;
 }
 
+/**
+ * Blossoms as real little flowers: each is five flat petals around a pale centre, drawn as one
+ * InstancedMesh so hundreds of them stay cheap. `spots` gives centre, outward normal and colour.
+ */
+function PetalField({ spots, size = 0.12 }: { spots: Array<{ p: THREE.Vector3; n: THREE.Vector3; c: string }>; size?: number }) {
+  const petals = useRef<THREE.InstancedMesh>(null);
+  const hearts = useRef<THREE.InstancedMesh>(null);
+  React.useLayoutEffect(() => {
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), qs = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+    spots.forEach((f, i) => {
+      q.setFromUnitVectors(up, f.n);
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 + i;
+        qs.setFromAxisAngle(up, a);
+        const off = new THREE.Vector3(Math.cos(a) * size * 0.55, 0, Math.sin(a) * size * 0.55).applyQuaternion(q);
+        const rot = q.clone().multiply(qs).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.35));
+        m.compose(f.p.clone().add(off), rot, new THREE.Vector3(size * 0.75, size * 0.14, size * 0.5));
+        petals.current!.setMatrixAt(i * 5 + k, m);
+        petals.current!.setColorAt(i * 5 + k, col.set(f.c).offsetHSL(0, 0, (k % 2) * 0.05));
+      }
+      m.compose(f.p.clone().addScaledVector(f.n, size * 0.08), q, new THREE.Vector3(size * 0.22, size * 0.22, size * 0.22));
+      hearts.current!.setMatrixAt(i, m);
+    });
+    petals.current!.instanceMatrix.needsUpdate = true;
+    if (petals.current!.instanceColor) petals.current!.instanceColor.needsUpdate = true;
+    hearts.current!.instanceMatrix.needsUpdate = true;
+  }, [spots, size]);
+  return <group>
+    <instancedMesh ref={petals} args={[undefined, undefined, spots.length * 5]}><sphereGeometry args={[1, 8, 6]} /><meshStandardMaterial roughness={0.55} /></instancedMesh>
+    <instancedMesh ref={hearts} args={[undefined, undefined, spots.length]}><sphereGeometry args={[1, 6, 5]} /><meshStandardMaterial color="#fff3b0" roughness={0.6} /></instancedMesh>
+  </group>;
+}
+
+/** Leafy mound made of overlapping faceted clumps (reads as foliage, not balls). */
+function LeafMound({ seed }: { seed: number }) {
+  return <>{[[0, 0.42, 0, 0.5], [0.34, 0.34, 0.14, 0.38], [-0.34, 0.33, -0.1, 0.4], [0.05, 0.7, -0.08, 0.34], [-0.1, 0.25, 0.32, 0.32], [0.2, 0.55, -0.3, 0.3]].map(([x, y, z, r], j) =>
+    <mesh key={j} position={[x, y, z]} rotation={[j, seed + j, 0]}><icosahedronGeometry args={[r, 1]} /><meshStandardMaterial color={['#3f7d3a', '#4f8f45', '#5a9a4a'][j % 3]} roughness={0.9} flatShading /></mesh>)}</>;
+}
+
 /** Bougainvillea and oleander bushes in magenta, pink, white and coral ringing the back of the beach. */
 function MediterraneanBlooms() {
   const bushes = useMemo(() => Array.from({ length: 26 }, (_, i) => {
@@ -439,16 +478,38 @@ function MediterraneanBlooms() {
     const r = ISLAND_RADIUS - 2.4 + ((i * 5) % 3) * 0.5;
     return { p: [Math.cos(a) * r, 0, Math.sin(a) * r] as [number, number, number], s: 0.8 + ((i * 7) % 4) * 0.15, c: ['#e0338c', '#ff7fb6', '#ffffff', '#ff6f61', '#c2185b'][i % 5], k: i };
   }), []);
-  return <group>{bushes.map(b => <group key={b.k} position={b.p} scale={b.s}>
-    {[[0, 0.45, 0, 0.55], [0.35, 0.35, 0.15, 0.4], [-0.35, 0.35, -0.1, 0.42], [0.05, 0.75, -0.1, 0.38]].map(([x, y, z, r], j) => <mesh key={j} position={[x, y, z]}><sphereGeometry args={[r, 10, 8]} /><meshStandardMaterial color={j % 2 ? '#3f7d3a' : '#4f8f45'} roughness={0.9} /></mesh>)}
-    {Array.from({ length: 30 }, (_, j) => { const a = j * 2.4, e = 0.05 + (j % 5) * 0.28; return <mesh key={`f${j}`} position={[Math.cos(a) * 0.58 * Math.cos(e), 0.45 + Math.sin(e) * 0.6, Math.sin(a) * 0.58 * Math.cos(e)]}><sphereGeometry args={[0.17, 7, 5]} /><meshStandardMaterial color={j % 3 === 0 ? '#ffffff' : b.c} roughness={0.6} /></mesh>; })}
-  </group>)}</group>;
+  // All blossoms of all bushes in one field: spread over each bush's upper dome, facing outward.
+  const spots = useMemo(() => bushes.flatMap(b => Array.from({ length: 34 }, (_, j) => {
+    const a = j * 2.39996, e = 0.12 + ((j * 7) % 10) / 10 * 1.2;
+    const n = new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)).normalize();
+    const local = new THREE.Vector3(n.x * 0.62, 0.42 + n.y * 0.55, n.z * 0.62).multiplyScalar(b.s);
+    return { p: local.add(new THREE.Vector3(...b.p)), n, c: j % 4 === 0 ? '#ffffff' : b.c };
+  })), [bushes]);
+  return <group>
+    {bushes.map(b => <group key={b.k} position={b.p} scale={b.s}><LeafMound seed={b.k} /></group>)}
+    <PetalField spots={spots} size={0.13} />
+  </group>;
 }
 
 /** Bougainvillea spilling over the top of the waterfall cliffs. */
 function CliffFlowers() {
+  const spots = useMemo(() => {
+    const out: Array<{ p: THREE.Vector3; n: THREE.Vector3; c: string }> = [];
+    for (let i = 0; i < 22; i++) {
+      const cx = -16 + i * 1.5, cy = 10.6 + (i % 2) * 1.4 - (i % 3) * 0.8, cz = 0.6 + (i % 2) * 0.4;
+      // A cascade: a clump on the ledge and blossoms trailing down the face.
+      for (let j = 0; j < 26; j++) {
+        const drop = j < 16 ? 0 : (j - 15) * 0.45;
+        const a = j * 2.39996;
+        const n = new THREE.Vector3(Math.cos(a) * 0.6, j < 16 ? 0.6 : 0.1, 0.8 + Math.sin(a) * 0.3).normalize();
+        out.push({ p: new THREE.Vector3(cx + Math.cos(a) * (j < 16 ? 0.9 : 0.35), cy + Math.sin(a) * 0.4 - drop, cz + 0.5), n, c: i % 3 === 1 ? '#ff7fb6' : j % 5 === 0 ? '#ffffff' : '#e0338c' });
+      }
+    }
+    return out;
+  }, []);
   return <group position={[44, 0, -30]} rotation={[0, -0.9, 0]}>
-    {Array.from({ length: 22 }, (_, i) => <mesh key={i} position={[-16 + i * 1.5, 10.6 + (i % 2) * 1.4 - (i % 3) * 0.8, 0.6 + (i % 2) * 0.4]} scale={[1.2, 0.8, 0.6]}><sphereGeometry args={[0.8, 8, 6]} /><meshStandardMaterial color={i % 3 === 1 ? '#ff7fb6' : '#e0338c'} roughness={0.8} /></mesh>)}
+    {Array.from({ length: 22 }, (_, i) => <mesh key={i} position={[-16 + i * 1.5, 10.5 + (i % 2) * 1.4 - (i % 3) * 0.8, 0.5 + (i % 2) * 0.4]} rotation={[i, i * 2, 0]} scale={[1.3, 0.6, 0.6]}><icosahedronGeometry args={[0.8, 1]} /><meshStandardMaterial color={i % 2 ? '#3f7d3a' : '#4f8f45'} flatShading roughness={0.9} /></mesh>)}
+    <PetalField spots={spots} size={0.28} />
   </group>;
 }
 

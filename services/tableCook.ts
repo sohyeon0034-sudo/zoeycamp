@@ -13,7 +13,7 @@ import type { GameState } from '../types';
  */
 
 export type CookerId = 'hotpot' | 'grill' | 'lid' | 'kimbap';
-export type IngredientShape = 'skewer' | 'konjac' | 'radish' | 'egg' | 'fishball' | 'yubu' | 'lotus' | 'potato' | 'slab' | 'belly' | 'shrimp' | 'shiitake' | 'enoki' | 'cabbage' | 'corn' | 'onion' | 'scallion' | 'kimchi' | 'garlic' | 'tofu' | 'dumpling' | 'sausage' | 'ricecake' | 'udon' | 'fishcake' | 'pepper' | 'tongue' | 'cube' | 'pumpkin' | 'eringi';
+export type IngredientShape = 'ramyeon' | 'skewer' | 'konjac' | 'radish' | 'egg' | 'fishball' | 'yubu' | 'lotus' | 'potato' | 'slab' | 'belly' | 'shrimp' | 'shiitake' | 'enoki' | 'cabbage' | 'corn' | 'onion' | 'scallion' | 'kimchi' | 'garlic' | 'tofu' | 'dumpling' | 'sausage' | 'ricecake' | 'udon' | 'fishcake' | 'pepper' | 'tongue' | 'cube' | 'pumpkin' | 'eringi';
 
 export interface Cooker { id: CookerId; name: string; dish: string; icon: string; slots: number; broth?: string; description: string }
 export const COOKERS: Cooker[] = [
@@ -33,7 +33,10 @@ export const HUOGUO_BROTHS: Broth[] = [
 /** 어묵탕: light anchovy-kelp broth with skewered fishcakes, konjac knots, radish and eggs. */
 export const EOMUK_BROTH: Broth = { id: 'eomuk', name: '어묵탕', icon: '🍢', color: '#f0d9a0', description: '멸치·다시마로 우린 시원한 국물에 어묵꼬치를 푹', pairs: ['skewer', 'fishball', 'radish', 'egg', 'yubu', 'konjac'],
   menu: ['skewer', 'fishball', 'fishcake', 'konjac', 'radish', 'egg', 'yubu', 'ricecake', 'dumpling', 'tofu', 'scallion', 'udon'] };
-export const findBroth = (id?: string) => [...HUOGUO_BROTHS, EOMUK_BROTH].find(b => b.id === id);
+/** 라면: a gold nickel pot of spicy broth — drop in the noodle block, egg, scallion, dumplings. */
+export const RAMEN_BROTH: Broth = { id: 'ramen', name: '라면', icon: '🍜', color: '#e2552f', description: '양은냄비에 보글보글 끓이는 라면', pairs: ['ramyeon', 'egg', 'scallion', 'kimchi'],
+  menu: ['ramyeon', 'egg', 'scallion', 'kimchi', 'dumpling', 'ricecake', 'fishcake', 'tofu', 'enoki', 'sausage'] };
+export const findBroth = (id?: string) => [...HUOGUO_BROTHS, EOMUK_BROTH, RAMEN_BROTH].find(b => b.id === id);
 
 export interface Ingredient {
   id: string; name: string; icon: string; shape: IngredientShape;
@@ -83,6 +86,7 @@ export const TABLE_INGREDIENTS: Ingredient[] = [
   { id: 'radish', name: '무', icon: '⚪', shape: 'radish', raw: '#f7f6ef', done: '#e9cf94', cook: 8, grace: 20, cost: 0, taste: 6, on: ['hotpot'] },
   { id: 'egg', name: '삶은 달걀', icon: '🥚', shape: 'egg', raw: '#fffbf2', done: '#e9c58e', cook: 5, grace: 20, cost: 1, taste: 7, on: ['hotpot'] },
   { id: 'yubu', name: '유부주머니', icon: '👝', shape: 'yubu', raw: '#f3c46e', done: '#d99a46', cook: 6, grace: 18, cost: 1, taste: 9, on: ['hotpot'] },
+  { id: 'ramyeon', name: '라면사리', icon: '🍜', shape: 'ramyeon', raw: '#f4d27a', done: '#f7df9c', cook: 5, grace: 14, cost: 1, taste: 9, on: ['hotpot'] },
   { id: 'udon', name: '우동사리', icon: '🍜', shape: 'udon', raw: '#fff6dc', done: '#f6e3b0', cook: 6, grace: 16, cost: 1, taste: 8, on: ['hotpot'] },
 ];
 export const findIngredient = (id: string) => TABLE_INGREDIENTS.find(i => i.id === id);

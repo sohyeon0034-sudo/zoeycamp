@@ -169,6 +169,7 @@ function PieceShape({ shape, mat, fat, sear, veins, cut }: { shape: IngredientSh
       {[0, 1, 2, 3, 4, 5, 6].map(i => { const a = i * 0.9, r = i === 6 ? 0 : 0.019; return <mesh key={i} position={[Math.cos(a) * r, 0.0065, Math.sin(a) * r]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.0065, 10]} /><meshStandardMaterial color="#d9c7a6" /></mesh>; })}
     </group>;
     case 'potato': return <mesh material={mat} scale={[1, 1, 0.8]}><cylinderGeometry args={[0.034, 0.034, 0.012, 18]} /></mesh>;
+    case 'ramyeon': return <group>{Array.from({ length: 4 }, (_, row) => <group key={row} position={[0, row * 0.008, 0]}>{Array.from({ length: 5 }, (_, i) => <mesh key={i} material={mat} position={[-0.032 + i * 0.016, 0, 0]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[0.012, 0.004, 4, 10, Math.PI * 3]} /></mesh>)}</group>)}</group>;
     case 'udon': return <group>{[0.02, 0.028, 0.036].map((r, i) => <mesh key={r} material={mat} position={[0, i * 0.006, 0]} rotation={[-Math.PI / 2, 0, i]}><torusGeometry args={[r, 0.005, 6, 20]} /></mesh>)}</group>;
     default: return <mesh material={mat}><sphereGeometry args={[0.03, 10, 8]} /></mesh>;
   }
@@ -330,6 +331,33 @@ function CookerModel({ cooker, broth }: { cooker: CookerId; broth?: string }) {
     new THREE.Vector2(0, 0), new THREE.Vector2(0.12, 0.012), new THREE.Vector2(0.22, 0.04), new THREE.Vector2(0.27, 0.07), new THREE.Vector2(0.285, 0.075),
   ], 40), []);
   const b = findBroth(broth);
+  if (cooker === 'hotpot' && b?.id === 'eomuk') return <group>
+    {/* Japanese oden pot: square stainless basin with dividers in a wooden frame */}
+    <mesh position={[0, 0.0, 0]}><boxGeometry args={[0.5, 0.05, 0.5]} /><meshStandardMaterial color="#a8794e" roughness={0.8} /></mesh>
+    {[[0, 0.255], [0, -0.255], [0.255, 0], [-0.255, 0]].map(([x, z], i) => <mesh key={i} position={[x, 0.05, z]}><boxGeometry args={[i < 2 ? 0.52 : 0.02, 0.1, i < 2 ? 0.02 : 0.52]} /><meshStandardMaterial color="#d0d5da" metalness={0.7} roughness={0.3} /></mesh>)}
+    <mesh position={[0, 0.074, 0]}><boxGeometry args={[0.49, 0.022, 0.49]} /><meshStandardMaterial color={b.color} transparent opacity={0.95} roughness={0.15} /></mesh>
+    {[0, 1].map(i => <mesh key={`d${i}`} position={[0, 0.07, 0]} rotation={[0, i * Math.PI / 2, 0]}><boxGeometry args={[0.49, 0.04, 0.008]} /><meshStandardMaterial color="#d0d5da" metalness={0.7} roughness={0.3} /></mesh>)}
+    {[-1, 1].map(s => <mesh key={`h${s}`} position={[s * 0.29, 0.07, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.03, 0.008, 6, 12, Math.PI]} /><meshStandardMaterial color="#d0d5da" metalness={0.7} /></mesh>)}
+    {/* Wooden lid propped by the side and a little mustard dish */}
+    <mesh position={[0.36, 0.1, -0.12]} rotation={[0, 0, 1.2]}><boxGeometry args={[0.2, 0.02, 0.3]} /><meshStandardMaterial color="#c99a64" /></mesh>
+    <group position={[-0.34, -0.02, 0.18]}>
+      <mesh><cylinderGeometry args={[0.04, 0.035, 0.02, 14]} /><meshStandardMaterial color="#ffffff" /></mesh>
+      <mesh position={[0, 0.012, 0]} scale={[1, 0.4, 1]}><sphereGeometry args={[0.018, 8, 6]} /><meshStandardMaterial color="#e8b51f" /></mesh>
+    </group>
+    <group position={[0, 0.086, 0]}><BrothTopping broth={b.id} /></group>
+    <group position={[0, 0.09, 0]}><Steam /></group>
+  </group>;
+  if (cooker === 'hotpot' && b?.id === 'ramen') return <group>
+    {/* Gold nickel pot (양은냄비) with flat side handles and its lid leaning on the rim */}
+    <mesh position={[0, 0.04, 0]}><cylinderGeometry args={[0.235, 0.22, 0.1, 36, 1, true]} /><meshStandardMaterial color="#e8b84a" metalness={0.75} roughness={0.3} side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, -0.008, 0]}><cylinderGeometry args={[0.22, 0.22, 0.006, 36]} /><meshStandardMaterial color="#d9a83a" metalness={0.75} roughness={0.3} /></mesh>
+    <mesh position={[0, 0.09, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.235, 0.008, 6, 40]} /><meshStandardMaterial color="#f2c95a" metalness={0.8} roughness={0.25} /></mesh>
+    {[-1, 1].map(s => <mesh key={s} position={[s * 0.27, 0.075, 0]}><boxGeometry args={[0.07, 0.008, 0.06]} /><meshStandardMaterial color="#e8b84a" metalness={0.75} roughness={0.3} /></mesh>)}
+    <mesh position={[0, 0.079, 0]}><cylinderGeometry args={[0.226, 0.215, 0.012, 36]} /><meshStandardMaterial color={b.color} transparent opacity={0.96} roughness={0.15} /></mesh>
+    <mesh position={[-0.2, 0.2, -0.2]} rotation={[0.9, 0.8, 0]}><cylinderGeometry args={[0.235, 0.235, 0.008, 36]} /><meshStandardMaterial color="#e8b84a" metalness={0.75} roughness={0.3} /></mesh>
+    <group position={[0, 0.086, 0]}><BrothTopping broth="hong" /></group>
+    <group position={[0, 0.09, 0]}><Steam /></group>
+  </group>;
   if (cooker === 'hotpot') return <group>
     <CutePot color={b ? '#e8d6b8' : '#ff9fb4'} r={0.22} h={0.11} />
     <mesh position={[0, 0.085, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.215, 32]} /><meshStandardMaterial color={b?.color ?? '#f3d9a4'} transparent opacity={b ? 0.97 : 0.92} roughness={0.15} /></mesh>

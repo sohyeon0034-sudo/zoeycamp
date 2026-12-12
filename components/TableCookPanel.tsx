@@ -175,21 +175,21 @@ export default function TableCookPanel({ game, setGame }: { game: GameState; set
     {picker && <div className="absolute inset-0 z-30 bg-slate-900/25 flex items-center justify-center p-4" onClick={() => setPicker(null)}>
       <section role="dialog" aria-modal="true" aria-label="테이블 요리" className="bg-[#fffaf0] rounded-3xl p-6 w-full max-w-sm shadow-xl" onClick={e => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-1"><h2 className="text-lg font-black text-teal-900">🔥 테이블 요리</h2><button type="button" className="dialog-close" aria-label="닫기" onClick={() => setPicker(null)}>✕</button></div>
-        <p className="text-xs text-slate-500 mb-4">테이블에 앉아 직접 굽고 데쳐 먹어요. 고기는 🐚 조개조각이 들고, 채소는 무료예요.</p>
+        <div className="mb-3" />
         <div className="space-y-2">{COOKERS.map(c => <button key={c.id} type="button" onClick={() => start(c.id)} className="w-full text-left rounded-2xl border border-amber-200 bg-white px-4 py-3 hover:bg-amber-50">
           <span className="block font-bold text-teal-900">{c.icon} {c.dish} <span className="text-xs font-normal text-slate-500">· {c.name}</span></span>
-          <span className="desc-text block text-slate-500 mt-0.5">{c.description}</span>
         </button>)}
           <button type="button" onClick={() => start('hotpot', 'eomuk')} className="w-full text-left rounded-2xl border border-amber-200 bg-white px-4 py-3 hover:bg-amber-50">
-            <span className="block font-bold text-teal-900">🍢 어묵탕 <span className="text-xs font-normal text-slate-500">· 전골냄비</span></span>
-            <span className="desc-text block text-slate-500 mt-0.5">{EOMUK_BROTH.description}. 곤약·무·달걀·유부주머니도 퐁당!</span>
+            <span className="block font-bold text-teal-900">🍢 어묵탕 <span className="text-xs font-normal text-slate-500">· 오뎅 냄비</span></span>
+          </button>
+          <button type="button" onClick={() => start('hotpot', 'ramen')} className="w-full text-left rounded-2xl border border-amber-200 bg-white px-4 py-3 hover:bg-amber-50">
+            <span className="block font-bold text-teal-900">🍜 라면 <span className="text-xs font-normal text-slate-500">· 양은냄비</span></span>
           </button>
           <div className="rounded-2xl border border-red-200 bg-white px-4 py-3">
             <span className="block font-bold text-teal-900">🫕 훠궈 <span className="text-xs font-normal text-slate-500">· 전골냄비 · 육수를 골라요</span></span>
             <div className="grid grid-cols-3 gap-1.5 mt-2">{HUOGUO_BROTHS.map(b => <button key={b.id} type="button" onClick={() => start('hotpot', b.id)} className="rounded-xl border border-slate-200 px-1 py-2 text-center hover:bg-red-50">
               <span className="block text-lg leading-5">{b.icon}</span>
               <span className="block text-xs font-bold text-slate-700">{b.name}</span>
-              <span className="desc-text block text-slate-500 mt-0.5">{b.description}</span>
             </button>)}</div>
           </div>
         </div>

@@ -742,7 +742,7 @@ TIMED_ACTIVITIES.push({
  */
 export interface QuickAction { label: string; icon: string; seconds: number; pose: PoseType; kind?: string; dist: number; y?: number; /** Sit in the item facing the same way it does (chairs), instead of facing it. */ sitIn?: boolean; rest: number; shells?: number; gives?: Record<string, number>; message: string }
 export const QUICK_ACTIONS: Record<string, QuickAction> = {
-  ocean_swing: { label: '바다 그네 타기', icon: '🌊', seconds: 10, pose: 'SIT', dist: 0, y: 0.18, rest: 14, message: '🌊 발끝에 파도가 찰랑, 그네가 살랑 — 길리 섬 기분 그대로' },
+  ocean_swing: { label: '바다 그네 타기', icon: '🌊', seconds: 10, pose: 'SIT', dist: 0, y: 0.18, sitIn: true, rest: 14, message: '🌊 발끝에 파도가 찰랑, 그네가 살랑 — 길리 섬 기분 그대로' },
   tree_palm: { label: '코코넛 따기', icon: '🥥', seconds: 6, pose: 'ACT', kind: 'shake', dist: 0.6, rest: 4, gives: { coconut: 2 }, message: '🥥 야자수를 흔들었더니 코코넛 두 개가 툭! 칵테일 바에서 주스로 만들 수 있어요' },
   tree_twin_palm: { label: '코코넛 따기', icon: '🥥', seconds: 6, pose: 'ACT', kind: 'shake', dist: 0.7, rest: 4, gives: { coconut: 2 }, message: '🥥 코코넛 두 개를 땄어요! 칵테일 바에서 주스로 만들 수 있어요' },
   egg_swing_chair: { label: '행잉 체어에 쏙 앉기', icon: '🪺', seconds: 10, pose: 'SIT', dist: 0.05, y: 0.62, sitIn: true, rest: 12, message: '🪺 살랑살랑 흔들리며 바다 바람을 느꼈어요' },
@@ -750,15 +750,16 @@ export const QUICK_ACTIONS: Record<string, QuickAction> = {
   twin_hammock: { label: '해먹에서 흔들흔들', icon: '🌴', seconds: 10, pose: 'SIT', dist: 0.9, y: 0.55, sitIn: true, rest: 14, message: '🌴 야자수 그늘 아래 해먹, 완벽한 오후' },
   resort_parasol: { label: '파라솔 아래 선베드에 앉기', icon: '🏖️', seconds: 10, pose: 'SIT', dist: 0.3, y: 0.2, sitIn: true, rest: 12, message: '🏖️ 하얀 파라솔 아래, 투몬 비치 기분' },
   foot_wash: { label: '발에 묻은 모래 씻기', icon: '🚰', seconds: 5, pose: 'ACT', kind: 'shower', dist: 0.45, rest: 5, message: '🚰 발가락 사이 모래까지 깨끗!' },
+  bbq_grill: { label: '바베큐 꼬치 굽기', icon: '🍖', seconds: 12, pose: 'ACT', kind: 'shake', dist: 0.95, rest: 14, message: '🍖 지글지글 꼬치랑 소시지, 옥수수까지 노릇노릇! 야외에서 먹으니 꿀맛' },
   rocky_point: { label: '바위곶에서 바다 바라보기', icon: '🪨', seconds: 8, pose: 'IDLE', dist: 1.6, rest: 8, message: '🪨 끝없이 펼쳐진 에메랄드 바다… 마음이 탁 트여요' },
   beach_shower: { label: '시원하게 샤워하기', icon: '🚿', seconds: 7, pose: 'ACT', kind: 'shower', dist: 0.42, rest: 10, message: '🚿 소금기를 씻어내고 개운해졌어요' },
   lifeguard_tower: { label: '바다 멀리 바라보기', icon: '🛟', seconds: 7, pose: 'ACT', kind: 'look', dist: 1.3, rest: 6, message: '🛟 저 멀리 돌고래가 보였어요!' },
   striped_parasol: { label: '파라솔 그늘에서 쉬기', icon: '⛱️', seconds: 10, pose: 'SIT', dist: 0.5, rest: 12, message: '⛱️ 시원한 그늘에서 한숨 돌렸어요' },
   bali_parasol: { label: '파라솔 아래서 쉬기', icon: '⛱️', seconds: 10, pose: 'SIT', dist: 0.5, rest: 12, message: '⛱️ 바람이 살랑, 기분 좋은 그늘이에요' },
   bali_daybed: { label: '데이베드에 누워 낮잠', icon: '🛋️', seconds: 12, pose: 'NAP', dist: 0, rest: 18, message: '🛋️ 푹신한 데이베드에서 늘어지게 쉬었어요' },
-  outrigger_canoe: { label: '카누에 앉아 보기', icon: '🛶', seconds: 8, pose: 'SIT', dist: 0, y: 0.05, rest: 8, message: '🛶 노를 저어 바다로 나가는 상상을 했어요' },
+  outrigger_canoe: { label: '카누에 앉아 보기', icon: '🛶', seconds: 8, pose: 'SIT', dist: 0, y: 0.05, sitIn: true, rest: 8, message: '🛶 노를 저어 바다로 나가는 상상을 했어요' },
   camping_chair: { label: '캠핑 의자에 앉기', icon: '🪑', seconds: 8, pose: 'SIT', dist: 0.04, y: 0.1, sitIn: true, rest: 8, message: '🪑 느긋하게 기대앉았어요' },
-  xmas_sleigh: { label: '썰매에 타 보기', icon: '🛷', seconds: 8, pose: 'SIT', dist: 0, y: 0.28, rest: 8, message: '🛷 루돌프, 출발! 기분만큼은 하늘을 날아요' },
+  xmas_sleigh: { label: '썰매에 타 보기', icon: '🛷', seconds: 8, pose: 'SIT', dist: 0, y: 0.28, sitIn: true, rest: 8, message: '🛷 루돌프, 출발! 기분만큼은 하늘을 날아요' },
   pond: { label: '잉어에게 밥 주기', icon: '🐟', seconds: 8, pose: 'ACT', kind: 'crouch', dist: 1.7, rest: 8, message: '🐟 잉어들이 뻐끔뻐끔 모여들었어요' },
   sandcastle: { label: '모래성 쌓기', icon: '🏰', seconds: 10, pose: 'ACT', kind: 'crouch', dist: 0.8, rest: 10, message: '🏰 탑을 하나 더 올렸어요!' },
   teddy_bear: { label: '꼭 안아주기', icon: '🧸', seconds: 6, pose: 'ACT', kind: 'hug', dist: 0.45, rest: 8, message: '🧸 포근해서 마음이 말랑해졌어요' },

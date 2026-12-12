@@ -36,7 +36,7 @@ import { CuteUmbrellaCanopy, CuteUmbrellaHandle, CozyItem, COZY_ITEM_IDS, Lively
 import { GIFT_ITEMS } from '../constants';
 import { saunaScale } from '../services/retreatActivities';
 import { CUP_RECIPES, TEA_COLORS } from '../services/retreatActivities';
-import { FishBread, FoodModel, GradientGlass, RetreatModel, UkuleleModel } from './RetreatModels';
+import { COOKWARE, FishBread, FoodModel, GradientGlass, RetreatModel, UkuleleModel } from './RetreatModels';
 import { slidePoint, SLIDE_TOP } from './SeaSlide';
 import { SELFCARE_COLORS } from './SelfCareBath';
 import { CraftGoodModel } from './CraftTable';
@@ -5509,7 +5509,7 @@ const GameCanvas = ({
         if (cj) {
             const st = gameState.placedItems.find(i => i.id === cj.stationId);
             if (st?.itemId === 'outdoor_kitchen') {
-                const r = st.rotation?.[1] ?? 0, lx = 0.45, lz = -0.15;
+                const r = st.rotation?.[1] ?? 0, lx = COOKWARE[cj.recipeId] === 'board' ? -0.55 : 0.45, lz = -0.15;
                 return { point: [st.position[0] + lx * Math.cos(r) + lz * Math.sin(r), (st.position[1] ?? 0) + 0.6, st.position[2] - lx * Math.sin(r) + lz * Math.cos(r)], dist: 2.7, elev: 0.75 };
             }
             return { dist: 3.8 };
@@ -5843,7 +5843,7 @@ const GameCanvas = ({
         openActionMenu({ id: tent.id, type: 'tent', position: tent.position });
     }, [openActionMenu, gameState.cookingJob, gameState.activityJob, stopMovementActivity]);
 
-    const applyActionPose = useCallback((pose: 'IDLE' | 'SIT' | 'LIE', position: [number, number, number], opts?: { openTent?: boolean; tentId?: string }) => {
+    const applyActionPose = useCallback((pose: 'IDLE' | 'SIT' | 'LIE', position: [number, number, number], opts?: { openTent?: boolean; tentId?: string; faceY?: number }) => {
         if (isBusy(gameState)) return;
         lastUserInteractRef.current = Date.now();
         setMoveTarget(null);
@@ -5869,6 +5869,7 @@ const GameCanvas = ({
                 avatar: {
                     ...prev.avatar,
                     position: targetPosition,
+                    ...(opts?.faceY !== undefined ? { rotation: [0, opts.faceY, 0] as [number, number, number] } : {}),
                     pose
                 }
             };
@@ -6217,8 +6218,8 @@ const GameCanvas = ({
             const liePosition = getOffsetPosition(actionMenu.position, actionMenu.rotation, [0, -0.4]);
             return {
                 options: [
-                    { label: '앉기', onSelect: () => applyActionPose('SIT', actionMenu.position) },
-                    { label: '눕기', onSelect: () => applyActionPose('LIE', liePosition) }
+                    { label: '앉기', onSelect: () => applyActionPose('SIT', actionMenu.position, { faceY: actionMenu.rotation?.[1] ?? 0 }) },
+                    { label: '눕기', onSelect: () => applyActionPose('LIE', liePosition, { faceY: actionMenu.rotation?.[1] ?? 0 }) }
                 ],
                 yOffset: actionMenuOffsets.picnic
             };
@@ -6301,7 +6302,7 @@ const GameCanvas = ({
                             {ACTIVITY_ITEMS.includes(item.itemId) && <group scale={saunaScale(item)}><RetreatModel item={item} cooking={gameState.cookingJob?.stationId === item.id || gameState.activityJob?.stationId === item.id} recipe={gameState.cookingJob?.stationId === item.id ? gameState.cookingJob.recipeId : gameState.activityJob?.stationId === item.id ? gameState.activityJob.courseId : undefined} /></group>}
                             {COASTAL_ITEM_IDS.includes(item.itemId) && <CoastalItem kind={item.itemId} lit={item.itemState?.isLit !== false} />}
                             {ISLAND_DECOR_IDS.includes(item.itemId) && <IslandDecor kind={item.itemId} lit={item.itemState?.isLit !== false} />}
-                            {TRAVEL_PROP_IDS.includes(item.itemId) && <TravelProp kind={item.itemId} lit={item.itemState?.isLit !== false} />}
+                            {TRAVEL_PROP_IDS.includes(item.itemId) && <TravelProp kind={item.itemId} lit={item.itemState?.isLit !== false} active={gameState.activityJob?.stationId === item.id} />}
                             {BALI_ITEM_IDS.includes(item.itemId) && <BaliItem kind={item.itemId} lit={item.itemState?.isLit !== false} />}
                             {SCENIC_ITEM_IDS.includes(item.itemId) && <ScenicItem kind={item.itemId} />}
                             {ONSEN_VARIANT_IDS.includes(item.itemId) && <OnsenVariant kind={item.itemId} />}

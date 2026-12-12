@@ -7,6 +7,7 @@ import SeaSlide from './SeaSlide';
 import CraftTable from './CraftTable';
 import SodaCooler from './SodaCooler';
 import { FoodDish, FOOD_DISH_IDS } from './FoodProps';
+import { ClassicDish, CLASSIC_DISH_IDS } from './ClassicDishes';
 import { ToyFruit } from './SmoothNature';
 import OutdoorCinema from './OutdoorCinema';
 import SelfCareBath from './SelfCareBath';
@@ -88,11 +89,12 @@ function BowlDish({ meal }: { meal: string }) {
 
 
 /** Which pan or pot each recipe is cooked in. */
-const COOKWARE: Record<string, string> = {
-  pasta: 'wok', omelet: 'tamago', grilled_fish: 'grill', tteokbokki: 'shallow', shabu: 'jeongol', ramen: 'ramenpot',
-  tomato_soup: 'stockpot', takoyaki: 'takoyaki', drip: 'kettle', tea_green: 'kettle', tea_chamomile: 'kettle', tea_earl: 'kettle',
-  riceball: 'board', med_salad: 'board',
-  pancake: 'shallow', kimbap: 'board', bento: 'board', cookies: 'shallow', pizza: 'grill', stew: 'stockpot', kids_meal: 'wok', cake: 'shallow', jam_toast: 'grill',
+export const COOKWARE: Record<string, string> = {
+  pasta: 'wok', lemon_pasta: 'wok', kids_meal: 'wok', omelet: 'tamago', grilled_fish: 'grill', jam_toast: 'grill', tteokbokki: 'shallow', pancake: 'pancake',
+  shabu: 'jeongol', ramen: 'ramenpot', tomato_soup: 'stockpot', stew: 'stockpot', tom_yum: 'stockpot', takoyaki: 'takoyaki',
+  drip: 'kettle', tea_green: 'kettle', tea_chamomile: 'kettle', tea_earl: 'kettle',
+  riceball: 'board', med_salad: 'board', kimbap: 'board', bento: 'board', tuna_sushi: 'board', spam_musubi: 'grill',
+  cookies: 'tray', cake: 'mixbowl', pizza: 'pizzastone',
 };
 
 /** Ring of gas flame under a pan. */
@@ -109,8 +111,15 @@ function Cookware({ kind, recipe }: { kind: string; recipe: string }) {
   switch (kind) {
     case 'wok': return <group>
       <CuteFryPan color="#f4cf4d" r={0.16} />
-      {[0.06, 0.045, 0.03].map((r, i) => <mesh key={r} position={[0, 0.02 + i * 0.006, 0]} rotation={[Math.PI / 2, 0, i]}><torusGeometry args={[r, 0.009, 4, 18]} /><meshStandardMaterial color="#f0c46a" /></mesh>)}
-      <mesh position={[0.03, 0.03, 0.03]}><sphereGeometry args={[0.016, 8, 6]} /><meshStandardMaterial color="#e1442f" /></mesh>
+      {recipe === 'kids_meal' ? <>
+        <mesh position={[0, 0.03, 0]} scale={[1, 0.3, 1]}><sphereGeometry args={[0.1, 14, 8]} /><meshStandardMaterial color="#f08a4b" /></mesh>
+        {Array.from({ length: 8 }, (_, i) => <mesh key={i} position={[Math.cos(i * 0.8) * 0.06, 0.05, Math.sin(i * 0.8) * 0.06]}><sphereGeometry args={[0.009, 6, 5]} /><meshStandardMaterial color={['#7fd36f', '#ffd84a', '#ff5a3a'][i % 3]} /></mesh>)}
+      </> : <>
+        {[0.06, 0.045, 0.03].map((r, i) => <mesh key={r} position={[0, 0.02 + i * 0.006, 0]} rotation={[Math.PI / 2, 0, i]}><torusGeometry args={[r, 0.009, 4, 18]} /><meshStandardMaterial color={recipe === 'lemon_pasta' ? '#f7e2a0' : '#f0c46a'} /></mesh>)}
+        {recipe === 'lemon_pasta'
+          ? [[0.04, 0.03], [-0.04, -0.02]].map(([x, z], i) => <mesh key={i} position={[x, 0.045, z]} rotation={[-1.3, 0, i]}><cylinderGeometry args={[0.025, 0.025, 0.006, 14]} /><meshStandardMaterial color="#ffe14d" /></mesh>)
+          : [[0.03, 0.03], [-0.04, 0.0], [0.0, -0.04]].map(([x, z], i) => <mesh key={i} position={[x, 0.04, z]}><sphereGeometry args={[0.016, 8, 6]} /><meshStandardMaterial color="#e1442f" /></mesh>)}
+      </>}
     </group>;
     case 'tamago': return <group>
       <CuteSquarePan color="#ff9fb4" />
@@ -119,22 +128,48 @@ function Cookware({ kind, recipe }: { kind: string; recipe: string }) {
     </group>;
     case 'grill': return <group>
       <CuteSquarePan color="#9fd8e0" w={0.24} d={0.18} ridges />
-      <mesh position={[0, 0.06, 0]} scale={[0.1, 0.022, 0.04]}><sphereGeometry args={[1, 14, 8]} /><meshStandardMaterial color="#c98a45" /></mesh>
+      {recipe === 'jam_toast' ? [-0.05, 0.05].map(x => <mesh key={x} position={[x, 0.05, 0]}><boxGeometry args={[0.085, 0.015, 0.09]} /><meshStandardMaterial color="#e8b062" /></mesh>)
+        : recipe === 'spam_musubi' ? [-0.05, 0.05].map(x => <mesh key={x} position={[x, 0.05, 0]}><boxGeometry args={[0.08, 0.02, 0.045]} /><meshStandardMaterial color="#d9785e" /></mesh>)
+        : <mesh position={[0, 0.06, 0]} scale={[0.1, 0.022, 0.04]}><sphereGeometry args={[1, 14, 8]} /><meshStandardMaterial color="#c98a45" /></mesh>}
     </group>;
     case 'shallow': return <group>
+      <CuteFryPan color="#2b2b2e" r={0.17} />
+      <mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.15, 0.15, 0.01, 24]} /><meshStandardMaterial color="#d63b2b" roughness={0.2} /></mesh>
+      {Array.from({ length: 6 }, (_, i) => <mesh key={i} position={[Math.cos(i * 1.05) * 0.07, 0.042, Math.sin(i * 1.05) * 0.07]} rotation={[Math.PI / 2, 0, i]}><capsuleGeometry args={[0.011, 0.04, 4, 6]} /><meshStandardMaterial color="#ff9f80" /></mesh>)}
+    </group>;
+    case 'pancake': return <group>
       <CuteFryPan color="#9fe0c0" r={0.17} />
-      <mesh position={[0, 0.032, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.15, 24]} /><meshStandardMaterial color="#d63b2b" /></mesh>
-      {Array.from({ length: 6 }, (_, i) => <mesh key={i} position={[Math.cos(i * 1.05) * 0.07, 0.04, Math.sin(i * 1.05) * 0.07]} rotation={[Math.PI / 2, 0, i]}><capsuleGeometry args={[0.011, 0.04, 4, 6]} /><meshStandardMaterial color="#ffd9c8" /></mesh>)}
+      {[[-0.05, 0], [0.06, 0.02]].map(([x, z], i) => <mesh key={i} position={[x, 0.03, z]}><cylinderGeometry args={[0.055, 0.055, 0.015, 18]} /><meshStandardMaterial color="#f6c98a" /></mesh>)}
+    </group>;
+    case 'tray': return <group>
+      <mesh position={[0, 0.01, 0]}><boxGeometry args={[0.3, 0.015, 0.22]} /><meshStandardMaterial color="#cfd6dc" metalness={0.6} roughness={0.35} /></mesh>
+      {Array.from({ length: 6 }, (_, i) => <mesh key={i} position={[-0.09 + (i % 3) * 0.09, 0.03, i < 3 ? -0.05 : 0.05]} scale={[1, 0.5, 1]}><sphereGeometry args={[0.03, 10, 8]} /><meshStandardMaterial color="#e3b87a" /></mesh>)}
+      {Array.from({ length: 6 }, (_, i) => <mesh key={`c${i}`} position={[-0.09 + (i % 3) * 0.09 + 0.01, 0.045, (i < 3 ? -0.05 : 0.05) + 0.005]}><sphereGeometry args={[0.007, 6, 4]} /><meshStandardMaterial color="#4a2a15" /></mesh>)}
+    </group>;
+    case 'mixbowl': return <group>
+      <mesh position={[0, 0.06, 0]}><sphereGeometry args={[0.12, 18, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshStandardMaterial color="#ffd6e4" side={THREE.DoubleSide} /></mesh>
+      <mesh position={[0, 0.045, 0]} scale={[1, 0.35, 1]}><sphereGeometry args={[0.1, 14, 8]} /><meshStandardMaterial color="#fffaf2" /></mesh>
+      <mesh position={[0.05, 0.12, 0]} rotation={[0, 0, -0.5]}><cylinderGeometry args={[0.008, 0.008, 0.16, 6]} /><meshStandardMaterial color="#d9dde1" metalness={0.7} /></mesh>
+      {[0, 1, 2].map(i => <mesh key={i} position={[0.0, 0.07, 0]} rotation={[0, i, -0.5]} scale={[0.5, 1, 1]}><torusGeometry args={[0.035, 0.003, 4, 12]} /><meshStandardMaterial color="#d9dde1" metalness={0.7} /></mesh>)}
+    </group>;
+    case 'pizzastone': return <group>
+      <mesh position={[0, 0.01, 0]}><cylinderGeometry args={[0.16, 0.16, 0.02, 24]} /><meshStandardMaterial color="#b98a5a" /></mesh>
+      <mesh position={[0, 0.028, 0]}><cylinderGeometry args={[0.14, 0.14, 0.016, 24]} /><meshStandardMaterial color="#e8c27a" /></mesh>
+      <mesh position={[0, 0.038, 0]}><cylinderGeometry args={[0.12, 0.12, 0.006, 24]} /><meshStandardMaterial color="#d9432c" /></mesh>
+      <mesh position={[0, 0.043, 0]}><cylinderGeometry args={[0.105, 0.105, 0.005, 24]} /><meshStandardMaterial color="#ffe07a" /></mesh>
+      {Array.from({ length: 6 }, (_, i) => <mesh key={i} position={[Math.cos(i * 1.05) * 0.06, 0.048, Math.sin(i * 1.05) * 0.06]}><cylinderGeometry args={[0.018, 0.018, 0.005, 12]} /><meshStandardMaterial color="#b8362b" /></mesh>)}
     </group>;
     case 'jeongol': return <group position={[0, -0.04, 0]}><FoodModel meal="shabu" /></group>;
     case 'ramenpot': return <group>
-      <CutePot color="#f4cf4d" r={0.11} h={0.1} />
-      <mesh position={[0, 0.09, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.105, 20]} /><meshStandardMaterial color="#e0823a" /></mesh>
-      {[0.05, 0.035].map((r, i) => <mesh key={r} position={[0, 0.095, 0]} rotation={[Math.PI / 2, 0, i]}><torusGeometry args={[r, 0.006, 4, 16]} /><meshStandardMaterial color="#f2d16b" /></mesh>)}
+      <CutePot color="#e8b84a" r={0.11} h={0.1} />
+      <mesh position={[0, 0.09, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.105, 20]} /><meshStandardMaterial color="#e2552f" /></mesh>
+      {[0.05, 0.035].map((r, i) => <mesh key={r} position={[0, 0.095 + i * 0.004, 0]} rotation={[Math.PI / 2, 0, i]}><torusGeometry args={[r, 0.006, 4, 16]} /><meshStandardMaterial color="#f2d16b" /></mesh>)}
     </group>;
     case 'stockpot': return <group>
-      <CutePot color="#ff9fb4" r={0.12} h={0.2} />
-      <mesh position={[0, 0.2, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.115, 22]} /><meshStandardMaterial color="#d9432c" /></mesh>
+      <CutePot color={recipe === 'stew' ? '#9fd8e0' : recipe === 'tom_yum' ? '#ffffff' : '#ff9fb4'} r={0.12} h={0.2} />
+      <mesh position={[0, 0.2, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.115, 22]} /><meshStandardMaterial color={recipe === 'stew' ? '#f6ead2' : recipe === 'tom_yum' ? '#f07a2a' : '#d9432c'} /></mesh>
+      {recipe === 'stew' && [[0.04, 0.02, '#f28c28'], [-0.04, -0.03, '#f6d59a'], [0.0, 0.05, '#8a4a2a']].map(([x, z, c], i) => <mesh key={i} position={[x as number, 0.205, z as number]}><boxGeometry args={[0.025, 0.02, 0.025]} /><meshStandardMaterial color={c as string} /></mesh>)}
+      {recipe === 'tom_yum' && [0, 2.1, 4.2].map(a => <mesh key={a} position={[Math.cos(a) * 0.05, 0.208, Math.sin(a) * 0.05]} rotation={[Math.PI / 2, 0, a]}><torusGeometry args={[0.018, 0.009, 6, 10, Math.PI * 1.4]} /><meshStandardMaterial color="#ff8a5c" /></mesh>)}
       <mesh position={[0.05, 0.25, 0]} rotation={[0, 0, -0.5]}><cylinderGeometry args={[0.008, 0.008, 0.2, 6]} /><meshStandardMaterial color="#a77b4f" /></mesh>
     </group>;
     case 'takoyaki': return <group>
@@ -255,7 +290,7 @@ function OutdoorKitchen({ recipe, meal, stationId, style = 'island' }: { recipe?
       <mesh><boxGeometry args={[0.5, 0.025, 0.34]} /><meshStandardMaterial color="#c89c66" /></mesh>
       <mesh position={[0.12, 0.016, 0.1]} rotation={[0, 0.3, 0]}><boxGeometry args={[0.18, 0.004, 0.035]} /><meshStandardMaterial color="#d9dde1" metalness={0.8} /></mesh>
       {!onBoard && [[-0.15, -0.08, '#e0443a'], [-0.1, 0.05, '#f28c28'], [-0.04, -0.1, '#6aa84f']].map(([x, z, c], i) => <mesh key={i} position={[x as number, 0.03, z as number]}><sphereGeometry args={[0.03, 10, 8]} /><meshStandardMaterial color={c as string} /></mesh>)}
-      {onBoard && recipe === 'med_salad' && <group position={[0, 0.0, 0]}><FoodModel meal="med_salad" /></group>}
+      {onBoard && recipe && recipe !== 'riceball' && <group position={[0, 0.0, 0]}><FoodModel meal={recipe} /></group>}
       {onBoard && recipe === 'riceball' && <group position={[0, 0.0, 0]}><mesh position={[-0.1, 0.05, 0]}><sphereGeometry args={[0.07, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#fffaf0" /></mesh><mesh position={[-0.1, 0.012, 0]}><cylinderGeometry args={[0.09, 0.07, 0.03, 16]} /><meshStandardMaterial color="#5a8fb0" /></mesh></group>}
     </group>
     {/* Finished dish waiting on the counter */}
@@ -343,6 +378,7 @@ export function FoodModel({ meal }: { meal: string }) {
   </group>;
   // Cafe & picnic dishes: drawn in the chunky toy style, scaled down to table size.
   if (FOOD_DISH_IDS.includes(meal)) return <group scale={0.45}><FoodDish meal={meal} /></group>;
+  if (CLASSIC_DISH_IDS.includes(meal)) return <group scale={0.45}><ClassicDish meal={meal} /></group>;
   if (BOWL_MEALS.includes(meal)) return <BowlDish meal={meal} />;
   return <group>
     <Plate meal={meal} />

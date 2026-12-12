@@ -1,11 +1,12 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoundedBox } from '@react-three/drei';
 import DecorLight from './DecorLight';
 
 /** Signature pieces for each travel island. Origin = ground, front = +z. */
-export const TRAVEL_PROP_IDS = ['pony_cart', 'beach_beanbags', 'mosaic_lamps', 'tulip_tea_set', 'blue_door_wall', 'amphora_trio', 'dhoni_boat', 'sandbar_dinner', 'tiki_statue', 'shave_ice_cart', 'turf_house', 'seal_rock', 'tuk_tuk', 'camel_rest', 'ice_cave_arch'];
-export const TRAVEL_LIGHT_IDS = ['mosaic_lamps', 'sandbar_dinner'];
+export const TRAVEL_PROP_IDS = ['pony_cart', 'beach_beanbags', 'mosaic_lamps', 'tulip_tea_set', 'blue_door_wall', 'amphora_trio', 'dhoni_boat', 'sandbar_dinner', 'tiki_statue', 'shave_ice_cart', 'turf_house', 'seal_rock', 'tuk_tuk', 'camel_rest', 'ice_cave_arch', 'bbq_grill'];
+export const TRAVEL_LIGHT_IDS = ['mosaic_lamps', 'sandbar_dinner', 'bbq_grill'];
 
 const M = (c: string, r = 0.7, extra: Record<string, unknown> = {}) => <meshStandardMaterial color={c} roughness={r} {...extra} />;
 
@@ -248,7 +249,55 @@ function IceCaveArch() {
   </group>;
 }
 
-export default function TravelProp({ kind, lit = true }: { kind: string; lit?: boolean }) {
+/** Outdoor kettle-style BBQ on a wheeled cart: glowing coals, skewers, sausages and corn, a wisp of smoke. */
+function BbqGrill({ lit, active }: { lit: boolean; active: boolean }) {
+  const coals = useRef<THREE.MeshStandardMaterial>(null);
+  const smoke = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (coals.current) coals.current.emissiveIntensity = (lit ? 1.0 : 0.2) + Math.sin(t * 5) * 0.2 + Math.sin(t * 13) * 0.1;
+    if (smoke.current) smoke.current.children.forEach((c, i) => {
+      const p = (t * 0.25 + i / 4) % 1;
+      c.position.set(Math.sin(t + i) * 0.08, 1.15 + p * 1.4, p * 0.15);
+      c.scale.setScalar(0.12 + p * 0.3);
+      ((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = (1 - p) * (active ? 0.45 : 0.22);
+    });
+  });
+  const metal = { metalness: 0.6, roughness: 0.4 };
+  return <group>
+    {/* Cart frame and side shelves */}
+    {[-0.55, 0.55].flatMap(x => [-0.3, 0.3].map(z => <mesh key={`${x}${z}`} position={[x, 0.4, z]}><cylinderGeometry args={[0.025, 0.025, 0.8, 6]} /><meshStandardMaterial color="#2b2b2b" {...metal} /></mesh>))}
+    {[-0.55, 0.55].map(x => <mesh key={`w${x}`} position={[x, 0.1, 0.3]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.1, 0.1, 0.05, 12]} /><meshStandardMaterial color="#1a1a1a" /></mesh>)}
+    <mesh position={[0, 0.25, 0]}><boxGeometry args={[1.15, 0.03, 0.65]} />{M('#8a6544')}</mesh>
+    {[-0.82, 0.82].map(x => <mesh key={`s${x}`} position={[x, 0.82, 0]}><boxGeometry args={[0.45, 0.04, 0.55]} />{M('#a8794e')}</mesh>)}
+    {/* Firebox */}
+    <mesh position={[0, 0.8, 0]}><boxGeometry args={[1.15, 0.28, 0.62]} /><meshStandardMaterial color="#2f2f2f" {...metal} /></mesh>
+    <mesh position={[0, 0.95, 0]}><boxGeometry args={[1.05, 0.02, 0.52]} /><meshStandardMaterial ref={coals} color="#3a1a0e" emissive="#ff5a1f" emissiveIntensity={1} /></mesh>
+    {Array.from({ length: 14 }, (_, i) => <mesh key={`c${i}`} position={[-0.45 + (i % 7) * 0.15, 0.97, (i < 7 ? -0.12 : 0.12)]}><dodecahedronGeometry args={[0.05, 0]} /><meshStandardMaterial color="#2a1a14" emissive="#ff7a2f" emissiveIntensity={lit ? 0.7 : 0.1} flatShading /></mesh>)}
+    {/* Grate */}
+    {Array.from({ length: 11 }, (_, i) => <mesh key={`g${i}`} position={[-0.5 + i * 0.1, 1.02, 0]}><boxGeometry args={[0.012, 0.012, 0.56]} /><meshStandardMaterial color="#9aa0a6" {...metal} /></mesh>)}
+    {/* Open hood tipped back */}
+    <mesh position={[0, 1.2, -0.38]} rotation={[-0.35, 0, 0]}><boxGeometry args={[1.15, 0.5, 0.04]} /><meshStandardMaterial color="#c0392b" {...metal} /></mesh>
+    <mesh position={[0, 1.4, -0.35]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.02, 0.02, 0.5, 6]} /><meshStandardMaterial color="#d9d9d9" {...metal} /></mesh>
+    {/* Food: skewers, sausages, corn */}
+    {[-0.36, -0.2].map(x => <group key={`k${x}`} position={[x, 1.07, 0]}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.006, 0.006, 0.6, 4]} />{M('#d9c3a0')}</mesh>
+      {['#8a3b22', '#e8c547', '#7a2f1c', '#3f9a3f', '#8a3b22'].map((c, i) => <mesh key={i} position={[0, 0, -0.2 + i * 0.1]}><boxGeometry args={[0.06, 0.05, 0.06]} />{M(c, 0.8)}</mesh>)}
+    </group>)}
+    {[0.0, 0.1].map(x => <mesh key={`sa${x}`} position={[x, 1.07, 0]} rotation={[Math.PI / 2, 0, 0]}><capsuleGeometry args={[0.035, 0.28, 4, 8]} />{M('#b4532a', 0.5)}</mesh>)}
+    <group position={[0.32, 1.08, 0]}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}><capsuleGeometry args={[0.055, 0.25, 4, 10]} />{M('#f2c744', 0.6)}</mesh>
+      {[-0.08, 0, 0.08].map(z => <mesh key={z} position={[0, 0.05, z]}><boxGeometry args={[0.08, 0.01, 0.015]} />{M('#4a2a14')}</mesh>)}
+    </group>
+    {/* Tongs and a plate on the side shelf */}
+    <mesh position={[0.82, 0.86, 0]}><cylinderGeometry args={[0.16, 0.14, 0.03, 16]} />{M('#ffffff')}</mesh>
+    <mesh position={[-0.82, 0.86, 0.05]} rotation={[0, 0.3, Math.PI / 2]}><boxGeometry args={[0.02, 0.4, 0.04]} /><meshStandardMaterial color="#cfd6dc" {...metal} /></mesh>
+    <group ref={smoke}>{[0, 1, 2, 3].map(i => <mesh key={i}><sphereGeometry args={[1, 8, 6]} /><meshBasicMaterial color="#e8e8e8" transparent opacity={0.3} depthWrite={false} /></mesh>)}</group>
+    {lit && <DecorLight position={[0, 1.2, 0]} color="#ff8a3d" intensity={0.8} distance={3} />}
+  </group>;
+}
+
+export default function TravelProp({ kind, lit = true, active = false }: { kind: string; lit?: boolean; active?: boolean }) {
   switch (kind) {
     case 'pony_cart': return <PonyCart />;
     case 'beach_beanbags': return <BeachBeanbags />;
@@ -265,6 +314,7 @@ export default function TravelProp({ kind, lit = true }: { kind: string; lit?: b
     case 'tuk_tuk': return <TukTuk />;
     case 'camel_rest': return <CamelRest />;
     case 'ice_cave_arch': return <IceCaveArch />;
+    case 'bbq_grill': return <BbqGrill lit={lit} active={active} />;
     default: return null;
   }
 }

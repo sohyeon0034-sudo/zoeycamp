@@ -106,6 +106,7 @@ export const AVAILABLE_ITEMS: ItemBlueprint[] = [
   { id: 'blue_lagoon', name: '블루라군 온천', icon: '🩵', category: ItemCategory.FURNITURE },
   { id: 'outrigger_canoe', name: '아우트리거 카누', icon: '🛶', category: ItemCategory.DECORATION },
   { id: 'palm_hammock', name: '야자수 해먹', icon: '🌴', category: ItemCategory.FURNITURE },
+  { id: 'bbq_grill', name: '야외 바베큐 그릴', icon: '🍖', category: ItemCategory.FOOD },
   { id: 'pony_cart', name: '조랑말 마차 (길리)', icon: '🐴', category: ItemCategory.DECORATION },
   { id: 'beach_beanbags', name: '해변 빈백 세트', icon: '🛋️', category: ItemCategory.FURNITURE },
   { id: 'mosaic_lamps', name: '모자이크 유리 램프', icon: '🏮', category: ItemCategory.DECORATION },

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { KITCHEN_STYLES } from './RetreatModels';
+import { COOKWARE, KITCHEN_STYLES } from './RetreatModels';
 import { GameState } from '../types';
-import { RECIPES, STARTER_PANTRY, INGREDIENT_NAMES, INGREDIENT_ICONS, GROW_TIME, FRUIT_GROW_TIME, PATCH_CROPS, FRUIT_TREES, SAUNA_SIZES } from '../services/retreatActivities';
+import { RECIPES, RECIPE_GROUPS, RECIPE_GROUP, STARTER_PANTRY, INGREDIENT_NAMES, INGREDIENT_ICONS, GROW_TIME, FRUIT_GROW_TIME, PATCH_CROPS, FRUIT_TREES, SAUNA_SIZES } from '../services/retreatActivities';
 import { activityForStation, completeActivity, currentRest, getStats, isBusy, knowledgeLevel, READS_PER_BOOK, SHELL_PANTRY_PRICE, NOMAD_JOBS, BUNGEO_FLAVORS, MAX_PHOTOS, FISH_LIST, EDIBLE_FISH, surfLevel, getShells, nearestTable, startActivity, CRAFT_GOODS, craftBonus } from '../services/timedActivities';
 
 /** Shells per missing ingredient bought at the kitchen. */
@@ -10,6 +10,8 @@ const MARKET_PRICE = 2;
 export default function RetreatActivities({ game, setGame, selectedId, onClose }: { game: GameState; setGame: React.Dispatch<React.SetStateAction<GameState>>; selectedId: string | null; onClose: () => void }) {
   const [now, setNow] = useState(Date.now());
   const [notice, setNotice] = useState('');
+  const [menuGroup, setMenuGroup] = useState<string>('all');
+  const [drinkPick, setDrinkPick] = useState<'tea' | null>(null);
   const item = game.placedItems.find(i => i.id === selectedId);
   const pantry = game.pantry ?? STARTER_PANTRY;
   const job = game.cookingJob;
@@ -38,7 +40,15 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(''), 4500); return () => clearTimeout(t); }, [notice]);
 
   // Tapping the finished dish on the kitchen counter: eat it, or throw it away (food waste costs 2 shells).
-  const [mealTap, setMealTap] = useState<{ stationId: string; meal: string } | null>(null);
+  const [mealTap, setMealTap] = useState<{ stationId: string; meal: string; fromKitchen?: boolean } | null>(null);
+  // Tapping a kitchen with finished food on its counter asks "eat or throw away?" first; cooking is one button away.
+  const counterMeal = item?.itemId === 'outdoor_kitchen' ? item.itemState?.meal as string | undefined : undefined;
+  const [kitchenOpenFor, setKitchenOpenFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!item) { setKitchenOpenFor(null); return; }
+    if (counterMeal && (game.meals?.[counterMeal] ?? 0) > 0 && kitchenOpenFor !== item.id) setMealTap({ stationId: item.id, meal: counterMeal, fromKitchen: true });
+  }, [item?.id]);
+  const holdKitchen = !!(mealTap?.fromKitchen && item && mealTap.stationId === item.id);
   useEffect(() => {
     const onTap = (e: Event) => setMealTap((e as CustomEvent).detail);
     window.addEventListener('zc-meal-tap', onTap);
@@ -57,6 +67,7 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
       const next = startActivity(prev, 'eat', meal, table.id);
       return next === prev ? prev : clearCounter(next, stationId, meal);
     });
+    if (mealTap.fromKitchen) onClose();
     setMealTap(null);
   };
   const discardTapped = () => {
@@ -64,6 +75,7 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
     const { stationId, meal } = mealTap;
     setGame(prev => clearCounter({ ...prev, shells: Math.max(0, getShells(prev) - 2), meals: { ...prev.meals, [meal]: Math.max(0, (prev.meals?.[meal] ?? 0) - 1) } }, stationId, meal));
     setNotice('🗑️ 음식물 쓰레기가 생겼어요 · 🐚 -2');
+    if (mealTap.fromKitchen) onClose();
     setMealTap(null);
   };
 
@@ -89,8 +101,10 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
       if (prev.cookingJob || prev.activityJob || Object.entries(recipe.needs).some(([key, n]) => (stock[key] ?? 0) < n)) return prev;
       Object.entries(recipe.needs).forEach(([key, n]) => { stock[key] -= n; });
       const a = station.rotation[1];
+      // Stand at the cutting board for no-heat dishes, at the front burner otherwise.
+      const lx = COOKWARE[recipe.id] === 'board' ? -0.55 : 0.45;
       const startedAt = Date.now();
-      return { ...prev, pantry: stock, cameraMode: 'ISLAND', cookingJob: { recipeId: recipe.id, stationId: station.id, startedAt, finishAt: startedAt + recipe.seconds * 1000 }, avatar: { ...prev.avatar, pose: 'COOK', position: [station.position[0] + Math.sin(a) * 0.78 + Math.cos(a) * 0.45, 0, station.position[2] + Math.cos(a) * 0.78 - Math.sin(a) * 0.45], rotation: [0, a + Math.PI, 0] } };
+      return { ...prev, pantry: stock, cameraMode: 'ISLAND', cookingJob: { recipeId: recipe.id, stationId: station.id, startedAt, finishAt: startedAt + recipe.seconds * 1000 }, avatar: { ...prev.avatar, pose: 'COOK', position: [station.position[0] + Math.sin(a) * 0.78 + Math.cos(a) * lx, 0, station.position[2] + Math.cos(a) * 0.78 - Math.sin(a) * lx], rotation: [0, a + Math.PI, 0] } };
     });
     onClose();
   };
@@ -102,18 +116,19 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
   const button = 'w-full rounded-xl bg-teal-800 text-white px-4 py-3 text-sm font-bold disabled:opacity-40';
   const tappedRecipe = mealTap ? RECIPES.find(r => r.id === mealTap.meal) : undefined;
   return <>
-    {mealTap && <div className="absolute inset-0 z-30 bg-slate-900/25 flex items-center justify-center p-4" onClick={() => setMealTap(null)}>
+    {mealTap && <div className="absolute inset-0 z-40 bg-slate-900/25 flex items-center justify-center p-4" onClick={() => { if (mealTap.fromKitchen) onClose(); setMealTap(null); }}>
       <section role="dialog" aria-modal="true" aria-label="완성한 음식" className="bg-[#fffaf0] rounded-3xl p-6 w-full max-w-xs shadow-xl" onClick={e => e.stopPropagation()}>
-        <div className="flex justify-between items-center mb-3"><h2 className="text-lg font-black text-teal-900">{tappedRecipe?.icon ?? '🍽️'} {tappedRecipe?.name ?? '완성한 음식'}</h2><button type="button" className="dialog-close" aria-label="닫기" onClick={() => setMealTap(null)}>✕</button></div>
+        <div className="flex justify-between items-center mb-3"><h2 className="text-lg font-black text-teal-900">{tappedRecipe?.icon ?? '🍽️'} {tappedRecipe?.name ?? '완성한 음식'}</h2><button type="button" className="dialog-close" aria-label="닫기" onClick={() => { if (mealTap.fromKitchen) onClose(); setMealTap(null); }}>✕</button></div>
         <p className="text-xs text-slate-500 mb-4">{nearestTable(game, game.placedItems.find(i => i.id === mealTap.stationId)?.position ?? [0, 0, 0]) ? '가까운 테이블에 앉아 먹어요.' : '주방 앞에 앉아 먹어요.'} 버리면 음식물 쓰레기가 생겨 🐚 2개가 줄어요.</p>
         <div className="flex gap-2">
           <button type="button" disabled={busy} onClick={eatTapped} className="flex-1 rounded-2xl bg-teal-700 text-white font-bold py-3 disabled:opacity-40">😋 먹기</button>
           <button type="button" onClick={discardTapped} className="flex-1 rounded-2xl bg-slate-200 text-slate-700 font-bold py-3">🗑️ 버리기 · 🐚 -2</button>
         </div>
+        {mealTap.fromKitchen && <button type="button" onClick={() => { setKitchenOpenFor(mealTap.stationId); setMealTap(null); }} className="w-full mt-2 rounded-2xl border border-amber-200 bg-white text-amber-800 font-bold py-2.5 text-sm">🍳 다른 요리 하기</button>}
       </section>
     </div>}
     {notice && <div role="status" aria-live="polite" className="toast-bottom bg-teal-900 text-white p-4 rounded-2xl text-sm shadow-xl">{notice}</div>}
-    {item && <div className="absolute inset-0 z-30 bg-slate-900/25 flex items-center justify-center p-4" onClick={onClose}>
+    {item && !holdKitchen && <div className="absolute inset-0 z-30 bg-slate-900/25 flex items-center justify-center p-4" onClick={onClose}>
       <section role="dialog" aria-modal="true" aria-label={item.name} className="bg-[#fffaf0] rounded-3xl p-6 w-full max-w-sm max-h-[80vh] overflow-y-auto shadow-xl" onClick={e => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-4"><h2 className="text-lg font-black text-teal-900">{item.icon} {item.name}</h2><button type="button" className="dialog-close" aria-label="닫기" onClick={onClose}>✕</button></div>
         {item.itemId === 'bicycle' && <div className="space-y-4"><p className="text-sm text-slate-600 leading-6">{item.itemId === 'bicycle' ? '해변을 따라 느긋하게 달려보세요. 땅을 누르거나 WASD·방향키로 이동하고, 아래 버튼으로 내릴 수 있어요.' : '매트 위에서 천천히 호흡하며 팔을 뻗고 몸을 풀어요. 요가 마치기 버튼이나 땅을 눌러 일어날 수 있어요.'}</p><button disabled={busy} className={button} onClick={() => {
@@ -148,8 +163,15 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
               return <button key={meal} type="button" disabled={busy} onClick={() => { const stationId = item.id; onClose(); setMealTap({ stationId, meal }); }} className="rounded-xl bg-white border border-amber-200 px-2.5 py-1.5 text-xs font-bold text-amber-900 disabled:opacity-40">{r?.icon ?? '🍽️'} {r?.name ?? meal} ×{n} 먹기</button>;
             })}</div>
           </div>}
-          <p className="text-xs text-slate-500">처음에는 재료가 조금 준비돼 있어요. 채소는 텃밭에서, 기본 재료는 노마드 워크로 번 조개조각으로 채워요.</p>
-          {RECIPES.map(recipe => {
+          <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-1 sticky top-0 z-10 bg-white/95">{RECIPE_GROUPS.map(g => <button key={g.id} type="button" onClick={() => setMenuGroup(g.id)} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold ${menuGroup === g.id ? 'border-amber-400 bg-amber-100 text-amber-900' : 'border-slate-200 bg-white text-slate-600'}`}>{g.icon} {g.name}</button>)}</div>
+          {(menuGroup === 'all' || menuGroup === 'drink') && <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setDrinkPick(drinkPick === 'tea' ? null : 'tea')} className={`rounded-xl border p-3 text-left ${drinkPick === 'tea' ? 'border-teal-400 bg-teal-50' : 'border-slate-200 bg-white'}`}><span className="block text-sm font-bold">🫖 차 끓이기</span><span className="block text-[11px] text-slate-500">눌러서 차 종류 고르기</span></button>
+            {(() => { const drip = RECIPES.find(r => r.id === 'drip')!; const miss = Object.entries(drip.needs).some(([k, n]) => (pantry[k] ?? 0) < n);
+              return <button type="button" disabled={busy || miss} onClick={() => cook(drip)} className="rounded-xl border border-amber-200 bg-white p-3 text-left disabled:opacity-50"><span className="block text-sm font-bold">☕ 커피 내리기</span><span className="block text-[11px] text-slate-500">{INGREDIENT_ICONS.beans}원두 {pantry.beans ?? 0}/1</span></button>; })()}
+            {drinkPick === 'tea' && <div className="col-span-2 flex flex-wrap gap-1.5">{RECIPES.filter(r => r.id.startsWith('tea_')).map(t => { const miss = Object.entries(t.needs).some(([k, n]) => (pantry[k] ?? 0) < n);
+              return <button key={t.id} type="button" disabled={busy || miss} onClick={() => cook(t)} className="rounded-full border border-teal-200 bg-white px-3 py-1.5 text-xs font-bold text-teal-800 disabled:opacity-40">{t.icon} {t.name} · {Object.entries(t.needs).map(([k]) => pantry[k] ?? 0).join('')}개</button>; })}</div>}
+          </div>}
+          {RECIPES.filter(r => RECIPE_GROUP[r.id] !== 'drink' && (menuGroup === 'all' || (RECIPE_GROUP[r.id] ?? 'western') === menuGroup)).map(recipe => {
             const missing = Object.entries(recipe.needs).filter(([key, n]) => (pantry[key] ?? 0) < n);
             return <div key={recipe.id} className={`bg-white border p-3 rounded-xl ${missing.length ? 'border-slate-100' : 'border-amber-200'}`}>
               <button disabled={busy || missing.length > 0} onClick={() => cook(recipe)} className="w-full text-left disabled:opacity-50">
