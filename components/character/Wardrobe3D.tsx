@@ -128,23 +128,46 @@ export function MixOutfit({ top, bottom, skin, legMode, w, h, d, legH, layer = f
 // ------------------------------------------------------------------ bags and apron
 
 /** Two-tone backpack (light sky top, blue bottom) with a yellow crescent moon and stars, worn on the back. */
+const PACK_TOP = { topRound: 0.4, topShrink: 0.72, botRound: 0.001, botShrink: 1, pear: 0, n: 2.8 };
+const PACK_BOT = { topRound: 0.001, topShrink: 1, botRound: 0.55, botShrink: 0.78, pear: 0, n: 2.8 };
+const POCKET = { topRound: 0.3, topShrink: 0.8, botRound: 0.4, botShrink: 0.75, pear: 0, n: 2.4 };
+
+/**
+ * Two-tone moon backpack: a soft rounded pack (sky top, blue bottom) on the back, round padded straps that come
+ * over the shoulders, down the front of the chest and tuck under the arms back to the pack.
+ */
 export function MoonBackpack({ shoulderY, depth }: { shoulderY: number; depth: number }) {
   const sky = '#a9dcf5', blue = '#3f7fd0', moon = '#ffd84a';
-  return <group position={[0, shoulderY - 0.22, -depth / 2 - 0.07]}>
-    <mesh position={[0, 0.045, 0]}><SoftBoxGeometry args={[0.3, 0.25, 0.12]} /><meshToonMaterial color={sky} /></mesh>
-    <mesh position={[0, -0.115, 0]}><SoftBoxGeometry args={[0.302, 0.11, 0.122]} /><meshToonMaterial color={blue} /></mesh>
-    {/* Front pocket in blue with a sky-blue zip line */}
-    <mesh position={[0, -0.09, -0.065]}><SoftBoxGeometry args={[0.22, 0.12, 0.04]} /><meshToonMaterial color={blue} /></mesh>
-    <mesh position={[0, -0.035, -0.086]}><boxGeometry args={[0.2, 0.006, 0.002]} /><meshToonMaterial color={sky} /></mesh>
-    {/* Yellow crescent moon: a yellow disc with a sky disc biting into it */}
-    <mesh position={[0.02, 0.075, -0.0615]} rotation={[0, Math.PI, 0]}><circleGeometry args={[0.055, 28]} /><meshBasicMaterial color={moon} /></mesh>
-    <mesh position={[0.045, 0.09, -0.0625]} rotation={[0, Math.PI, 0]}><circleGeometry args={[0.05, 28]} /><meshBasicMaterial color={sky} /></mesh>
-    {[[-0.085, 0.13, 0.013], [0.1, 0.14, 0.009], [-0.06, 0.01, 0.01], [0.105, 0.02, 0.007]].map(([x, y, r], i) => <mesh key={i} position={[x, y, -0.0615]} rotation={[0, Math.PI, i * 0.4]}><circleGeometry args={[r, 5]} /><meshBasicMaterial color={moon} /></mesh>)}
-    {/* Straps and top handle */}
-    {[-1, 1].map(s => <mesh key={s} position={[s * 0.1, 0.08, 0.1]} rotation={[0.1, 0, 0]}><boxGeometry args={[0.035, 0.32, 0.015]} /><meshToonMaterial color={blue} /></mesh>)}
-    <mesh position={[0, 0.18, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.035, 0.008, 6, 12, Math.PI]} /><meshToonMaterial color={blue} /></mesh>
+  const packZ = -depth / 2 - 0.075, packY = shoulderY - 0.22;
+  const straps = useMemo(() => [-1, 1].map(s => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    new THREE.Vector3(s * 0.085, shoulderY - 0.07, packZ + 0.05),
+    new THREE.Vector3(s * 0.1, shoulderY - 0.005, -0.07),
+    new THREE.Vector3(s * 0.105, shoulderY + 0.02, 0.0),
+    new THREE.Vector3(s * 0.11, shoulderY - 0.04, depth / 2 + 0.028),
+    new THREE.Vector3(s * 0.12, shoulderY - 0.17, depth / 2 + 0.032),
+    new THREE.Vector3(s * 0.16, shoulderY - 0.26, depth / 2 - 0.02),
+    new THREE.Vector3(s * 0.15, shoulderY - 0.3, -depth / 2 - 0.01),
+    new THREE.Vector3(s * 0.11, shoulderY - 0.3, packZ + 0.05),
+  ]), 64, 0.011, 8, false)), [shoulderY, depth, packZ]);
+  return <group>
+    {straps.map((g, i) => <mesh key={i} geometry={g}><meshToonMaterial color={blue} /></mesh>)}
+    <group position={[0, packY, packZ]}>
+      <mesh position={[0, 0.045, 0]}><RoundTorsoGeometry args={[0.3, 0.25, 0.13]} opts={PACK_TOP} /><meshToonMaterial color={sky} /></mesh>
+      <mesh position={[0, -0.13, 0]}><RoundTorsoGeometry args={[0.302, 0.1, 0.132]} opts={PACK_BOT} /><meshToonMaterial color={blue} /></mesh>
+      {/* Rounded front pocket in blue with a sky-blue zip line */}
+      <mesh position={[0, -0.085, -0.058]}><RoundTorsoGeometry args={[0.22, 0.12, 0.05]} opts={POCKET} /><meshToonMaterial color={blue} /></mesh>
+      <mesh position={[0, -0.04, -0.084]} rotation={[0, Math.PI, 0]}><planeGeometry args={[0.17, 0.006]} /><meshBasicMaterial color={sky} /></mesh>
+      {/* Yellow crescent moon: a yellow disc with a sky disc biting into it */}
+      <mesh position={[0.02, 0.075, -0.0665]} rotation={[0, Math.PI, 0]}><circleGeometry args={[0.055, 28]} /><meshBasicMaterial color={moon} /></mesh>
+      <mesh position={[0.045, 0.09, -0.0675]} rotation={[0, Math.PI, 0]}><circleGeometry args={[0.05, 28]} /><meshBasicMaterial color={sky} /></mesh>
+      {[[-0.085, 0.12, 0.013], [0.095, 0.135, 0.009], [-0.07, 0.03, 0.01], [0.1, 0.03, 0.007]].map(([x, y, r], i) => <mesh key={i} position={[x, y, -0.062]} rotation={[0, Math.PI, i * 0.4]}><circleGeometry args={[r, 5]} /><meshBasicMaterial color={moon} /></mesh>)}
+      {/* Top handle */}
+      <mesh position={[0, 0.17, 0]} rotation={[0, 0, 0]}><torusGeometry args={[0.035, 0.009, 8, 16, Math.PI]} /><meshToonMaterial color={blue} /></mesh>
+    </group>
   </group>;
 }
+
+const TOTE = { topRound: 0.08, topShrink: 0.92, botRound: 0.2, botShrink: 0.7, pear: 0.04, n: 2.4 };
 
 /** Shoulder bag: hangs at the hip on the right side, its handles curving up over the shoulder. */
 export function ShoulderBag({ kind, shoulderY, w, d }: { kind: 'RATTAN_BAG' | 'ECO_BAG_PURPLE' | 'ECO_BAG_BROWN'; shoulderY: number; w: number; d: number }) {
@@ -170,8 +193,8 @@ export function ShoulderBag({ kind, shoulderY, w, d }: { kind: 'RATTAN_BAG' | 'E
         <mesh position={[0.034, 0.02, 0]}><boxGeometry args={[0.01, 0.03, 0.02]} /><meshStandardMaterial color="#d9b04a" metalness={0.6} roughness={0.3} /></mesh>
       </> : <>
         {/* Canvas tote: soft box with a folded top hem and a small round print */}
-        <mesh><SoftBoxGeometry args={[0.05, 0.26, 0.22]} /><meshToonMaterial color={color} /></mesh>
-        <mesh position={[0, 0.12, 0]}><SoftBoxGeometry args={[0.056, 0.025, 0.226]} /><meshToonMaterial color={new THREE.Color(color).multiplyScalar(0.88).getStyle()} /></mesh>
+        <mesh><RoundTorsoGeometry args={[0.05, 0.26, 0.22]} opts={TOTE} /><meshToonMaterial color={color} /></mesh>
+        <mesh position={[0, 0.12, 0]}><RoundTorsoGeometry args={[0.058, 0.026, 0.226]} opts={BAND_ROUND} /><meshToonMaterial color={new THREE.Color(color).multiplyScalar(0.88).getStyle()} /></mesh>
         {[-1, 1].map(s2 => <mesh key={s2} position={[s2 * 0.0265, -0.01, 0]} rotation={[0, s2 * Math.PI / 2, 0]}><circleGeometry args={[0.042, 16]} /><meshBasicMaterial color={kind === 'ECO_BAG_PURPLE' ? '#fff4d6' : '#f3e6cf'} /></mesh>)}
       </>}
     </group>
@@ -190,9 +213,10 @@ export function CrabApron({ shoulderY, w, d, h }: { shoulderY: number; w: number
     g.fillStyle = '#1d1d1f'; [-8, 8].forEach(o => { g.beginPath(); g.arc(cx + o, cy - 20, 2.4, 0, Math.PI * 2); g.fill(); });
   }), []);
   return <group position={[0, shoulderY, 0]}>
-    <mesh position={[0, -h * 0.52, d / 2 + 0.03]}><boxGeometry args={[w * 1.0, h * 0.95, 0.012]} /><meshStandardMaterial color="#fbfbf8" roughness={0.15} metalness={0.05} /></mesh>
-    <mesh position={[0, -h * 0.4, d / 2 + 0.037]}><planeGeometry args={[w * 0.58, w * 0.58]} /><meshBasicMaterial map={crab} transparent toneMapped={false} /></mesh>
-    <mesh position={[0, -h * 0.72, 0]}><SoftBoxGeometry args={[w + 0.05, 0.03, d + 0.06]} /><meshToonMaterial color="#f1f1ee" /></mesh>
+    {/* Bib follows the round front of the body */}
+    <mesh position={[0, -h / 2, 0]}><CurvedPrintGeometry w={w} h={h} d={d} size={w * 0.92} sizeY={h * 0.92} cy={-h * 0.04} lift={0.026} /><meshStandardMaterial color="#fbfbf8" roughness={0.15} metalness={0.05} side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, -h / 2, 0]}><CurvedPrintGeometry w={w} h={h} d={d} size={w * 0.56} cy={h * 0.1} lift={0.03} /><meshBasicMaterial map={crab} transparent toneMapped={false} /></mesh>
+    <mesh position={[0, -h / 2, 0]}><BodyShellGeometry w={w} h={h} d={d} y0={-h * 0.24} y1={-h * 0.18} mw={0.026} md={0.032} /><meshToonMaterial color="#f1f1ee" /></mesh>
     <mesh position={[0, 0.03, 0.01]} rotation={[Math.PI / 2 - 0.25, 0, 0]}><torusGeometry args={[0.1, 0.008, 6, 20, Math.PI]} /><meshToonMaterial color="#f1f1ee" /></mesh>
   </group>;
 }
