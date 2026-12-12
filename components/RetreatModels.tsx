@@ -395,6 +395,7 @@ export function FoodModel({ meal }: { meal: string }) {
     <mesh position={[0.015, 0.14, 0]} rotation={[0, 0, -0.2]}><cylinderGeometry args={[0.005, 0.005, 0.14, 6]} /><meshStandardMaterial color={meal === 'drip' ? '#2b2b2e' : '#ff6f91'} /></mesh>
   </group>;
   if (CUP_RECIPES.includes(meal)) return <group>
+    <mesh position={[0.012, 0.13, 0]} rotation={[0, 0, -0.15]}><cylinderGeometry args={[0.005, 0.005, 0.1, 6]} /><meshStandardMaterial color="#ffffff" /></mesh>
     <mesh position={[0, 0.05, 0]}><cylinderGeometry args={[0.05, 0.043, 0.1, 18]} /><meshStandardMaterial color="#fffdf7" /></mesh>
     <mesh position={[0, 0.098, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.044, 18]} /><meshStandardMaterial color={TEA_COLORS[meal] ?? '#7a4a2b'} /></mesh>
     {/* Latte-art heart (coffee), a floating leaf or flower for teas */}

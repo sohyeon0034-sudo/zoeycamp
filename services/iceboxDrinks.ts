@@ -8,6 +8,7 @@ export const ICEBOX_DRINKS: Array<{ id: string; name: string; icon: string; colo
   { id: 'cola', name: '콜라', icon: '🥤', color: '#c0392b', can: true },
   // Resort picks
   { id: 'coconut_water', name: '코코넛 워터', icon: '🥥', color: '#f6f1e2', can: true },
+  { id: 'sugarcane', name: '사탕수수 주스', icon: '🎋', color: '#d8e59a', can: false },
   { id: 'pineapple', name: '파인애플 주스', icon: '🍍', color: '#ffe066', can: true },
   { id: 'passionfruit', name: '패션후르츠 에이드', icon: '💛', color: '#ffb52e', can: false },
   { id: 'watermelon', name: '수박 주스', icon: '🍉', color: '#ff5468', can: false },

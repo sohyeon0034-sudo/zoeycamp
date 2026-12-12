@@ -35,7 +35,7 @@ export const EOMUK_BROTH: Broth = { id: 'eomuk', name: '어묵탕', icon: '🍢'
   menu: ['skewer', 'fishball', 'fishcake', 'konjac', 'radish', 'egg', 'yubu', 'ricecake', 'dumpling', 'tofu', 'scallion', 'udon'] };
 /** 라면: a gold nickel pot of spicy broth — drop in the noodle block, egg, scallion, dumplings. */
 export const RAMEN_BROTH: Broth = { id: 'ramen', name: '라면', icon: '🍜', color: '#e2552f', description: '양은냄비에 보글보글 끓이는 라면', pairs: ['ramyeon', 'raw_egg', 'pa', 'kimchi'],
-  menu: ['ramyeon', 'ramen_soup', 'pa', 'beaten_egg', 'kimchi', 'fishcake', 'raw_egg', 'cheese_slice', 'tteokguk', 'dumpling'] };
+  menu: ['ramyeon', 'ramen_soup', 'tteokguk', 'dumpling', 'fishcake', 'kimchi', 'pa', 'beaten_egg', 'raw_egg', 'cheese_slice'] };
 export const findBroth = (id?: string) => [...HUOGUO_BROTHS, EOMUK_BROTH, RAMEN_BROTH].find(b => b.id === id);
 
 export interface Ingredient {
@@ -51,7 +51,7 @@ export interface Ingredient {
 }
 
 export const TABLE_INGREDIENTS: Ingredient[] = [
-  { id: 'belly', name: '삼겹살', icon: '🥓', shape: 'belly', raw: '#ee9f98', done: '#c4834a', cut: { w: 0.17, d: 0.05, h: 0.016, marble: 0.3 }, cook: 10, grace: 7, flip: true, cost: 1, taste: 12, on: ['lid'], meat: true },
+  { id: 'belly', name: '삼겹살', icon: '🥓', shape: 'belly', raw: '#ee9f98', done: '#c4834a', cut: { w: 0.12, d: 0.045, h: 0.015, marble: 0.15 }, cook: 10, grace: 7, flip: true, cost: 1, taste: 12, on: ['lid'], meat: true },
   { id: 'moksal', name: '목살', icon: '🥩', shape: 'slab', raw: '#e88d8a', done: '#b9774f', cook: 9, grace: 7, flip: true, cost: 1, taste: 12, on: ['lid'], meat: true, cut: { w: 0.11, d: 0.08, h: 0.022, marble: 0.35 } },
   { id: 'beef', name: '꽃등심', icon: '🥩', shape: 'slab', raw: '#c9414c', done: '#7c4630', cook: 7, grace: 6, flip: true, cost: 2, taste: 15, on: ['grill'], meat: true, cut: { w: 0.115, d: 0.08, h: 0.02, marble: 0.85 } },
   { id: 'kalbi', name: '갈비살', icon: '🥩', shape: 'slab', raw: '#b8363f', done: '#6e3a26', cook: 7, grace: 6, flip: true, cost: 2, taste: 15, on: ['grill'], meat: true, cut: { w: 0.14, d: 0.05, h: 0.018, marble: 0.6 } },
@@ -135,7 +135,7 @@ export function mixSauce(parts: string[]): { id: string; name: string; icon: str
 export interface TablePiece { uid: number; ing: string; slot: number; addedAt: number; flippedAt?: number }
 export interface TableCookSession {
   tableId: string; cooker: CookerId; pieces: TablePiece[]; nextUid: number;
-  sauceParts: string[]; sauce?: string; broth?: string; /** 라면: when the soup packet went in (water until then) */ soupAt?: number; /** Drink set beside you (icebox drink id) */ drink?: string; kimbap?: KimbapState; score: number; eaten: number; combo: number; startedAt: number;
+  sauceParts: string[]; sauce?: string; broth?: string; /** 라면: when the soup packet went in (water until then) */ soupAt?: number; /** Drink set beside you (icebox drink id) */ drink?: string; /** 라면: pot finished and empty until you start another */ emptied?: boolean; kimbap?: KimbapState; score: number; eaten: number; combo: number; startedAt: number;
 }
 
 export type PieceState = 'raw' | 'flip' | 'cooking' | 'ready' | 'soft' | 'burnt';

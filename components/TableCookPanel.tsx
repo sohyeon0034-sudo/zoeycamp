@@ -61,7 +61,7 @@ export default function TableCookPanel({ game, setGame }: { game: GameState; set
   const broth = findBroth(session?.broth);
   // 어묵탕 has its own menu; its fishcake-only toppings stay out of the other pots.
   const EOMUK_ONLY = ['skewer', 'fishball', 'konjac', 'radish', 'egg', 'yubu'];
-  const ingredients = useMemo(() => !cooker ? [] : broth?.menu ? TABLE_INGREDIENTS.filter(i => broth.menu!.includes(i.id)) : TABLE_INGREDIENTS.filter(i => i.on.includes(cooker.id) && !EOMUK_ONLY.includes(i.id)), [cooker, broth]);
+  const ingredients = useMemo(() => !cooker ? [] : broth?.menu ? broth.menu.map(id => TABLE_INGREDIENTS.find(i => i.id === id)!).filter(Boolean) : TABLE_INGREDIENTS.filter(i => i.on.includes(cooker.id) && !EOMUK_ONLY.includes(i.id)), [cooker, broth]);
   const sauce = session?.sauceParts.length ? mixSauce(session.sauceParts) : null;
   const kb = session?.kimbap;
 
@@ -70,14 +70,14 @@ export default function TableCookPanel({ game, setGame }: { game: GameState; set
     if (!s || !ing) return prev;
     const isRamen = s.broth === 'ramen';
     // 라면: the soup packet colours the water instead of taking a spot in the pot.
-    if (isRamen && ingId === 'ramen_soup') return s.soupAt ? prev : { ...prev, tableCook: { ...s, soupAt: Date.now() } };
+    if (isRamen && ingId === 'ramen_soup') return s.soupAt ? prev : { ...prev, tableCook: { ...s, soupAt: Date.now(), emptied: false } };
     const slots = COOKERS.find(c => c.id === s.cooker)!.slots;
     const used = new Set(s.pieces.map(p => p.slot));
     // Noodles go in the middle (one block per pot); toppings go round them.
     const slot = isRamen && ingId === 'ramyeon' ? (used.has(0) ? undefined : 0)
       : Array.from({ length: slots }, (_, i) => i).find(i => !used.has(i) && !(isRamen && i === 0));
     if (slot === undefined || getShells(prev) < ing.cost) return prev;
-    return { ...prev, shells: getShells(prev) - ing.cost, tableCook: { ...s, nextUid: s.nextUid + 1, pieces: [...s.pieces, { uid: s.nextUid, ing: ingId, slot, addedAt: Date.now() }] } };
+    return { ...prev, shells: getShells(prev) - ing.cost, tableCook: { ...s, nextUid: s.nextUid + 1, pieces: [...s.pieces, { uid: s.nextUid, ing: ingId, slot, addedAt: Date.now() }], emptied: false } };
   });
 
   const act = (uid: number) => {
@@ -116,14 +116,14 @@ export default function TableCookPanel({ game, setGame }: { game: GameState; set
 
   /** 라면: eat the whole pot at once once the noodles are done; toppings add flavour, the soup packet a lot. */
   const ramenNoodle = session?.broth === 'ramen' ? session.pieces.find(p => p.ing === 'ramyeon') : undefined;
-  const ramenReady = !!ramenNoodle && ['ready', 'soft'].includes(pieceState(ramenNoodle, 'hotpot', now).state);
+  const ramenReady = !!ramenNoodle && session!.pieces.every(p => ['ready', 'soft'].includes(pieceState(p, 'hotpot', now).state));
   const eatRamen = () => {
     const s = game.tableCook; if (!s || !ramenReady) return;
     const t = Date.now();
     const toppings = s.pieces.filter(p => p.ing !== 'ramyeon');
     const base = s.pieces.reduce((n, p) => { const ing = findIngredient(p.ing)!; const st = pieceState(p, 'hotpot', t).state; return n + Math.round(ing.taste * (st === 'raw' || st === 'cooking' ? 0.5 : st === 'soft' ? 0.7 : 1)); }, 0);
     const gain = Math.round(base * (s.soupAt ? 1.6 : 0.6)) + (s.soupAt ? 8 : 0);
-    setGame(prev => prev.tableCook ? { ...prev, stats: addRest(prev, 4 + toppings.length, t), tableCook: { ...prev.tableCook, score: prev.tableCook.score + gain, eaten: prev.tableCook.eaten + 1, pieces: [], soupAt: undefined } } : prev);
+    setGame(prev => prev.tableCook ? { ...prev, stats: addRest(prev, 4 + toppings.length, t), tableCook: { ...prev.tableCook, score: prev.tableCook.score + gain, eaten: prev.tableCook.eaten + 1, pieces: [], soupAt: undefined, emptied: true } } : prev);
     say(s.soupAt ? `🍜 후루룩! 토핑 ${toppings.length}가지 라면 한 냄비 완식 +${gain}` : `🍜 …스프를 안 넣었네요. 싱거운 맹물 라면 +${gain}`);
   };
 
@@ -256,7 +256,7 @@ export default function TableCookPanel({ game, setGame }: { game: GameState; set
 
       {!kb && <>
       {/* What's cooking: tap to flip / eat / toss */}
-      <div className="cook-row mb-1.5 min-h-[30px]">
+      {session.broth !== 'ramen' && <div className="cook-row mb-1.5 min-h-[30px]">
         {session.pieces.length === 0 && <p className="text-[11px] text-slate-400 py-1.5 whitespace-nowrap">재료를 골라 {cooker.name}에 올려보세요 · 익으면 눌러서 먹어요</p>}
         {[...session.pieces].sort((a, b) => a.slot - b.slot).map(p => {
           const ing = findIngredient(p.ing)!;
@@ -266,18 +266,18 @@ export default function TableCookPanel({ game, setGame }: { game: GameState; set
             {(st.state === 'raw' || st.state === 'cooking') && <i className="absolute left-0 bottom-0 h-[3px] bg-amber-400" style={{ width: `${Math.min(100, st.progress * 100)}%` }} />}
           </button>;
         })}
-      </div>
+      </div>}
 
-      <div className="flex gap-1 mb-1.5" role="tablist">
+      {session.broth !== 'ramen' && <div className="flex gap-1 mb-1.5" role="tablist">
         {(['food', 'sauce'] as const).map(t => <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${tab === t ? 'bg-amber-400 text-white' : 'bg-white text-slate-600 border border-slate-200'}`}>{t === 'food' ? '🥬 재료 넣기' : `🥣 소스 만들기${sauce ? ` · ${sauce.name}` : ''}`}</button>)}
-      </div>
+      </div>}
 
       <div className="cook-row mb-1.5">
         <span className="flex-none text-[11px] font-bold text-slate-500 py-1.5">🥤 음료</span>
         {ICEBOX_DRINKS.map(d => <button key={d.id} type="button" aria-pressed={session.drink === d.id} onClick={() => setGame(prev => prev.tableCook ? { ...prev, tableCook: { ...prev.tableCook, drink: prev.tableCook.drink === d.id ? undefined : d.id } } : prev)} className={`flex-none rounded-full border px-2.5 py-1 text-[11px] font-bold ${session.drink === d.id ? 'bg-sky-100 border-sky-300 text-sky-900' : 'bg-white border-slate-200 text-slate-600'}`}>{d.icon} {d.name}</button>)}
       </div>
       {session.broth === 'ramen' && <div className="mb-1.5 flex items-center gap-2">
-        <p className="flex-1 text-[11px] text-slate-500">{!session.soupAt ? '💧 맹물이 끓는 중 · 스프를 넣어요' : '🌶️ 국물 완성'} · {!ramenNoodle ? '면을 넣어주세요' : ramenReady ? '면이 다 익었어요!' : '면이 익는 중…'}</p>
+        <p className="flex-1 text-xs font-bold text-teal-900">{session.emptied ? '🥣 국물까지 싹 비웠어요 · 재료를 넣으면 새로 끓여요' : !ramenNoodle ? (session.soupAt ? '🌶️ 국물 완성 · 면을 넣어주세요' : '💧 물이 끓어요 · 면과 스프를 넣어요') : ramenReady ? '✨ 다 익었어요! 먹어요' : '♨️ 보글보글 익는 중…'}</p>
         <button type="button" disabled={!ramenReady} onClick={eatRamen} className="rounded-2xl bg-teal-700 text-white font-black px-4 py-2 text-sm disabled:opacity-40">🍜 한 번에 먹기</button>
       </div>}
       {tab === 'food' && <div className="cook-row">

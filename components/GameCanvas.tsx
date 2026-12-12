@@ -3454,7 +3454,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         if (headRef.current) headRef.current.rotation.set(0.3, 0, 0);
         return;
     }
-    if (avatar.pose === 'EAT' && mealId?.startsWith('cocktail:')) {
+    if (avatar.pose === 'EAT' && (mealId?.startsWith('cocktail:') || CUP_RECIPES.includes(mealId ?? ''))) {
         // Glass stays on the counter; hands cup it and the head dips to sip through the straw.
         const t = state.clock.elapsedTime;
         const phase = (t % 3.2) / 3.2;
@@ -4596,7 +4596,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     : <><mesh><cylinderGeometry args={[0.008, 0.008, 0.18, 6]} /><meshStandardMaterial color="#c9ced2" metalness={0.7} roughness={0.3} /></mesh>
                   <mesh position={[0, -0.1, 0]} scale={[1, 0.4, 1.3]}><sphereGeometry args={[0.03, 8, 6]} /><meshStandardMaterial color="#c9ced2" metalness={0.7} roughness={0.3} /></mesh></>}
               </group>}
-              {avatar.pose === 'EAT' && CUP_RECIPES.includes(mealId ?? '') && <group position={[0, -(taperH + armHUsed), 0.07]}>
+              {false && <group position={[0, -(taperH + armHUsed), 0.07]}>
                   <mesh><cylinderGeometry args={[0.045, 0.04, 0.09, 12]} /><meshStandardMaterial color="#ffffff" /></mesh>
                   <mesh position={[0, -0.046, 0]} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[0.04, 12]} /><meshStandardMaterial color={TEA_COLORS[mealId ?? 'drip']} side={THREE.DoubleSide} /></mesh>
               </group>}
@@ -4695,6 +4695,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             </group>;
         })()}
         {avatar.pose === 'EAT' && !mealId?.startsWith('cocktail:') && mealId && !CUP_RECIPES.includes(mealId) && !mealId.startsWith('snack:') && !mealId.startsWith('table:') && <group position={[0, legH + 0.23, 0.46]} scale={1.4}><FoodModel meal={mealId} /></group>}
+        {/* Drinks stay on the table; you lean in and sip through the straw */}
+        {avatar.pose === 'EAT' && mealId && CUP_RECIPES.includes(mealId) && <group position={[0, legH + 0.23, 0.3]} scale={1.5}><FoodModel meal={mealId} /></group>}
         {/* Ukulele held across the body, neck toward the left hand */}
         {avatar.pose === 'UKE' && <group position={[0.02, legH + 0.22, 0.2]} rotation={[0, 0, 1.0]}><UkuleleModel scale={1.15} /></group>}
         {avatar.pose === 'WRITE' && <mesh position={[-0.05, armPivotY - 0.2, 0.36]} rotation={[-1.05, 0, 0.2]}><planeGeometry args={[0.2, 0.26]} /><meshStandardMaterial color="#fffaf0" side={THREE.DoubleSide} /></mesh>}
