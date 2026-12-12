@@ -4635,7 +4635,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   const handHUsed = isBurgundySweat ? handH * 0.7 : handH;
 
   const necklaceHalfWidth = avatar.outfit === 'WHITE_SPA_ROBE' || avatar.outfit === 'WHITE_TOWEL_WRAP' ? 0.235 : avatar.outfit === 'YELLOW_RAINCOAT' ? 0.24 : (isBurgundySweat ? 0.23 : 0.212);
-  const necklaceHalfDepth = avatar.outfit === 'WHITE_SPA_ROBE' ? 0.19 : avatar.outfit === 'WHITE_TOWEL_WRAP' ? 0.165 : avatar.outfit === 'YELLOW_RAINCOAT' ? 0.18 : (isBurgundySweat ? 0.175 : (avatar.outfit === 'GREEN_ONEPIECE' ? 0.165 : 0.148));
+  const necklaceHalfDepth = avatar.outfit === 'WHITE_SPA_ROBE' ? 0.19 : avatar.outfit === 'WHITE_TOWEL_WRAP' ? 0.165 : avatar.outfit === 'YELLOW_RAINCOAT' ? 0.18 : (isBurgundySweat ? 0.175 : (avatar.outfit === 'GREEN_ONEPIECE' ? 0.175 : 0.168));
 
   const initialGroundY = getGroundY ? getGroundY(avatar.position[0], avatar.position[2]) : 0;
 
