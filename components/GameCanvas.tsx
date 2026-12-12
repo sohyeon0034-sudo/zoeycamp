@@ -2041,6 +2041,8 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
   // A close-up glides in once when a focus starts (or changes), then leaves the camera alone:
   // it never snaps back, and the player can zoom or orbit freely from there.
   const glide = useRef(0);
+  const lastDrag = useRef(0);
+  const underMin = useRef(0);
   const focusKey = focus ? `${focus.point?.join(',') ?? 'p'}:${focus.dist}:${focus.elev ?? ''}` : '';
   const lastKey = useRef('');
   const hooked = useRef<any>(null);
@@ -2113,7 +2115,7 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
       return;
     }
     // Any drag/pinch/wheel by the player cancels the glide right away.
-    if (hooked.current !== controls) { hooked.current = controls; controls.addEventListener('start', () => { glide.current = 0; }); }
+    if (hooked.current !== controls) { hooked.current = controls; controls.addEventListener('start', () => { glide.current = 0; lastDrag.current = performance.now(); }); }
     if (focusKey !== lastKey.current) {
       lastKey.current = focusKey;
       glide.current = 0;
@@ -2157,13 +2159,28 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
     if (Math.abs(tmpT.y - controls.target.y) > 8) {
         tmpC.copy(state.camera.position).sub(controls.target);
         const under = tmpT.y < -10;
-        if (under) { tmpC.y = 0; tmpC.setLength(4.6); tmpC.y = 1.1; }
+        if (under) { const yaw = playerRef.current.rotation.y; tmpC.set(-Math.sin(yaw), 0, -Math.cos(yaw)).multiplyScalar(2.6); tmpC.y = 0.55; }
         else { tmpC.y = 0; tmpC.setLength(12); tmpC.y = 4.2; }
         controls.target.copy(tmpT); state.camera.position.copy(tmpT).add(tmpC);
         prevPos.current.copy(currentPos);
         return;
     }
     controls.maxDistance = currentPos.y < -10 ? 8 : (state.size.width < 800 ? 44 : 32);
+    // Diving: an action-cam view that rides just behind and above the diver, easing (never snapping)
+    // round to their heading. A drag by the player pauses it for a few seconds.
+    if (currentPos.y < -10) { if (!underMin.current) { underMin.current = controls.minDistance; controls.minDistance = 1.2; } }
+    else if (underMin.current) { controls.minDistance = underMin.current; underMin.current = 0; }
+    if (currentPos.y < -10 && performance.now() - lastDrag.current > 3500) {
+        const yaw = playerRef.current.rotation.y;
+        const fx = Math.sin(yaw), fz = Math.cos(yaw);
+        const k = 1 - Math.exp(-dt * 1.6);
+        tmpT.set(currentPos.x + fx * 0.6, currentPos.y + 0.55, currentPos.z + fz * 0.6);
+        controls.target.lerp(tmpT, k);
+        tmpC.set(currentPos.x - fx * 2.6, currentPos.y + 1.0, currentPos.z - fz * 2.6);
+        state.camera.position.lerp(tmpC, k);
+        prevPos.current.copy(currentPos);
+        return;
+    }
     const gap = Math.hypot(tmpT.x - controls.target.x, tmpT.z - controls.target.z);
     const lambda = gap > 6 ? 2.5 : comfort.comfort ? 4.5 : 7;
     const kxz = 1 - Math.exp(-dt * lambda);
@@ -4420,15 +4437,20 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                 </group>
             );
         case 'LIME_FLORAL_TUBE':
-            // Strapless lime tube dress with a white-flower print: bare shoulders, shirred bodice, flowing midi skirt.
+            // Strapless lime tube dress with a white-flower print, one fabric from the bust to the hem:
+            // the bodice is a shell on the body (same print as the skirt), shirring is drawn as soft bands
+            // that follow the round chest, a little sash hides the seam and the skirt flares from right there.
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
-                    <mesh position={[0, -0.05, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.05} y0={(-0.05) - (torsoHeight - 0.12) / 2} y1={(-0.05) + (torsoHeight - 0.12) / 2} mw={0.0200} md={0.0300} /><meshToonMaterial color="#b5e36b" /></mesh>
-                    {[[-0.1, 0.02], [0.08, -0.06], [-0.02, -0.1], [0.11, 0.05]].map(([x, y], i) => <group key={i} position={[x, y, torsoDepth / 2 + 0.034]}>{[0, 1, 2, 3, 4].map(k => <mesh key={k} position={[Math.cos(k * 1.256) * 0.012, Math.sin(k * 1.256) * 0.012, 0]}><circleGeometry args={[0.01, 8]} /><meshBasicMaterial color="#ffffff" /></mesh>)}<mesh position={[0, 0, 0.001]}><circleGeometry args={[0.006, 8]} /><meshBasicMaterial color="#fff2a8" /></mesh></group>)}
-                    <mesh position={[0, torsoHeight / 2 - 0.065, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={torsoHeight / 2 - 0.065} y0={(torsoHeight / 2 - 0.065) - (0.03) / 2} y1={(torsoHeight / 2 - 0.065) + (0.03) / 2} mw={0.0275} md={0.0375} /><meshToonMaterial color="#a6d65c" /></mesh>
-                    {[0.06, 0.02, -0.02].map(y => <mesh key={y} position={[0, y, torsoDepth / 2 + 0.032]}><boxGeometry args={[shoulderWidth - 0.03, 0.005, 0.004]} /><meshToonMaterial color="#9ccc55" /></mesh>)}
-                    <Hem color="white" map={printTexture.lime} width={shoulderWidth + 0.1} depth={torsoDepth + 0.12} topY={-0.08} hipY={torsoHipY} below={0.26} legLength={legH} mode={legMode} />
+                    <mesh position={[0, -0.05, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.05} y0={(-0.05) - (torsoHeight - 0.12) / 2} y1={(-0.05) + (torsoHeight - 0.12) / 2} mw={0.0200} md={0.0300} /><meshToonMaterial color="white" map={printTexture.lime} /></mesh>
+                    {/* Shirring: thin raised bands wrapping the bust */}
+                    {[0.075, 0.045, 0.015].map(y => <mesh key={y} position={[0, y, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={y} y0={y - 0.004} y1={y + 0.004} mw={0.0235} md={0.0335} /><meshToonMaterial color="#9fcf58" /></mesh>)}
+                    {/* Folded top edge of the tube */}
+                    <mesh position={[0, torsoHeight / 2 - 0.065, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={torsoHeight / 2 - 0.065} y0={(torsoHeight / 2 - 0.065) - 0.014} y1={(torsoHeight / 2 - 0.065) + 0.014} mw={0.0255} md={0.0355} /><meshToonMaterial color="#a6d65c" /></mesh>
+                    {/* Soft sash at the waist where the skirt begins */}
+                    <mesh position={[0, -0.075, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.075} y0={-0.075 - 0.016} y1={-0.075 + 0.016} mw={0.036} md={0.046} /><meshToonMaterial color="#9fcf58" polygonOffset polygonOffsetFactor={-2} /></mesh>
+                    <Hem color="white" map={printTexture.lime} width={shoulderWidth + 0.06} depth={torsoDepth + 0.08} topY={-0.08} hipY={torsoHipY} below={0.26} legLength={legH} mode={legMode} />
                 </group>
             );
         case 'BLUE_FLORAL_CROP_SET':
@@ -6893,6 +6915,7 @@ const GameCanvas = ({
             </div>}
             {reefMsg && <div className="absolute left-1/2 -translate-x-1/2 top-44 z-20 rounded-2xl bg-white/95 text-sky-900 text-xs font-black px-3 py-2 shadow pointer-events-none max-w-[85vw] text-center">{reefMsg}</div>}
             {diveFade > 0 && <div key={diveFade} className="dive-fade pointer-events-none absolute inset-0 z-10" aria-hidden="true" />}
+            {diveOn && <div className="pointer-events-none absolute inset-0 z-[5]" aria-hidden="true" style={{ background: 'radial-gradient(ellipse at 50% 40%, rgba(40,140,255,0.14) 0%, rgba(10,70,190,0.32) 70%, rgba(5,40,130,0.55) 100%)' }} />}
             {gameState.activityJob?.activityId === 'uke' && <UkuleleAudio songId={gameState.activityJob.courseId} />}
         </div>
     );

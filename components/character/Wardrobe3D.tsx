@@ -194,7 +194,9 @@ export function ShoulderBag({ kind, shoulderY, w, d, h = 0.5, pose = 'IDLE', arm
   const weave = useMemo(() => rattan ? tex(64, 64, g => { g.fillStyle = '#dcb47c'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#b88d52'; g.lineWidth = 3; for (let i = -64; i < 64; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 64, 64); g.stroke(); g.beginPath(); g.moveTo(i + 64, 0); g.lineTo(i, 64); g.stroke(); } }, [3, 3]) : undefined, [rattan]);
   // Bag hangs just outside the hip, a little behind the arm; handles run up to the top of the shoulder.
   // Kept clear of the arm and mitten hand (arm hangs at about x = w/2 + 0.06 with a ~0.05 radius).
-  const bx = w / 2 + (rattan ? 0.185 : 0.17), by = shoulderY - 0.42, bz = -0.075;
+  // The arm's outer edge is at about w/2 + 0.11, so the bag (half as thick as 0.05) rests right against it
+  // instead of hanging in the air beside it.
+  const bx = w / 2 + (rattan ? 0.165 : 0.14), by = shoulderY - 0.42, bz = -0.06;
   const bagTop = by + (rattan ? 0.11 : 0.13);
   const handles = useMemo(() => [-1, 1].map(s2 => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
     new THREE.Vector3(bx, bagTop - 0.01, bz + s2 * 0.06),
@@ -208,7 +210,7 @@ export function ShoulderBag({ kind, shoulderY, w, d, h = 0.5, pose = 'IDLE', arm
   const flop = useMemo(() => [-1, 1].map(s2 => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 0.12, s2 * 0.06), new THREE.Vector3(0.03, 0.19, s2 * 0.035), new THREE.Vector3(0.07, 0.2, 0), new THREE.Vector3(0.09, 0.15, -s2 * 0.01),
   ]), 16, rattan ? 0.007 : 0.011, 6, false)), [rattan]);
-  const body = <group rotation={[0, 0.12, 0]}>
+  const body = <group rotation={[0, rattan ? 0.12 : 0.35, 0]}>
       {rattan ? <>
         {/* Round woven rattan bag (face sideways) with a leather trim ring and a little clasp */}
         <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.115, 0.115, 0.06, 28]} /><meshToonMaterial color="#ffffff" map={weave} /></mesh>

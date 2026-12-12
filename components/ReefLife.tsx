@@ -103,12 +103,16 @@ export interface ReefLifeProps {
   onDodge?: () => void;
 }
 
-export default function ReefLife({ center, playerRef, onBite, onDodge, deep = false }: ReefLifeProps) {
+export default function ReefLife({ center: liveCenter, playerRef, onBite, onDodge, deep = false }: ReefLifeProps) {
+  // The reef stays where you got in; it must not follow the swimmer around.
+  const [center] = React.useState(liveCenter);
   const floorY = deep ? DIVE_Y : undefined, surfY = deep ? DIVE_Y + DIVE_DEPTH - 0.6 : SURFACE_Y;
   const fishScale = deep ? 1.5 : 1;
   const schoolRefs = useRef<THREE.Group[][]>(SCHOOLS.map(() => []));
   // Two triggerfish guard nests on the reef.
-  const nests = useMemo(() => [[2.6, -1.6], [-3.0, 1.4]] as Array<[number, number]>, []);
+  const nests = useMemo(() => [[4.6, -3.2], [-5.0, 2.8]] as Array<[number, number]>, []);
+  /** Only swimming right into a nest (inside its warning ring) makes the triggerfish charge. */
+  const NEST_R = 1.1 * fishScale;
   const floorAt = (x: number, z: number) => (floorY ?? beachY(Math.hypot(center[0] + x, center[2] + z))) + 0.12 * fishScale;
   const trig = useRef(nests.map(([x, z]) => ({ x, z, y: -1, state: 'guard' as 'guard' | 'chase' | 'back', t: 0, cool: 0 })));
   const trigRefs = useRef<THREE.Group[]>([]);
@@ -139,14 +143,14 @@ export default function ReefLife({ center, playerRef, onBite, onDodge, deep = fa
       if (f.state === 'guard') {
         const a = t * 0.8 + i * 3;
         f.x = nx + Math.cos(a) * 0.5; f.z = nz + Math.sin(a) * 0.5; f.y = floorAt(f.x, f.z);
-        if (dPlayerNest < 2.2 && f.cool <= 0) { f.state = 'chase'; f.t = 0; }
+        if (dPlayerNest < NEST_R && f.cool <= 0) { f.state = 'chase'; f.t = 0; }
       } else if (f.state === 'chase') {
         f.t += dt;
         const dx = px - f.x, dz = pz - f.z, d = Math.hypot(dx, dz);
-        const sp = 1.25 * dt;
+        const sp = 0.85 * dt;
         f.x += (dx / Math.max(d, 0.001)) * sp; f.z += (dz / Math.max(d, 0.001)) * sp; f.y += ((p ? p.y : surfY) - f.y) * Math.min(1, dt * 2);
-        if (d < 0.45 * fishScale) { f.state = 'back'; f.cool = 6; onBite?.(); }
-        else if (Math.hypot(px - nx, pz - nz) > 4.2 || f.t > 6) { f.state = 'back'; f.cool = 3; onDodge?.(); }
+        if (d < 0.32 * fishScale && dPlayerNest < NEST_R + 0.6) { f.state = 'back'; f.cool = 10; onBite?.(); }
+        else if (dPlayerNest > NEST_R + 1.2 || f.t > 4) { f.state = 'back'; f.cool = 4; onDodge?.(); }
       } else {
         const dx = nx - f.x, dz = nz - f.z, d = Math.hypot(dx, dz);
         if (d < 0.5) f.state = 'guard';
@@ -157,8 +161,10 @@ export default function ReefLife({ center, playerRef, onBite, onDodge, deep = fa
       g.position.set(f.x, f.y + Math.sin(t * 2 + i) * 0.04, f.z);
       const mx = f.x - prevX, mz = f.z - prevZ;
       if (mx * mx + mz * mz > 1e-7) g.rotation.y = Math.atan2(mx, mz);
-      if (angryRefs.current[i]) angryRefs.current[i].visible = f.state === 'chase';
-      if (calmRefs.current[i]) calmRefs.current[i].visible = f.state !== 'chase';
+      // Getting close (but not in) only makes it look cross: a warning, no chase.
+      const cross = f.state === 'chase' || (f.state === 'guard' && dPlayerNest < NEST_R + 1.0);
+      if (angryRefs.current[i]) angryRefs.current[i].visible = cross;
+      if (calmRefs.current[i]) calmRefs.current[i].visible = !cross;
     });
   });
   const model = (k: School['kind']) => k === 'tang' ? <BlueTang /> : k === 'baby' ? <BabyFish /> : k === 'needle' ? <Needlefish /> : k === 'big' ? <BigFish /> : <StripedFish />;
@@ -170,7 +176,11 @@ export default function ReefLife({ center, playerRef, onBite, onDodge, deep = fa
       <group ref={el => { if (el) angryRefs.current[i] = el; }} visible={false}><Triggerfish angry /></group>
     </group>)}
     {/* Nest marks: a ring of pale sand */}
-    {nests.map(([x, z], i) => <mesh key={`n${i}`} position={[x, floorAt(x, z) - 0.1, z]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.35, 0.6, 20]} /><meshStandardMaterial color="#f6ead0" /></mesh>)}
+    {nests.map(([x, z], i) => <group key={`n${i}`} position={[x, floorAt(x, z) - 0.1, z]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh><ringGeometry args={[0.35, 0.6, 20]} /><meshStandardMaterial color="#f6ead0" /></mesh>
+      {/* Warning ring: the nest's edge. Stay outside it and nothing bites. */}
+      <mesh position={[0, 0, 0.01]}><ringGeometry args={[NEST_R - 0.07, NEST_R, 40]} /><meshBasicMaterial color="#ff5a3c" transparent opacity={0.75} /></mesh>
+    </group>)}
   </group>;
 }
 
@@ -189,14 +199,14 @@ export function DiveWorld({ cx, cz, onFloorTap }: { cx: number; cz: number; onFl
     if (surf.current) surf.current.rotation.z = t * 0.02;
   });
   return <group>
-    <fog attach="fog" args={['#1c7aa6', 6, 24]} />
-    <mesh position={[cx, DIVE_Y + 1, cz]}><sphereGeometry args={[18, 32, 16]} /><meshBasicMaterial color="#1c7aa6" side={THREE.BackSide} fog={false} /></mesh>
-    <mesh position={[cx, DIVE_Y - 0.01, cz]} rotation={[-Math.PI / 2, 0, 0]} onClick={e => { if ((e.delta ?? 0) > 8) return; e.stopPropagation(); onFloorTap?.(e.point.x, e.point.z); }}><circleGeometry args={[18, 48]} /><meshStandardMaterial color="#c8b383" roughness={1} /></mesh>
+    <fog attach="fog" args={['#0d64c8', 4, 19]} />
+    <mesh position={[cx, DIVE_Y + 1, cz]}><sphereGeometry args={[18, 32, 16]} /><meshBasicMaterial color="#0d64c8" side={THREE.BackSide} fog={false} /></mesh>
+    <mesh position={[cx, DIVE_Y - 0.01, cz]} rotation={[-Math.PI / 2, 0, 0]} onClick={e => { if ((e.delta ?? 0) > 8) return; e.stopPropagation(); onFloorTap?.(e.point.x, e.point.z); }}><circleGeometry args={[18, 48]} /><meshStandardMaterial color="#a9bcc0" roughness={1} /></mesh>
     {/* Sand ripples */}
-    {Array.from({ length: 9 }, (_, i) => <mesh key={`sr${i}`} position={[cx, DIVE_Y + 0.005, cz]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[1.5 + i * 1.6, 1.58 + i * 1.6, 48]} /><meshStandardMaterial color="#b9a372" /></mesh>)}
+    {Array.from({ length: 9 }, (_, i) => <mesh key={`sr${i}`} position={[cx, DIVE_Y + 0.005, cz]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[1.5 + i * 1.6, 1.58 + i * 1.6, 48]} /><meshStandardMaterial color="#95acb4" /></mesh>)}
     {/* Surface from below */}
-    <mesh ref={surf} position={[cx, DIVE_Y + DIVE_DEPTH, cz]} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[18, 40]} /><meshBasicMaterial color="#9fe6f5" transparent opacity={0.75} side={THREE.DoubleSide} fog={false} /></mesh>
-    <ambientLight intensity={0.2} color="#8fdcff" />
+    <mesh ref={surf} position={[cx, DIVE_Y + DIVE_DEPTH, cz]} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[18, 40]} /><meshBasicMaterial color="#7fd0ff" transparent opacity={0.75} side={THREE.DoubleSide} fog={false} /></mesh>
+    <ambientLight intensity={0.28} color="#5fb4ff" />
     {/* Light shafts */}
     {Array.from({ length: 7 }, (_, i) => <mesh key={`ray${i}`} ref={el => { if (el) rays.current[i] = el; }} position={[cx + Math.cos(i * 0.9) * (1.5 + i), DIVE_Y + DIVE_DEPTH / 2, cz + Math.sin(i * 0.9) * (1.5 + i)]} rotation={[0.15, 0, 0.12]}>
       <cylinderGeometry args={[0.25, 0.7, DIVE_DEPTH, 10, 1, true]} /><meshBasicMaterial color="#e8fbff" transparent opacity={0.08} depthWrite={false} side={THREE.DoubleSide} />
