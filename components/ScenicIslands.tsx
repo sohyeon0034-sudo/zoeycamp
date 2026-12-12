@@ -561,3 +561,53 @@ export function MaldivesScenery() {
     <ShoreBand color="#fffaf0" pebble="#f6eedb" inner={ISLAND_RADIUS - 4} />
   </group>;
 }
+
+// ------------------------------------------------------------------ Hawaii
+
+/** A broad, flat-topped volcanic crater ridge with green slopes behind the beach. */
+function CraterRidge() {
+  return <group position={[30, 0, -78]} rotation={[0, -0.35, 0]}>
+    <mesh position={[0, 9, 0]} scale={[2.6, 1, 1.4]}><cylinderGeometry args={[11, 18, 18, 18, 1]} /><meshStandardMaterial color="#9a8a68" roughness={1} flatShading /></mesh>
+    {/* Rim notch and ridgelines */}
+    {Array.from({ length: 10 }, (_, i) => <mesh key={i} position={[-24 + i * 5.4, 17.2 + (i % 3) * 0.9, 6]} rotation={[0.5, 0, (i % 2 ? 0.2 : -0.2)]}><coneGeometry args={[3, 4, 4]} /><meshStandardMaterial color="#8a7a5a" flatShading /></mesh>)}
+    <mesh position={[0, 4, 4]} scale={[2.8, 0.6, 1.3]}><cylinderGeometry args={[16, 20, 10, 18, 1]} /><meshStandardMaterial color="#6f9a5a" roughness={1} flatShading /></mesh>
+  </group>;
+}
+
+/** A soft rainbow arcing over the sea. */
+function Rainbow() {
+  const colors = ['#ff6b6b', '#ffa94d', '#ffe066', '#8ce99a', '#74c0fc', '#b197fc'];
+  return <group position={[-40, -4, -70]} rotation={[0, 0.5, 0]}>{colors.map((c, i) => <mesh key={c}><torusGeometry args={[34 - i * 1.4, 0.7, 6, 48, Math.PI]} /><meshBasicMaterial color={c} transparent opacity={0.35} depthWrite={false} /></mesh>)}</group>;
+}
+
+/** Surfers riding small rolling swells offshore. */
+function Surfers() {
+  const refs = useRef<Array<THREE.Group | null>>([]);
+  const list = useMemo(() => [{ x: -14, z: 34, c: '#ffd36e', s: '#ff6f61' }, { x: 6, z: 38, c: '#7fd3c4', s: '#2f6fd0' }, { x: 22, z: 31, c: '#ff9fb4', s: '#3a3a3a' }], []);
+  useFrame(({ clock }) => list.forEach((p, i) => {
+    const g = refs.current[i]; if (!g) return;
+    const t = (clock.elapsedTime * 0.12 + i * 0.33) % 1;
+    g.position.set(p.x + (t - 0.5) * 16, Math.sin(t * Math.PI) * 0.35, p.z - t * 4);
+    g.rotation.z = Math.sin(clock.elapsedTime * 1.6 + i) * 0.08;
+  }));
+  return <group>{list.map((p, i) => <group key={i} ref={el => { refs.current[i] = el; }} rotation={[0, Math.PI / 2, 0]}>
+    {/* Swell under the board */}
+    <mesh position={[0, -0.25, -0.6]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, 3]}><cylinderGeometry args={[0.6, 0.6, 1, 12, 1, false, 0, Math.PI]} /><meshStandardMaterial color="#5fc6d4" transparent opacity={0.8} /></mesh>
+    <mesh position={[0, 0.42, -0.3]} scale={[1, 1, 3.4]}><boxGeometry args={[2.2, 0.12, 0.2]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.7} /></mesh>
+    <mesh position={[0, 0.05, 0]} scale={[0.32, 0.06, 1.4]}><sphereGeometry args={[1, 14, 8]} /><meshStandardMaterial color={p.c} /></mesh>
+    <mesh position={[0, 0.55, 0]} rotation={[0, 0, 0.2]}><capsuleGeometry args={[0.13, 0.5, 4, 8]} /><meshStandardMaterial color={p.s} /></mesh>
+    <mesh position={[0.08, 0.98, 0]}><sphereGeometry args={[0.12, 8, 6]} /><meshStandardMaterial color="#e0a878" /></mesh>
+    {[-1, 1].map(s => <mesh key={s} position={[0, 0.7, s * 0.3]} rotation={[s * 1.1, 0, 0]}><capsuleGeometry args={[0.05, 0.35, 4, 6]} /><meshStandardMaterial color="#e0a878" /></mesh>)}
+  </group>)}</group>;
+}
+
+export function HawaiiScenery() {
+  return <group>
+    <CraterRidge />
+    <MountainRange rock="#4f7f45" hills={['#3f8a45', '#4f9a50']} snowLine={0.001} />
+    <Rainbow />
+    <Surfers />
+    <Turtles />
+    <ShoreBand color="#f8ecd0" pebble="#eadbb8" inner={ISLAND_RADIUS - 4} />
+  </group>;
+}

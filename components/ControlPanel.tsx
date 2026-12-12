@@ -940,7 +940,7 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
              {(() => {
                 const pick = PET_TYPES.find(p => p.type === adopting);
                 if (pick) return <div className="rounded-2xl bg-orange-50 border border-orange-100 p-4 space-y-3">
-                    <div className="flex items-center gap-3"><span className="text-4xl">{pick.icon}</span><div><p className="text-sm font-black text-slate-700">{pick.label}</p><p className="text-[11px] text-slate-500">{pick.blurb}</p></div></div>
+                    <div className="flex items-center gap-3"><span className="text-4xl">{pick.icon}</span><div><p className="text-sm font-black text-slate-700">{pick.label}</p><p className="desc-text text-slate-500">{pick.blurb}</p></div></div>
                     <label htmlFor="pet-name" className="block text-xs font-bold text-slate-600">이름을 지어주세요</label>
                     <input id="pet-name" autoFocus maxLength={10} value={petName} onChange={e => setPetName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && petName.trim()) { addPet(pick.type, pick.icon, petName); setAdopting(null); setPetName(''); } }} placeholder={pick.names[0]} className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm" />
                     <div className="flex flex-wrap gap-1.5">{pick.names.map(n => <button key={n} onClick={() => setPetName(n)} className="rounded-full bg-white border border-orange-200 px-2.5 py-1 text-[11px] text-orange-700">{n}</button>)}</div>

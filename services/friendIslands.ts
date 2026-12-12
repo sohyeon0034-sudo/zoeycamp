@@ -3,25 +3,27 @@ import { FloorType, GameState, TimeOfDay, WaterTheme, WeatherType } from '../typ
 
 export const FRIEND_ISLAND_VERSION = 'retreat-v2';
 /** Grey-shingle coast under snowy mountains, inspired by Kaikōura, New Zealand. */
-export const KAIKOURA_THEME = 'kaikoura-coast-v1';
+export const KAIKOURA_THEME = 'kaikoura-coast-v2';
 export const KAIKOURA_ISLAND = '뉴질랜드 카이코우라 해변';
-export const ICELAND_THEME = 'iceland-snow-v1';
+export const ICELAND_THEME = 'iceland-snow-v2';
 export const ICELAND_ISLAND = '아이슬란드의 겨울 해변';
-export const BORA_THEME = 'bora-bora-lagoon-v1';
+export const BORA_THEME = 'bora-bora-lagoon-v2';
 export const BORA_ISLAND = '보라의 보라보라섬';
-export const PHUKET_THEME = 'phuket-andaman-v1';
+export const PHUKET_THEME = 'phuket-andaman-v2';
 export const PHUKET_ISLAND = '푸켓 섬';
-export const REDSEA_THEME = 'egypt-red-sea-v1';
+export const REDSEA_THEME = 'egypt-red-sea-v2';
 export const REDSEA_ISLAND = '이집트 홍해';
-export const GILI_THEME = 'bali-gili-v1';
+export const GILI_THEME = 'bali-gili-v2';
 export const GILI_ISLAND = '발리 길리섬';
-export const OLUDENIZ_THEME = 'turkiye-antalya-v2';
+export const OLUDENIZ_THEME = 'turkiye-antalya-v3';
 export const OLUDENIZ_ISLAND = '튀르키예 안탈리아';
-export const GREEK_THEME = 'greece-cyclades-v1';
+export const GREEK_THEME = 'greece-cyclades-v2';
 export const GREEK_ISLAND = '그리스 산토리니 섬';
-export const MALDIVES_THEME = 'maldives-atoll-v1';
+export const MALDIVES_THEME = 'maldives-atoll-v2';
 export const MALDIVES_ISLAND = '몰디브 섬';
-export const FRIEND_ISLANDS = [MALDIVES_ISLAND, GILI_ISLAND, OLUDENIZ_ISLAND, GREEK_ISLAND, KAIKOURA_ISLAND, ICELAND_ISLAND, BORA_ISLAND, PHUKET_ISLAND, REDSEA_ISLAND];
+export const HAWAII_THEME = 'hawaii-oahu-v2';
+export const HAWAII_ISLAND = '하와이 섬';
+export const FRIEND_ISLANDS = [HAWAII_ISLAND, MALDIVES_ISLAND, GILI_ISLAND, OLUDENIZ_ISLAND, GREEK_ISLAND, KAIKOURA_ISLAND, ICELAND_ISLAND, BORA_ISLAND, PHUKET_ISLAND, REDSEA_ISLAND];
 /** Earlier names, so a saved visit carries over after a rename (only where the concept stayed the same). */
 export const LEGACY_ISLAND_NAMES: Record<string, string> = {
   [KAIKOURA_ISLAND]: '하루의 카이코우라 해변',
@@ -36,9 +38,10 @@ export const FRIEND_ISLAND_INFO: Record<string, { icon: string; blurb?: string }
   [OLUDENIZ_ISLAND]: { icon: '⛵', blurb: '눈 덮인 토로스 산맥 아래 지중해 비치 · 바다로 떨어지는 폭포 절벽, 나무 범선 굴렛, 하얀 파라솔' },
   [GREEK_ISLAND]: { icon: '🏛️', blurb: '하얀 집과 파란 돔이 늘어선 절벽 마을 · 풍차와 부겐빌레아, 에게해 노을' },
   [MALDIVES_ISLAND]: { icon: '🐬', blurb: '산호 환초 위 수상 빌라와 투명한 라군 · 수상비행기, 만타가오리와 거북이, 밤엔 야광 바다' },
+  [HAWAII_ISLAND]: { icon: '🌺', blurb: '분화구 능선과 초록 산 아래 와이키키 같은 해변 · 서퍼와 무지개, 티키 횃불과 하와이안 주방' },
   [REDSEA_ISLAND]: { icon: '🐠', blurb: '붉은 시나이 산맥과 산호초 · 다우 범선과 베두인 텐트' },
 };
-export const isFriendIslandTheme = (theme?: string) => [KAIKOURA_THEME, ICELAND_THEME, BORA_THEME, PHUKET_THEME, REDSEA_THEME, GILI_THEME, OLUDENIZ_THEME, GREEK_THEME, MALDIVES_THEME].includes(theme ?? '');
+export const isFriendIslandTheme = (theme?: string) => [KAIKOURA_THEME, ICELAND_THEME, BORA_THEME, PHUKET_THEME, REDSEA_THEME, GILI_THEME, OLUDENIZ_THEME, GREEK_THEME, MALDIVES_THEME, HAWAII_THEME].includes(theme ?? '');
 
 function decorateKaikoura(base: GameState): GameState {
   const items: GameState['placedItems'] = [];
@@ -61,6 +64,7 @@ function decorateKaikoura(base: GameState): GameState {
   place('surfboard_rack', 10, -2, -0.6);
   place('snorkel_spot', -10, 12, 0.6);
   place('swim_ring_stand', 10, 12, -0.6);
+  place('seal_rock', 13, 13, -0.6);
   return {
     ...base,
     islandTheme: KAIKOURA_THEME,
@@ -92,6 +96,8 @@ function decorateIceland(base: GameState): GameState {
   place('lantern', -3, 5); place('lantern', 4, 5);
   place('stone_lantern', -1.5, 9); place('stone_lantern', 1.5, 9);
   place('reading_nook', 9, 2, -0.8);
+  place('turf_house', -12, -6, 0.6);
+  place('ice_cave_arch', 12, -6, -0.6);
   return {
     ...base,
     islandTheme: ICELAND_THEME,
@@ -148,6 +154,7 @@ export function decorateFriendIsland(base: GameState, name: string): GameState {
   if (name === OLUDENIZ_ISLAND) return decorateOludeniz(base);
   if (name === GREEK_ISLAND) return decorateGreek(base);
   if (name === MALDIVES_ISLAND) return decorateMaldives(base);
+  if (name === HAWAII_ISLAND) return decorateHawaii(base);
   return decorateRedSea(base);
 }
 
@@ -176,6 +183,7 @@ function decoratePhuket(base: GameState): GameState {
   place('snorkel_spot', -12, 15, 0.7);
   place('swim_ring_stand', 12, 14, -0.7);
   place('outrigger_canoe', -8, 17, 0.5);
+  place('tuk_tuk', -10, -5, 0.8);
   return {
     ...base,
     islandTheme: PHUKET_THEME,
@@ -203,6 +211,7 @@ function decorateRedSea(base: GameState): GameState {
   place('swim_ring_stand', 0, 17, 0);
   place('sunbed', -4, 11, 0.2); place('sunbed', 4, 11, -0.2);
   place('striped_parasol', 0, 10);
+  place('camel_rest', -9, -1, 0.6);
   return {
     ...base,
     islandTheme: REDSEA_THEME,
@@ -235,6 +244,8 @@ function decorateGili(base: GameState): GameState {
   place('snorkel_spot', 12, 16, -0.7);
   place('outrigger_canoe', -12, 17, 0.6);
   place('flower_arch', 0, 9.5, 0);
+  place('pony_cart', 9, 3, -0.6);
+  place('beach_beanbags', 0, 16, 0);
   return {
     ...base,
     islandTheme: GILI_THEME,
@@ -271,6 +282,8 @@ function decorateOludeniz(base: GameState): GameState {
   place('flower_arch', 0, 9.5, 0);
   place('herb_planter', -3, 7); place('herb_planter', 3, 7); place('herb_planter', -5, -2);
   place('flower_bowl', -2, 3); place('flower_bowl', 2, 3);
+  place('mosaic_lamps', -3, -5, 0.3);
+  place('tulip_tea_set', 0, -2, 0);
   return {
     ...base,
     islandTheme: OLUDENIZ_THEME,
@@ -301,6 +314,8 @@ function decorateGreek(base: GameState): GameState {
   place('mini_lighthouse', -17, 9, 0.8);
   place('rocky_point', 18, 6, -1.2);
   place('swim_ring_stand', 10, 15, -0.6);
+  place('blue_door_wall', 0, -9, 0);
+  place('amphora_trio', -4, -7, 0.4);
   return {
     ...base,
     islandTheme: GREEK_THEME,
@@ -333,6 +348,8 @@ function decorateMaldives(base: GameState): GameState {
   place('snorkel_spot', 15, 15, -0.8);
   place('kayak_stand', 18, 2, -1.3);
   place('coral_garden', -18, -1, 1.2);
+  place('dhoni_boat', -11, 13, 0.6);
+  place('sandbar_dinner', 10, 12, -0.4);
   return {
     ...base,
     islandTheme: MALDIVES_THEME,
@@ -344,5 +361,39 @@ function decorateMaldives(base: GameState): GameState {
     placedItems: items,
     pets: [{ ...base.pets[0], id: 'host_pet', name: 'Manta', type: 'Turtle', icon: '🐢', position: [-3, 0, 6] }],
     partners: [{ ...base.avatar, id: 'friend_host', outfit: 'SKY_BIKINI_SKIRT', hairstyle: 'LONG', accessories: ['ALOHA_PIN'], shoes: 'BAREFOOT', position: [2, 0, 3] }],
+  };
+}
+
+/** Hawaii: palm-lined surf beach under a crater ridge — tiki torches, plumeria and hibiscus, a Hawaiian kitchen, ukulele and surfboards. */
+function decorateHawaii(base: GameState): GameState {
+  const { items, place } = placer('hawaii');
+  [[-15, -5], [-11, -11], [-4, -14], [4, -14], [11, -11], [15, -5], [-17, 4], [17, 4]].forEach(([x, z], i) => place(i % 3 === 1 ? 'tree_twin_palm' : 'tree_palm', x, z));
+  [[-7, -9], [7, -9], [-13, 1], [13, 1]].forEach(([x, z], i) => place(i % 2 ? 'tree_hibiscus' : 'tree_plumeria', x, z));
+  place('outdoor_kitchen', -8, -3, 0.6, { kitchenStyle: 'hawaiian' });
+  place('cocktail_bar', 8, -3, -0.6);
+  place('ukulele_stool', -2.5, -1, 0.3);
+  place('flower_arch', 0, 9.5, 0);
+  place('boardwalk', 0, 12.5, 0);
+  [[-3, 6], [3, 6], [-3, 14], [3, 14]].forEach(([x, z]) => place('bamboo_torch', x, z));
+  place('surfboard_rack', 12, 10, -0.8);
+  place('surfboard', 9.5, 12, -0.5);
+  place('outrigger_canoe', -12, 16, 0.6);
+  place('palm_hammock', -12, 8, 0.7);
+  [-40, 40].forEach(deg => { const a = deg * Math.PI / 180; place('striped_parasol', Math.round(Math.sin(a) * 17 * 10) / 10, Math.round(Math.cos(a) * 17 * 10) / 10, a); });
+  place('flower_bowl', -2, 3); place('flower_bowl', 2, 3);
+  place('snorkel_spot', 15, 15, -0.8);
+  place('tiki_statue', -5, 7, 0.3);
+  place('shave_ice_cart', 4.5, -2, -0.3);
+  return {
+    ...base,
+    islandTheme: HAWAII_THEME,
+    floor: FloorType.SAND,
+    time: TimeOfDay.DAY,
+    weather: WeatherType.SUNNY,
+    waterTheme: WaterTheme.BLUE,
+    tents: [],
+    placedItems: items,
+    pets: [{ ...base.pets[0], id: 'host_pet', name: 'Honu', type: 'Turtle', icon: '🐢', position: [-3, 0, 6] }],
+    partners: [{ ...base.avatar, id: 'friend_host', outfit: 'GREEN_TANK_FLORAL', hairstyle: 'LONG', accessories: ['FLOWER_LEI', 'FLOWER_PIN'], shoes: 'BAREFOOT', position: [2, 0, 3] }],
   };
 }

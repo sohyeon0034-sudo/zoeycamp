@@ -14,8 +14,8 @@ import { ChristmasItem, CHRISTMAS_ITEM_IDS } from './ChristmasItems';
 import { UpgradedProp, UPGRADED_PROP_IDS } from './PropUpgrades';
 import { BirdModel } from './PetModels';
 import { ToyPet, ToyTurtle, TOY_PET_TYPES } from './ToyPets';
-import { BoraBoraScenery, GiliScenery, GreekScenery, AntalyaScenery, MaldivesScenery, IcelandScenery, PhuketScenery, RedSeaScenery, ScenicItem, SCENIC_ITEM_IDS } from './ScenicIslands';
-import { BORA_THEME, GILI_THEME, GREEK_THEME, MALDIVES_THEME, ICELAND_THEME, isFriendIslandTheme, KAIKOURA_THEME, OLUDENIZ_THEME, PHUKET_THEME, REDSEA_THEME } from '../services/friendIslands';
+import { BoraBoraScenery, GiliScenery, GreekScenery, AntalyaScenery, MaldivesScenery, HawaiiScenery, IcelandScenery, PhuketScenery, RedSeaScenery, ScenicItem, SCENIC_ITEM_IDS } from './ScenicIslands';
+import { BORA_THEME, GILI_THEME, GREEK_THEME, HAWAII_THEME, MALDIVES_THEME, ICELAND_THEME, isFriendIslandTheme, KAIKOURA_THEME, OLUDENIZ_THEME, PHUKET_THEME, REDSEA_THEME } from '../services/friendIslands';
 import { BeachSlope, SeabedCaustics, WATERLINE_R } from './PastelNature';
 import { DistantIslets, GradientSky, PuffyClouds, ShoreWater, StarSparkles } from './PastelNature';
 import { BeachCrabs, SwimTube, ToyFish, ToyFishVariant } from './SeaToys';
@@ -26,6 +26,7 @@ import { paintTentPattern } from './TentLooks';
 import { PICNIC_TABLE_VARIANTS, PicnicTableVariant } from './PicnicTables';
 import { SodaBottle, sodaColor } from './SodaCooler';
 import IslandDecor, { ISLAND_DECOR_IDS } from './IslandDecor';
+import TravelProp, { TRAVEL_PROP_IDS } from './TravelProps';
 import { BLUSH_COLORS } from '../constants';
 import { PICNIC_MAT_IDS } from './PropUpgrades';
 import { setLampDarkness } from './DecorLight';
@@ -555,7 +556,14 @@ const WaterPlane = ({ textures, color, roughness, metalness, bumpScale, displace
         textures.bump.offset.y += delta * 0.004;
     });
 
+    // Open sea beyond the lagoon: an opaque ring out to the horizon so the seabed sand never shows at the edge.
+    const deep = useMemo(() => new THREE.Color(color).lerp(new THREE.Color('#1f8fb0'), 0.35), [color]);
     return (
+        <group>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.56, 0]}>
+            <ringGeometry args={[62, 950, 96, 8]} />
+            <meshStandardMaterial color={deep} roughness={roughness} metalness={metalness} />
+        </mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.5, 0]} onClick={onTap}>
             <ringGeometry args={[0, 80, 96, 24]} />
             <meshStandardMaterial
@@ -575,6 +583,7 @@ const WaterPlane = ({ textures, color, roughness, metalness, bumpScale, displace
                 metalness={metalness}
             />
         </mesh>
+        </group>
     );
 };
 
@@ -5929,6 +5938,7 @@ const GameCanvas = ({
         // Bora Bora: powder-white coral sand.
         if (gameState.islandTheme === BORA_THEME || gameState.islandTheme === PHUKET_THEME || gameState.islandTheme === GILI_THEME) return '#f4e7c8';
         if (gameState.islandTheme === MALDIVES_THEME) return '#fbf3e0';
+        if (gameState.islandTheme === HAWAII_THEME) return '#f3e2bd';
         if (gameState.islandTheme === OLUDENIZ_THEME || gameState.islandTheme === GREEK_THEME) return '#e9dfcb';
         // Red Sea: warm golden desert sand.
         if (gameState.islandTheme === REDSEA_THEME) return '#e6c288';
@@ -6291,6 +6301,7 @@ const GameCanvas = ({
                             {ACTIVITY_ITEMS.includes(item.itemId) && <group scale={saunaScale(item)}><RetreatModel item={item} cooking={gameState.cookingJob?.stationId === item.id || gameState.activityJob?.stationId === item.id} recipe={gameState.cookingJob?.stationId === item.id ? gameState.cookingJob.recipeId : gameState.activityJob?.stationId === item.id ? gameState.activityJob.courseId : undefined} /></group>}
                             {COASTAL_ITEM_IDS.includes(item.itemId) && <CoastalItem kind={item.itemId} lit={item.itemState?.isLit !== false} />}
                             {ISLAND_DECOR_IDS.includes(item.itemId) && <IslandDecor kind={item.itemId} lit={item.itemState?.isLit !== false} />}
+                            {TRAVEL_PROP_IDS.includes(item.itemId) && <TravelProp kind={item.itemId} lit={item.itemState?.isLit !== false} />}
                             {BALI_ITEM_IDS.includes(item.itemId) && <BaliItem kind={item.itemId} lit={item.itemState?.isLit !== false} />}
                             {SCENIC_ITEM_IDS.includes(item.itemId) && <ScenicItem kind={item.itemId} />}
                             {ONSEN_VARIANT_IDS.includes(item.itemId) && <OnsenVariant kind={item.itemId} />}
@@ -6455,6 +6466,7 @@ const GameCanvas = ({
                     {gameState.islandTheme === OLUDENIZ_THEME && <AntalyaScenery />}
                     {gameState.islandTheme === GREEK_THEME && <GreekScenery />}
                     {gameState.islandTheme === MALDIVES_THEME && <MaldivesScenery />}
+                    {gameState.islandTheme === HAWAII_THEME && <HawaiiScenery />}
                     <TropicalFishSchools />
                     {!isFriendIslandTheme(gameState.islandTheme) && <BeachCrabs groundY={getIslandSurfaceY} />}
                     <SeaTurtle orbit={{ radius: 33.5, speed: 0.045, phase: 0.6 }} />

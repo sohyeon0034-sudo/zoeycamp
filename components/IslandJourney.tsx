@@ -33,14 +33,14 @@ export default function IslandJourney({ open, onClose, visiting, onTravel, onHom
       {visiting && <button onClick={onHome} className="bg-emerald-50 rounded-full px-3 py-2 text-xs font-bold shadow-lg">🏡 내 섬으로</button>}
     </div>}
     {open && <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-900/25 p-4" onClick={onClose}>
-      <section role="dialog" aria-modal="true" aria-label="선착장" className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
+      <section role="dialog" aria-modal="true" aria-label="선착장" className="w-full max-w-sm max-h-[85dvh] overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 shadow-2xl" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }} onClick={e => e.stopPropagation()}>
         <div className="flex justify-between items-center"><h2 className="font-black text-lg text-teal-800">⛵ 느긋한 선착장</h2><button type="button" className="dialog-close" aria-label="닫기" onClick={onClose}>✕</button></div>
         <p className="text-sm text-slate-500 my-4">{visiting ? `${visiting}에서 쉬는 중이에요.` : '파도 너머, 친구의 섬으로 놀러 가요.'}</p>
         <p className="text-xs text-slate-400 mb-4">게임 속 친구의 섬 방문 · 온라인 연결 없이 즐길 수 있어요.</p>
         {onInvite && <button onClick={onInvite} className="w-full mb-3 rounded-2xl bg-pink-50 border border-pink-100 px-4 py-3 text-left"><span className="block text-sm font-bold text-pink-700">💌 진짜 친구 초대하기</span><span className="block text-[11px] text-pink-600/80">링크로 내 섬에 초대하거나, 친구 섬에 놀러 가요</span></button>}
         {boat !== 'READY' ? <button disabled={boat === 'COMING'} onClick={callBoat} className="w-full rounded-2xl bg-teal-700 text-white py-3 font-bold disabled:opacity-60">{boat === 'COMING' ? '배가 다가오고 있어요…' : '🔔 배 부르기'}</button> : <div className="space-y-2">
           <p role="status" className="text-sm text-teal-700 mb-3">배가 도착했어요! 어디로 갈까요?</p>
-          {FRIEND_ISLANDS.map(name => <button key={name} onClick={() => { onTravel(name); onClose(); }} className="w-full text-left rounded-2xl bg-teal-50 px-4 py-3 text-sm font-bold text-teal-800">{FRIEND_ISLAND_INFO[name]?.icon ?? '🏝️'} {name} →{FRIEND_ISLAND_INFO[name]?.blurb && <span className="block text-[11px] font-normal text-teal-600 mt-0.5">{FRIEND_ISLAND_INFO[name].blurb}</span>}</button>)}
+          {FRIEND_ISLANDS.map(name => <button key={name} onClick={() => { onTravel(name); onClose(); }} className="w-full text-left rounded-2xl bg-teal-50 px-4 py-3 text-sm font-bold text-teal-800">{FRIEND_ISLAND_INFO[name]?.icon ?? '🏝️'} {name} →{FRIEND_ISLAND_INFO[name]?.blurb && <span className="desc-text block font-normal text-teal-700/80 mt-0.5">{FRIEND_ISLAND_INFO[name].blurb}</span>}</button>)}
           {visiting && <button onClick={() => { onHome(); onClose(); }} className="w-full rounded-2xl bg-amber-50 py-3 text-sm font-bold">🏡 내 섬으로 돌아가기</button>}
         </div>}
       </section>

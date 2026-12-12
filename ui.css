@@ -296,3 +296,6 @@ button:focus-visible, input:focus-visible { outline:3px solid #6ca98c; outline-o
 .profile-gauge > i { max-width: 100%; }
 .profile-gauge > em { overflow: visible; text-overflow: clip; }
 .profile-card { max-width: none; }
+
+/* Long descriptions read better in Pretendard at 13px. */
+.desc-text { font-family: 'Pretendard Variable', Pretendard, -apple-system, system-ui, sans-serif !important; font-size: 13px !important; line-height: 1.5 !important; font-weight: 400; letter-spacing: -0.01em; }
