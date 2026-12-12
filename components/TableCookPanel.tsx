@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { GameState } from '../types';
-import { addRest, findActivity, getShells, inFront, isBusy } from '../services/timedActivities';
+import { addRest, eatSpread, findActivity, getShells, inFront, isBusy } from '../services/timedActivities';
+import { RECIPES } from '../services/retreatActivities';
 import { COOKERS, CookerId, findBroth, HUOGUO_BROTHS, EOMUK_BROTH, findFilling, KIMBAP_FILLINGS, KIMBAP_MAX_FILLINGS, KIMBAP_RECIPES, KIMBAP_ROLL_MS, KIMBAP_SLICES, kimbapRecipe, kimbapSlicePoints, findIngredient, mixSauce, pieceState, PieceState, SAUCE_BASES, TABLE_INGREDIENTS, TableCookSession } from '../services/tableCook';
 
 /**
@@ -176,6 +177,16 @@ export default function TableCookPanel({ game, setGame }: { game: GameState; set
       <section role="dialog" aria-modal="true" aria-label="테이블 요리" className="bg-[#fffaf0] rounded-3xl p-6 w-full max-w-sm shadow-xl" onClick={e => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-1"><h2 className="text-lg font-black text-teal-900">🔥 테이블 요리</h2><button type="button" className="dialog-close" aria-label="닫기" onClick={() => setPicker(null)}>✕</button></div>
         <div className="mb-3" />
+        {(() => { const spread: string[] = game.placedItems.find(i => i.id === picker)?.itemState?.spread ?? []; if (!spread.length) return null;
+          const clear = () => { setGame(prev => ({ ...prev, meals: spread.reduce((m, id) => ({ ...m, [id]: (m[id] ?? 0) + 1 }), { ...(prev.meals ?? {}) } as Record<string, number>), placedItems: prev.placedItems.map(i => i.id === picker ? { ...i, itemState: { ...i.itemState, spread: [] } } : i) })); setPicker(null); };
+          return <div className="mb-4 rounded-2xl bg-amber-50 border border-amber-200 p-3">
+            <p className="font-bold text-amber-900 text-sm mb-1.5">🍽️ 한상차림 · {spread.length}가지</p>
+            <p className="text-xs text-amber-900/80 mb-2">{spread.map(id => { const r = RECIPES.find(x => x.id === id); return `${r?.icon ?? '🍽️'} ${r?.name ?? id}`; }).join(' · ')}</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => { const id = picker; setPicker(null); setGame(prev => eatSpread(prev, id!)); }} className="flex-1 rounded-xl bg-teal-700 text-white font-bold py-2.5 text-sm">😋 한상 같이 먹기</button>
+              <button type="button" onClick={clear} className="rounded-xl bg-white border border-slate-200 text-slate-600 font-bold px-3 py-2.5 text-sm">↩️ 주방으로</button>
+            </div>
+          </div>; })()}
         <div className="space-y-2">{COOKERS.map(c => <button key={c.id} type="button" onClick={() => start(c.id)} className="w-full text-left rounded-2xl border border-amber-200 bg-white px-4 py-3 hover:bg-amber-50">
           <span className="block font-bold text-teal-900">{c.icon} {c.dish} <span className="text-xs font-normal text-slate-500">· {c.name}</span></span>
         </button>)}

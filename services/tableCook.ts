@@ -13,7 +13,7 @@ import type { GameState } from '../types';
  */
 
 export type CookerId = 'hotpot' | 'grill' | 'lid' | 'kimbap';
-export type IngredientShape = 'ramyeon' | 'skewer' | 'konjac' | 'radish' | 'egg' | 'fishball' | 'yubu' | 'lotus' | 'potato' | 'slab' | 'belly' | 'shrimp' | 'shiitake' | 'enoki' | 'cabbage' | 'corn' | 'onion' | 'scallion' | 'kimchi' | 'garlic' | 'tofu' | 'dumpling' | 'sausage' | 'ricecake' | 'udon' | 'fishcake' | 'pepper' | 'tongue' | 'cube' | 'pumpkin' | 'eringi';
+export type IngredientShape = 'ramyeon' | 'skewer' | 'konjac' | 'radish' | 'egg' | 'fishball' | 'yubu' | 'lotus' | 'potato' | 'slab' | 'belly' | 'shrimp' | 'shiitake' | 'enoki' | 'cabbage' | 'corn' | 'onion' | 'scallion' | 'kimchi' | 'garlic' | 'tofu' | 'dumpling' | 'sausage' | 'ricecake' | 'udon' | 'fishcake' | 'pepper' | 'tongue' | 'cube' | 'pumpkin' | 'eringi' | 'rawegg' | 'pa' | 'cheeseslice';
 
 export interface Cooker { id: CookerId; name: string; dish: string; icon: string; slots: number; broth?: string; description: string }
 export const COOKERS: Cooker[] = [
@@ -34,8 +34,8 @@ export const HUOGUO_BROTHS: Broth[] = [
 export const EOMUK_BROTH: Broth = { id: 'eomuk', name: '어묵탕', icon: '🍢', color: '#f0d9a0', description: '멸치·다시마로 우린 시원한 국물에 어묵꼬치를 푹', pairs: ['skewer', 'fishball', 'radish', 'egg', 'yubu', 'konjac'],
   menu: ['skewer', 'fishball', 'fishcake', 'konjac', 'radish', 'egg', 'yubu', 'ricecake', 'dumpling', 'tofu', 'scallion', 'udon'] };
 /** 라면: a gold nickel pot of spicy broth — drop in the noodle block, egg, scallion, dumplings. */
-export const RAMEN_BROTH: Broth = { id: 'ramen', name: '라면', icon: '🍜', color: '#e2552f', description: '양은냄비에 보글보글 끓이는 라면', pairs: ['ramyeon', 'egg', 'scallion', 'kimchi'],
-  menu: ['ramyeon', 'egg', 'scallion', 'kimchi', 'dumpling', 'ricecake', 'fishcake', 'tofu', 'enoki', 'sausage'] };
+export const RAMEN_BROTH: Broth = { id: 'ramen', name: '라면', icon: '🍜', color: '#e2552f', description: '양은냄비에 보글보글 끓이는 라면', pairs: ['ramyeon', 'raw_egg', 'pa', 'kimchi'],
+  menu: ['ramyeon', 'raw_egg', 'pa', 'kimchi', 'tofu', 'cheese_slice', 'dumpling', 'ricecake', 'fishcake', 'sausage'] };
 export const findBroth = (id?: string) => [...HUOGUO_BROTHS, EOMUK_BROTH, RAMEN_BROTH].find(b => b.id === id);
 
 export interface Ingredient {
@@ -71,7 +71,7 @@ export const TABLE_INGREDIENTS: Ingredient[] = [
   { id: 'corn', name: '옥수수', icon: '🌽', shape: 'corn', raw: '#ffe066', done: '#ffc93c', cook: 6, grace: 10, cost: 0, taste: 6, on: ['hotpot', 'grill'] },
   { id: 'onion', name: '양파', icon: '🧅', shape: 'onion', raw: '#f3eef6', done: '#e6c48f', cook: 5, grace: 8, cost: 0, taste: 4, on: ['grill'] },
   { id: 'scallion', name: '대파', icon: '🧄', shape: 'scallion', raw: '#c9ef9a', done: '#a8cf6a', cook: 3, grace: 10, cost: 0, taste: 4, on: ['hotpot', 'grill'] },
-  { id: 'pepper', name: '꽈리고추', icon: '🫑', shape: 'pepper', raw: '#7fcf5a', done: '#5aa63c', cook: 3, grace: 8, cost: 0, taste: 4, on: ['lid'] },
+  { id: 'pepper', name: '꽈리고추', icon: '🫑', shape: 'pepper', raw: '#7fcf5a', done: '#5aa63c', cook: 3, grace: 8, cost: 0, taste: 4, on: ['lid', 'hotpot'] },
   { id: 'kimchi', name: '김치', icon: '🌶️', shape: 'kimchi', raw: '#ff7a5a', done: '#e2552f', cook: 5, grace: 10, cost: 0, taste: 6, on: ['lid'] },
   { id: 'garlic', name: '통마늘', icon: '🧄', shape: 'garlic', raw: '#fbf3e4', done: '#e8b86a', cook: 5, grace: 8, cost: 0, taste: 4, on: ['lid'] },
   { id: 'tofu', name: '두부', icon: '⬜', shape: 'tofu', raw: '#fffaf0', done: '#fff0cf', cook: 4, grace: 16, cost: 0, taste: 5, on: ['hotpot'] },
@@ -86,6 +86,9 @@ export const TABLE_INGREDIENTS: Ingredient[] = [
   { id: 'radish', name: '무', icon: '⚪', shape: 'radish', raw: '#f7f6ef', done: '#e9cf94', cook: 8, grace: 20, cost: 0, taste: 6, on: ['hotpot'] },
   { id: 'egg', name: '삶은 달걀', icon: '🥚', shape: 'egg', raw: '#fffbf2', done: '#e9c58e', cook: 5, grace: 20, cost: 1, taste: 7, on: ['hotpot'] },
   { id: 'yubu', name: '유부주머니', icon: '👝', shape: 'yubu', raw: '#f3c46e', done: '#d99a46', cook: 6, grace: 18, cost: 1, taste: 9, on: ['hotpot'] },
+  { id: 'raw_egg', name: '날계란', icon: '🥚', shape: 'rawegg', raw: '#e4ecd9', done: '#ffffff', cook: 6, grace: 20, cost: 1, taste: 8, on: ['hotpot'] },
+  { id: 'pa', name: '송송 썬 파', icon: '🌿', shape: 'pa', raw: '#9fdc6a', done: '#7cbf4a', cook: 2, grace: 14, cost: 0, taste: 4, on: ['hotpot'] },
+  { id: 'cheese_slice', name: '슬라이스 치즈', icon: '🧀', shape: 'cheeseslice', raw: '#ffd23f', done: '#ffbf1f', cook: 2, grace: 14, cost: 1, taste: 7, on: ['hotpot'] },
   { id: 'ramyeon', name: '라면사리', icon: '🍜', shape: 'ramyeon', raw: '#f4d27a', done: '#f7df9c', cook: 5, grace: 14, cost: 1, taste: 9, on: ['hotpot'] },
   { id: 'udon', name: '우동사리', icon: '🍜', shape: 'udon', raw: '#fff6dc', done: '#f6e3b0', cook: 6, grace: 16, cost: 1, taste: 8, on: ['hotpot'] },
 ];

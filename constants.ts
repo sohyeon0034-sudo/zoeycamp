@@ -263,6 +263,7 @@ export const AVATAR_HAIRSTYLES = [
   { id: 'BUN_GREEN', name: 'Top Bun (Green Tie)', icon: '🟢' },
   { id: 'HIPPIE', name: '히피펌', icon: '🌀' },
   { id: 'PIXIE_BLACK', name: '블랙 숏컷 (앞머리 없음)', icon: '🖤' },
+  { id: 'SCURL_MEDIUM', name: '중단발 S컬펌', icon: '〰️' },
 ];
 
 export const AVATAR_ACCESSORIES = [
@@ -348,6 +349,7 @@ export const PET_TYPES = [
   { type: 'Koala', icon: '🐨', label: '코알라', blurb: '유칼립투스를 꼭 안은', names: ['유칼', '포근이', '코코'] },
   { type: 'Quokka', icon: '🐻', label: '쿼카', blurb: '세상에서 제일 행복한 미소', names: ['방긋', '쿼콩', '스마일'] },
   { type: 'Turtle', icon: '🐢', label: '거북이', blurb: '느긋함의 대명사', names: ['느림보', '꼬북', '모래'] },
+  { type: 'Chicken', icon: '🐔', label: '꼬꼬닭', blurb: '모래밭을 콕콕 쪼며 산책', names: ['꼬꼬', '달걀이', '병아리'] },
   { type: 'WhiteBird', icon: '🕊️', label: '하얀 새', blurb: '고개를 갸웃갸웃', names: ['하양', '깃털', '봄비'] },
 ];
 

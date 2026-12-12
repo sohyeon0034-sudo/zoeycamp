@@ -42,6 +42,7 @@ const getLocalPetThought = (pet: PetState, weather: WeatherType, time: TimeOfDay
     Koala: ["나무 향 좋아~ 🌿", "졸려… 🐨"],
     Quokka: ["웃으면 복이 와! 😊", "기분 최고~ 😄"],
     Turtle: ["천천히, 하지만 확실히! 🐢", "물가가 좋아~ 💧"],
+    Chicken: ["꼬꼬댁! 🐔", "여기 맛있는 게 있나? 🌾"],
     WhiteBird: ["날개 살랑~ 🐦", "하늘이 좋아! ☁️"],
   };
 

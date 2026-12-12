@@ -79,7 +79,7 @@ export interface AvatarState {
   top?: string;
   bottom?: string;
   shoes: 'RED_CANVAS' | 'BLACK_BOOTS' | 'COGNAC_KNEE_BOOTS' | 'CREAM_FLUFFY_BOOTS' | 'GREEN_SNEAKERS' | 'BLACK_SANDALS' | 'GREY_FLIPFLOPS' | 'PURPLE_FLIPFLOPS' | 'BLUE_SNEAKERS_SOCKS' | 'GREY_SNEAKERS' | 'BLACK_SNEAKERS_M' | 'BAREFOOT';
-  hairstyle: 'LONG' | 'SHORT' | 'PONYTAIL' | 'PONYTAIL_PINK' | 'BUN_GREEN' | 'HIPPIE' | 'PIXIE_BLACK';
+  hairstyle: 'LONG' | 'SHORT' | 'PONYTAIL' | 'PONYTAIL_PINK' | 'BUN_GREEN' | 'HIPPIE' | 'PIXIE_BLACK' | 'SCURL_MEDIUM';
   blush: 'NONE' | 'SOFT_PINK' | 'HOT_PINK' | 'ORANGE' | 'PEACH' | 'CORAL' | 'ROSE' | 'LILAC' | 'SUNBURN';
   accessories: string[]; 
   position: [number, number, number];

@@ -315,7 +315,7 @@ function OutdoorKitchen({ recipe, meal, stationId, style = 'island' }: { recipe?
     </group>
     {/* Finished dish waiting on the counter */}
     {meal && <group position={[-0.05, 0.535, 0.12]} onPointerDown={e => e.stopPropagation()} onPointerUp={e => { e.stopPropagation(); window.dispatchEvent(new CustomEvent('zc-meal-tap', { detail: { stationId, meal } })); }}>
-      <FoodModel meal={meal} />
+      <group scale={1.45}><FoodModel meal={meal} /></group>
       {/* Generous invisible tap target around the plate */}
       <mesh position={[0, 0.08, 0]} visible={false}><boxGeometry args={[0.42, 0.22, 0.36]} /><meshBasicMaterial /></mesh>
     </group>}

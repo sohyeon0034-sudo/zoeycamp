@@ -12,7 +12,7 @@ import { HealingDecorItem, HEALING_DECOR_IDS, SmallLight, SMALL_LIGHT_IDS } from
 import { TropicalPlant, TROPICAL_PLANT_IDS } from './TropicalPlants';
 import { ChristmasItem, CHRISTMAS_ITEM_IDS } from './ChristmasItems';
 import { UpgradedProp, UPGRADED_PROP_IDS } from './PropUpgrades';
-import { BirdModel } from './PetModels';
+import { BirdModel, ChickenModel } from './PetModels';
 import { ToyPet, ToyTurtle, TOY_PET_TYPES } from './ToyPets';
 import { BoraBoraScenery, GiliScenery, GreekScenery, AntalyaScenery, MaldivesScenery, HawaiiScenery, IcelandScenery, PhuketScenery, RedSeaScenery, ScenicItem, SCENIC_ITEM_IDS } from './ScenicIslands';
 import { BORA_THEME, GILI_THEME, GREEK_THEME, HAWAII_THEME, MALDIVES_THEME, ICELAND_THEME, isFriendIslandTheme, KAIKOURA_THEME, OLUDENIZ_THEME, PHUKET_THEME, REDSEA_THEME } from '../services/friendIslands';
@@ -49,6 +49,7 @@ applyToonStyle();
 import { ACTIVITY_ITEMS } from '../services/retreatActivities';
 import { SoftBoxGeometry, ShellNecklace, Hem, legModeFor, FancyBoot } from './character/CharacterFit';
 import { SWIM_OUTFITS } from '../services/wardrobe';
+import { SCurlHair } from './character/HairSCurl';
 import { CrabApron, mixArmColor, mixLegColor, MixOutfit, mixSleeve, MoonBackpack, ShoulderBag } from './character/Wardrobe3D';
 import OutfitDetails from './character/OutfitDetails';
 import { RainShelter, FlowerLei, IslandDock, BaliItem, BALI_ITEM_IDS, ISLAND_LIGHT_IDS } from './IslandExtras';
@@ -4447,6 +4448,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   const isPonytailPink = avatar.hairstyle === 'PONYTAIL_PINK';
   const isTopBun = avatar.hairstyle === 'BUN_GREEN';
   const isHippie = avatar.hairstyle === 'HIPPIE';
+  const isSCurl = avatar.hairstyle === 'SCURL_MEDIUM';
   const isPixie = avatar.hairstyle === 'PIXIE_BLACK';
   const hairColor = isPixie ? '#1c1b1f' : isBob ? '#2d3436' : "#5e412f";
   const showRainHood = avatar.outfit === 'YELLOW_RAINCOAT';
@@ -4692,7 +4694,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                 </mesh>
             </group>;
         })()}
-        {avatar.pose === 'EAT' && !mealId?.startsWith('cocktail:') && mealId && !CUP_RECIPES.includes(mealId) && !mealId.startsWith('snack:') && !mealId.startsWith('table:') && <group position={[0, legH + 0.23, 0.42]}><FoodModel meal={mealId} /></group>}
+        {avatar.pose === 'EAT' && !mealId?.startsWith('cocktail:') && mealId && !CUP_RECIPES.includes(mealId) && !mealId.startsWith('snack:') && !mealId.startsWith('table:') && <group position={[0, legH + 0.23, 0.46]} scale={1.4}><FoodModel meal={mealId} /></group>}
         {/* Ukulele held across the body, neck toward the left hand */}
         {avatar.pose === 'UKE' && <group position={[0.02, legH + 0.22, 0.2]} rotation={[0, 0, 1.0]}><UkuleleModel scale={1.15} /></group>}
         {avatar.pose === 'WRITE' && <mesh position={[-0.05, armPivotY - 0.2, 0.36]} rotation={[-1.05, 0, 0.2]}><planeGeometry args={[0.2, 0.26]} /><meshStandardMaterial color="#fffaf0" side={THREE.DoubleSide} /></mesh>}
@@ -4897,6 +4899,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                             <mesh position={[0.05, 0.2, 0.06]} rotation={[0.3, 0, -0.5]} scale={[1.3, 0.45, 0.9]}><sphereGeometry args={[0.12, 14, 10]} /><meshToonMaterial color={hairColor} /></mesh>
                         </group>
                     )}
+                    {isSCurl && <SCurlHair color={hairColor} />}
                     {isLongHair && (
                         <mesh position={[0, -0.2, -0.1]}>
                             <SoftBoxGeometry args={[0.46, 0.5, 0.15]} />
@@ -5197,6 +5200,7 @@ const Pet = ({ pet, position, isSelected, onSelect, onMove, isEditMode, onIntera
             {TOY_PET_TYPES.includes(pet.type) && <ToyPet type={pet.type} />}
             {pet.type === 'Turtle' && <ToyTurtle />}
             {pet.type === 'WhiteBird' && <BirdModel />}
+            {pet.type === 'Chicken' && <ChickenModel />}
         </DraggableObject>
     );
 };
@@ -6552,6 +6556,17 @@ const GameCanvas = ({
                     {gameState.activityJob?.activityId === 'plankton' && <PlanktonGlow playerRef={playerRef} />}
                     {gameState.activityJob?.activityId === 'kite' && <FlyingKite playerRef={playerRef} id={gameState.activityJob.courseId} />}
                     {gameState.activityJob?.activityId === 'boat' && gameState.activityJob.courseId === 'jetski' && <WakeSpray playerRef={playerRef} />}
+                    {/* 한상차림: dishes carried to a table sit on its top in a neat grid (and stay while you eat them) */}
+                    {gameState.placedItems.filter((t: GameItem) => TABLE_ITEM_IDS.includes(t.itemId) && ((t.itemState?.spread?.length ?? 0) > 0 || (gameState.activityJob?.activityId === 'eat' && gameState.activityJob.stationId === t.id && (t.itemState?.eatingSpread?.length ?? 0) > 1))).map((t: GameItem) => {
+                        const eating = !(t.itemState?.spread?.length);
+                        const dishes: string[] = eating ? t.itemState.eatingSpread.slice(1) : t.itemState.spread;
+                        const topY = t.itemId === 'camping_table' ? 0.54 : 0.56;
+                        const n = dishes.length, cols = Math.min(3, n), rows = Math.ceil(n / 3);
+                        return <group key={`spread-${t.id}`} position={[t.position[0], topY, t.position[2]]} rotation={[0, t.rotation?.[1] ?? 0, 0]}>
+                            {dishes.map((d, i) => { const r = Math.floor(i / 3), c = i % 3, inRow = r === rows - 1 ? n - r * 3 : cols;
+                                return <group key={i} position={[(c - (inRow - 1) / 2) * 0.36, 0, (r - (rows - 1) / 2) * 0.32 + (eating ? 0.12 : 0)]} scale={0.82}><FoodModel meal={d} /></group>; })}
+                        </group>;
+                    })}
                     {gameState.tableCook && (() => {
                         const tc = gameState.tableCook;
                         const table = gameState.placedItems.find(i => i.id === tc.tableId);

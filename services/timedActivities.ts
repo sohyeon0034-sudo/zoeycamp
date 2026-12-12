@@ -190,6 +190,18 @@ export const TABLE_ITEM_IDS = [...PICNIC_TABLE_IDS, 'camping_table'];
 const MEALS: ActivityCourse[] = RECIPES.map(r => ({ id: r.id, meal: r.id, name: r.name, icon: r.icon, seconds: 8, motion: CUP_RECIPES.includes(r.id) ? '호호 불며 한 모금씩' : '냠냠 맛있게 먹는 중', description: '' }));
 
 /** The table nearest to `from`, or undefined when the island has none. */
+export const SPREAD_MAX = 6;
+/** Eat everything set out on a table together: one sit-down meal, extra rest for each extra dish. */
+export function eatSpread(prev: GameState, tableId: string): GameState {
+  const table = prev.placedItems.find(i => i.id === tableId);
+  const spread: string[] = table?.itemState?.spread ?? [];
+  if (!table || !spread.length) return prev;
+  const first = spread[0];
+  const next = startActivity({ ...prev, meals: { ...prev.meals, [first]: (prev.meals?.[first] ?? 0) + 1 } }, 'eat', first, tableId);
+  if (next === prev || !next.activityJob) return prev;
+  return { ...addRestState(next, (spread.length - 1) * 6), placedItems: next.placedItems.map(i => i.id === tableId ? { ...i, itemState: { ...i.itemState, spread: [], eatingSpread: spread } } : i) };
+}
+const addRestState = (g: GameState, n: number): GameState => n > 0 ? { ...g, stats: addRest(g, n, Date.now()) } : g;
 export function nearestTable(game: GameState, from: [number, number, number]) {
   return game.placedItems
     .filter(i => TABLE_ITEM_IDS.includes(i.itemId))

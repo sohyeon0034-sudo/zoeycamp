@@ -273,3 +273,47 @@ export function BirdModel() {
     </group>
   </group>;
 }
+
+/** Little hen: round cream-white body, red comb and wattle, orange beak and legs, pecking at the ground now and then. */
+export function ChickenModel() {
+  const head = useRef<THREE.Group>(null);
+  const body = useRef<THREE.Group>(null);
+  const wings = useRef<THREE.Group[]>([]);
+  const eyes = useRef<THREE.Group[]>([]);
+  const phase = useMemo(() => Math.random() * 10, []);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime + phase;
+    // Peck: a quick bob of the head down to the ground every few seconds.
+    const cyc = t % 4.2, peck = cyc < 0.6 ? Math.sin((cyc / 0.6) * Math.PI * 2) ** 2 : 0;
+    if (head.current) { head.current.rotation.set(peck * 0.9, Math.sin(t * 1.3) * 0.35 * (1 - peck), 0); head.current.position.set(0, 0.3 - peck * 0.08, 0.1 + peck * 0.06); }
+    if (body.current) body.current.rotation.x = peck * 0.25;
+    const flap = (t % 6.5) < 0.5 ? Math.abs(Math.sin(t * 24)) * 0.7 : 0;
+    wings.current.forEach((w, i) => { if (w) w.rotation.z = (i ? -1 : 1) * (0.05 + flap); });
+    const blink = (t % 3.1) < 0.1 ? 0.15 : 1;
+    eyes.current.forEach(e => { if (e) e.scale.y = blink; });
+  });
+  return <group>
+    {[-1, 1].map(s => <group key={s} position={[s * 0.045, 0, 0.01]}>
+      <mesh position={[0, 0.045, 0]}><cylinderGeometry args={[0.008, 0.008, 0.09, 5]} /><meshStandardMaterial color="#f29a2e" /></mesh>
+      {[-0.4, 0, 0.4].map(a => <mesh key={a} position={[Math.sin(a) * 0.02, 0.004, Math.cos(a) * 0.02]} rotation={[0, a, 0]}><boxGeometry args={[0.007, 0.006, 0.04]} /><meshStandardMaterial color="#f29a2e" /></mesh>)}
+    </group>)}
+    <group ref={body}>
+      <mesh position={[0, 0.18, 0]} scale={[0.95, 0.9, 1.15]}><sphereGeometry args={[0.11, 18, 14]} /><meshToonMaterial color="#fffaf0" /></mesh>
+      <mesh position={[0, 0.15, 0.05]} scale={[0.8, 0.8, 0.7]}><sphereGeometry args={[0.095, 14, 10]} /><meshToonMaterial color="#fff3df" /></mesh>
+      {/* Perky tail feathers */}
+      {[-0.03, 0, 0.03].map((x, i) => <mesh key={x} position={[x, 0.27 - Math.abs(x), -0.12]} rotation={[-0.5, 0, x * 6]} scale={[0.5, 1.3, 0.5]}><sphereGeometry args={[0.04, 10, 8]} /><meshToonMaterial color={i === 1 ? '#fffaf0' : '#f6ead6'} /></mesh>)}
+      {[-1, 1].map((s, i) => <group key={s} ref={el => { if (el) wings.current[i] = el; }} position={[s * 0.095, 0.2, -0.01]}>
+        <mesh position={[s * 0.005, -0.03, 0]} rotation={[0.3, 0, 0]} scale={[0.3, 0.7, 1.2]}><sphereGeometry args={[0.075, 10, 8]} /><meshToonMaterial color="#f4ecdc" /></mesh>
+      </group>)}
+    </group>
+    <group ref={head} position={[0, 0.3, 0.1]}>
+      <mesh><sphereGeometry args={[0.06, 14, 12]} /><meshToonMaterial color="#fffaf0" /></mesh>
+      {/* Comb: three red bumps; wattle under the beak */}
+      {[-0.02, 0, 0.02].map((z, i) => <mesh key={z} position={[0, 0.06 + (i === 1 ? 0.01 : 0), z]}><sphereGeometry args={[0.018, 10, 8]} /><meshToonMaterial color="#e83a3a" /></mesh>)}
+      <mesh position={[0, -0.035, 0.05]} scale={[0.7, 1.2, 0.6]}><sphereGeometry args={[0.014, 8, 6]} /><meshToonMaterial color="#e83a3a" /></mesh>
+      <mesh position={[0, -0.005, 0.068]} rotation={[Math.PI / 2, 0, 0]}><coneGeometry args={[0.016, 0.035, 8]} /><meshStandardMaterial color="#f5a623" /></mesh>
+      <Eyes refs={eyes} spacing={0.045} y={0.012} z={0.042} size={0.01} />
+      {[-1, 1].map(s => <mesh key={s} position={[s * 0.045, -0.014, 0.03]} scale={[1, 0.7, 0.4]}><sphereGeometry args={[0.013, 6, 4]} /><meshBasicMaterial color="#ffb3c1" /></mesh>)}
+    </group>
+  </group>;
+}

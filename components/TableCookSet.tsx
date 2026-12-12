@@ -140,6 +140,15 @@ function PieceShape({ shape, mat, fat, sear, veins, cut }: { shape: IngredientSh
     case 'pepper': return <mesh material={mat} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, 0.8]}><capsuleGeometry args={[0.012, 0.055, 6, 10]} /></mesh>;
     case 'kimchi': return <group>{[0, 1].map(i => <mesh key={i} material={mat} position={[i * 0.02 - 0.01, i * 0.006, 0]} rotation={[-Math.PI / 2, 0, i * 0.8]} scale={[1.3, 1, 1]}><circleGeometry args={[0.03, 8]} /></mesh>)}</group>;
     case 'garlic': return <mesh material={mat} scale={[1, 1.2, 1]}><sphereGeometry args={[0.017, 10, 8]} /></mesh>;
+    case 'rawegg': return <group>
+      {/* Cracked raw egg: a watery, see-through white that sets opaque, around a glossy yolk that slowly mattes over */}
+      {[[0, 0, 0.042], [0.022, 0.008, 0.03], [-0.02, -0.012, 0.032], [0.006, -0.026, 0.026]].map(([x, z, r], i) => <mesh key={i} material={mat} position={[x, 0.004 + i * 0.0008, z]} scale={[1, 0.16, 1]}><sphereGeometry args={[r, 20, 10]} /></mesh>)}
+      <mesh material={fat} position={[0.004, 0.012, 0.002]} scale={[1, 0.72, 1]}><sphereGeometry args={[0.017, 18, 12]} /></mesh>
+      <mesh material={sear} position={[0.004, 0.0125, 0.002]} scale={[1.05, 0.76, 1.05]}><sphereGeometry args={[0.0172, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
+      <mesh position={[0.0, 0.022, -0.004]}><sphereGeometry args={[0.004, 8, 6]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.8} /></mesh>
+    </group>;
+    case 'pa': return <group>{Array.from({ length: 9 }, (_, i) => <mesh key={i} material={i % 3 === 0 ? fat : mat} position={[Math.cos(i * 2.4) * 0.03 * ((i % 3) + 1) / 3, 0.003 + (i % 2) * 0.003, Math.sin(i * 2.4) * 0.03 * ((i % 3) + 1) / 3]} rotation={[Math.PI / 2 + (i % 2) * 0.3, 0, i]}><torusGeometry args={[0.007, 0.0026, 6, 12]} /></mesh>)}</group>;
+    case 'cheeseslice': return <mesh material={mat} position={[0, 0.003, 0]} rotation={[0, 0.4, 0]}><boxGeometry args={[0.07, 0.004, 0.07]} /></mesh>;
     case 'tofu': return <mesh material={mat}><boxGeometry args={[0.05, 0.035, 0.05]} /></mesh>;
     case 'fishcake': return <group>
       <mesh material={mat}><cylinderGeometry args={[0.03, 0.03, 0.02, 14]} /></mesh>
@@ -202,6 +211,14 @@ function Piece({ piece, cooker, pos, surfaceY }: { piece: TablePiece; cooker: Co
     if (veins) { veins.color.copy(fat.color).lerp(mat.color, cooked * 0.55); veins.opacity = 1 - cooked * 0.55; }
     sear.opacity = cooker === 'hotpot' ? 0 : Math.min(0.75, cooked * 0.9);
     if (state === 'burnt') { mat.color.lerp(BURNT, 0.85); fat.color.lerp(BURNT, 0.7); sear.opacity = 0.9; if (veins) veins.color.lerp(BURNT, 0.8); }
+    if (ing.shape === 'rawegg') {
+      // White: watery and see-through when raw, setting to opaque white. Yolk: glossy orange, then a pale film forms over it.
+      mat.transparent = true; mat.opacity = 0.45 + 0.55 * cooked; mat.depthWrite = cooked > 0.6;
+      (mat as THREE.MeshStandardMaterial).roughness = 0.08 + 0.4 * cooked;
+      fat.color.set('#ffa51f').lerp(new THREE.Color('#ffc94a'), cooked); (fat as THREE.MeshStandardMaterial).roughness = 0.05 + 0.4 * cooked;
+      sear.color.set('#fff6e6'); sear.opacity = Math.max(0, cooked - 0.35) * 0.9;
+    }
+    if (ing.shape === 'pa') fat.color.set('#f4f8e6');
     if (state === 'soft') mat.color.lerp(new THREE.Color('#f6efe2'), 0.3);
     // Hop over when flipped; sizzle-jitter when waiting for a flip; bob in the broth.
     const sinceFlip = piece.flippedAt ? (now - piece.flippedAt) / 1000 : 9;

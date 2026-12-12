@@ -3,8 +3,8 @@ import { COOKWARE, KITCHEN_STYLES } from './RetreatModels';
 import { DEFAULT_ICEBOX } from './TravelProps';
 import { ICEBOX_DRINKS, ICEBOX_MAX } from '../services/iceboxDrinks';
 import { GameState } from '../types';
-import { RECIPES, RECIPE_GROUPS, RECIPE_GROUP, STARTER_PANTRY, INGREDIENT_NAMES, INGREDIENT_ICONS, GROW_TIME, FRUIT_GROW_TIME, PATCH_CROPS, FRUIT_TREES, SAUNA_SIZES } from '../services/retreatActivities';
-import { activityForStation, completeActivity, currentRest, getStats, isBusy, knowledgeLevel, READS_PER_BOOK, SHELL_PANTRY_PRICE, NOMAD_JOBS, BUNGEO_FLAVORS, MAX_PHOTOS, FISH_LIST, EDIBLE_FISH, surfLevel, getShells, nearestTable, startActivity, CRAFT_GOODS, craftBonus } from '../services/timedActivities';
+import { CUP_RECIPES, RECIPES, RECIPE_GROUPS, RECIPE_GROUP, STARTER_PANTRY, INGREDIENT_NAMES, INGREDIENT_ICONS, GROW_TIME, FRUIT_GROW_TIME, PATCH_CROPS, FRUIT_TREES, SAUNA_SIZES } from '../services/retreatActivities';
+import { SPREAD_MAX, activityForStation, completeActivity, currentRest, getStats, isBusy, knowledgeLevel, READS_PER_BOOK, SHELL_PANTRY_PRICE, NOMAD_JOBS, BUNGEO_FLAVORS, MAX_PHOTOS, FISH_LIST, EDIBLE_FISH, surfLevel, getShells, nearestTable, startActivity, CRAFT_GOODS, craftBonus } from '../services/timedActivities';
 
 /** Shells per missing ingredient bought at the kitchen. */
 const MARKET_PRICE = 2;
@@ -72,6 +72,24 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
     if (mealTap.fromKitchen) onClose();
     setMealTap(null);
   };
+  /** Carry the dish to the nearest table and add it to the spread there (up to SPREAD_MAX dishes). */
+  const serveTapped = () => {
+    if (!mealTap) return;
+    const { stationId, meal } = mealTap;
+    let served = false;
+    setGame(prev => {
+      const kitchen = prev.placedItems.find(i => i.id === stationId);
+      const table = kitchen && nearestTable(prev, kitchen.position);
+      const spread: string[] = table?.itemState?.spread ?? [];
+      if (!table || spread.length >= SPREAD_MAX || (prev.meals?.[meal] ?? 0) < 1) return prev;
+      served = true;
+      const moved = { ...prev, meals: { ...prev.meals, [meal]: prev.meals![meal] - 1 }, placedItems: prev.placedItems.map(i => i.id === table.id ? { ...i, itemState: { ...i.itemState, spread: [...spread, meal] } } : i) };
+      return clearCounter(moved, stationId, meal);
+    });
+    setNotice(`🍽️ ${tappedRecipe?.name ?? '요리'}을(를) 상에 차렸어요 · 테이블을 누르면 한상 같이 먹어요`);
+    if (mealTap.fromKitchen) onClose();
+    setMealTap(null);
+  };
   const discardTapped = () => {
     if (!mealTap) return;
     const { stationId, meal } = mealTap;
@@ -126,6 +144,8 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
           <button type="button" disabled={busy} onClick={eatTapped} className="flex-1 rounded-2xl bg-teal-700 text-white font-bold py-3 disabled:opacity-40">😋 먹기</button>
           <button type="button" onClick={discardTapped} className="flex-1 rounded-2xl bg-slate-200 text-slate-700 font-bold py-3">🗑️ 버리기 · 🐚 -2</button>
         </div>
+        {(() => { const t = nearestTable(game, game.placedItems.find(i => i.id === mealTap.stationId)?.position ?? [0, 0, 0]); const n = (t?.itemState?.spread ?? []).length;
+          return t && !CUP_RECIPES.includes(mealTap.meal) ? <button type="button" disabled={n >= SPREAD_MAX} onClick={serveTapped} className="w-full mt-2 rounded-2xl bg-amber-400 text-amber-950 font-bold py-2.5 text-sm disabled:opacity-40">🍽️ 상에 차리기 {n > 0 ? `(지금 ${n}가지)` : ''}</button> : null; })()}
         {mealTap.fromKitchen && <button type="button" onClick={() => { setKitchenOpenFor(mealTap.stationId); setMealTap(null); }} className="w-full mt-2 rounded-2xl border border-amber-200 bg-white text-amber-800 font-bold py-2.5 text-sm">🍳 다른 요리 하기</button>}
       </section>
     </div>}
