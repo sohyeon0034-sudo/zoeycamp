@@ -59,7 +59,7 @@ export default function IslandJourney({ open, onClose, visiting, onTravel, onHom
 }
 
 /** "My birthday" (month/day), kept on this device. On that day a white goose flies a cake over. */
-function BirthdayField() {
+export function BirthdayField() {
   const [value, setValue] = useState(() => localStorage.getItem('zoey-birthday') ?? '');
   const [m, d] = value ? value.split('-').map(Number) : [0, 0];
   const save = (mm: number, dd: number) => {

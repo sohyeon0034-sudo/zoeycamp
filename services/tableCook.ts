@@ -12,24 +12,28 @@ import type { GameState } from '../types';
  *   burns, it just gets soft (still edible, fewer points).
  */
 
-export type CookerId = 'hotpot' | 'grill' | 'lid';
-export type IngredientShape = 'lotus' | 'potato' | 'slab' | 'belly' | 'shrimp' | 'shiitake' | 'enoki' | 'cabbage' | 'corn' | 'onion' | 'scallion' | 'kimchi' | 'garlic' | 'tofu' | 'dumpling' | 'sausage' | 'ricecake' | 'udon' | 'fishcake' | 'pepper';
+export type CookerId = 'hotpot' | 'grill' | 'lid' | 'kimbap';
+export type IngredientShape = 'skewer' | 'konjac' | 'radish' | 'egg' | 'fishball' | 'yubu' | 'lotus' | 'potato' | 'slab' | 'belly' | 'shrimp' | 'shiitake' | 'enoki' | 'cabbage' | 'corn' | 'onion' | 'scallion' | 'kimchi' | 'garlic' | 'tofu' | 'dumpling' | 'sausage' | 'ricecake' | 'udon' | 'fishcake' | 'pepper';
 
 export interface Cooker { id: CookerId; name: string; dish: string; icon: string; slots: number; broth?: string; description: string }
 export const COOKERS: Cooker[] = [
   { id: 'hotpot', name: '전골냄비', dish: '샤브샤브', icon: '🍲', slots: 8, broth: '#f3d9a4', description: '맑은 육수에 고기와 채소를 살랑살랑 데쳐 먹어요. 타지 않아요.' },
   { id: 'grill', name: '작은 불판', dish: '야키니꾸', icon: '🔥', slots: 6, description: '고기는 한 번 뒤집어야 익어요. 너무 오래 두면 타요!' },
+  { id: 'kimbap', name: '김발', dish: '김밥', icon: '🍙', slots: 0, description: '김 위에 밥을 펴고 좋아하는 속재료를 올려 돌돌 말아요. 썰어서 한 조각씩!' },
   { id: 'lid', name: '솥뚜껑', dish: '삼겹살', icon: '🥓', slots: 8, description: '솥뚜껑에 삼겹살·김치·마늘을 노릇하게. 고기는 뒤집기!' },
 ];
 
 /** 훠궈 broths. Each makes certain ingredients taste even better (×1.3). */
-export interface Broth { id: string; name: string; icon: string; color: string; description: string; pairs: string[] }
+export interface Broth { id: string; name: string; icon: string; color: string; description: string; pairs: string[]; /** If set, only these ingredients are offered. */ menu?: string[] }
 export const HUOGUO_BROTHS: Broth[] = [
   { id: 'hong', name: '홍탕', icon: '🌶️', color: '#c8321f', description: '고추기름이 둥둥, 얼얼하고 매콤한 마라 육수', pairs: ['beef', 'brisket', 'lamb', 'lotus', 'potato', 'fishcake', 'udon'] },
   { id: 'bai', name: '백탕', icon: '🥛', color: '#f4ecd8', description: '대추·구기자를 넣은 뽀얗고 순한 사골 육수', pairs: ['shrimp', 'tofu', 'cabbage', 'enoki', 'dumpling', 'shiitake'] },
   { id: 'tomato', name: '토마토탕', icon: '🍅', color: '#ee5a36', description: '새콤달콤 토마토를 푹 끓인 진한 육수', pairs: ['brisket', 'lamb', 'tofu', 'corn', 'ricecake', 'udon', 'potato'] },
 ];
-export const findBroth = (id?: string) => HUOGUO_BROTHS.find(b => b.id === id);
+/** 어묵탕: light anchovy-kelp broth with skewered fishcakes, konjac knots, radish and eggs. */
+export const EOMUK_BROTH: Broth = { id: 'eomuk', name: '어묵탕', icon: '🍢', color: '#f0d9a0', description: '멸치·다시마로 우린 시원한 국물에 어묵꼬치를 푹', pairs: ['skewer', 'fishball', 'radish', 'egg', 'yubu', 'konjac'],
+  menu: ['skewer', 'fishball', 'fishcake', 'konjac', 'radish', 'egg', 'yubu', 'ricecake', 'dumpling', 'tofu', 'scallion', 'udon'] };
+export const findBroth = (id?: string) => [...HUOGUO_BROTHS, EOMUK_BROTH].find(b => b.id === id);
 
 export interface Ingredient {
   id: string; name: string; icon: string; shape: IngredientShape;
@@ -63,6 +67,12 @@ export const TABLE_INGREDIENTS: Ingredient[] = [
   { id: 'lamb', name: '양고기', icon: '🐑', shape: 'slab', raw: '#e7868c', done: '#b98e7a', cook: 4, grace: 12, cost: 2, taste: 13, on: ['hotpot'], meat: true },
   { id: 'lotus', name: '연근', icon: '🪷', shape: 'lotus', raw: '#f8f1e4', done: '#efe0c0', cook: 5, grace: 14, cost: 0, taste: 5, on: ['hotpot'] },
   { id: 'potato', name: '감자', icon: '🥔', shape: 'potato', raw: '#fbe6a8', done: '#f3d27e', cook: 6, grace: 14, cost: 0, taste: 5, on: ['hotpot', 'lid'] },
+  { id: 'skewer', name: '꼬치어묵', icon: '🍢', shape: 'skewer', raw: '#f4cf8e', done: '#e5b26a', cook: 4, grace: 20, cost: 1, taste: 8, on: ['hotpot'] },
+  { id: 'fishball', name: '동글 어묵볼', icon: '🟠', shape: 'fishball', raw: '#f4c98a', done: '#e2a85e', cook: 4, grace: 18, cost: 0, taste: 6, on: ['hotpot'] },
+  { id: 'konjac', name: '곤약', icon: '🪢', shape: 'konjac', raw: '#b4aea4', done: '#9c958a', cook: 3, grace: 24, cost: 0, taste: 4, on: ['hotpot'] },
+  { id: 'radish', name: '무', icon: '⚪', shape: 'radish', raw: '#f7f6ef', done: '#e9cf94', cook: 8, grace: 20, cost: 0, taste: 6, on: ['hotpot'] },
+  { id: 'egg', name: '삶은 달걀', icon: '🥚', shape: 'egg', raw: '#fffbf2', done: '#e9c58e', cook: 5, grace: 20, cost: 1, taste: 7, on: ['hotpot'] },
+  { id: 'yubu', name: '유부주머니', icon: '👝', shape: 'yubu', raw: '#f3c46e', done: '#d99a46', cook: 6, grace: 18, cost: 1, taste: 9, on: ['hotpot'] },
   { id: 'udon', name: '우동사리', icon: '🍜', shape: 'udon', raw: '#fff6dc', done: '#f6e3b0', cook: 6, grace: 16, cost: 1, taste: 8, on: ['hotpot'] },
 ];
 export const findIngredient = (id: string) => TABLE_INGREDIENTS.find(i => i.id === id);
@@ -104,7 +114,7 @@ export function mixSauce(parts: string[]): { id: string; name: string; icon: str
 export interface TablePiece { uid: number; ing: string; slot: number; addedAt: number; flippedAt?: number }
 export interface TableCookSession {
   tableId: string; cooker: CookerId; pieces: TablePiece[]; nextUid: number;
-  sauceParts: string[]; sauce?: string; broth?: string; score: number; eaten: number; combo: number; startedAt: number;
+  sauceParts: string[]; sauce?: string; broth?: string; kimbap?: KimbapState; score: number; eaten: number; combo: number; startedAt: number;
 }
 
 export type PieceState = 'raw' | 'flip' | 'cooking' | 'ready' | 'soft' | 'burnt';
@@ -135,3 +145,47 @@ export function pieceState(p: TablePiece, cooker: CookerId, now: number): { stat
 }
 
 export const sessionOf = (g: GameState): TableCookSession | null => g.tableCook ?? null;
+
+// ------------------------------------------------------------------ kimbap
+
+export interface KimbapFilling { id: string; name: string; icon: string; color: string; cost: number; /** cross-section look */ cut: 'strip' | 'dot' | 'leaf' | 'mayo' }
+export const KIMBAP_FILLINGS: KimbapFilling[] = [
+  { id: 'pickle', name: '단무지', icon: '🟨', color: '#f6c62a', cost: 0, cut: 'strip' },
+  { id: 'egg', name: '계란지단', icon: '🍳', color: '#ffe48a', cost: 0, cut: 'strip' },
+  { id: 'spinach', name: '시금치', icon: '🥬', color: '#3c9a3e', cost: 0, cut: 'leaf' },
+  { id: 'carrot', name: '당근', icon: '🥕', color: '#ff8a3d', cost: 0, cut: 'dot' },
+  { id: 'burdock', name: '우엉', icon: '🪵', color: '#7a5233', cost: 0, cut: 'dot' },
+  { id: 'kimchi', name: '김치', icon: '🌶️', color: '#e2552f', cost: 0, cut: 'leaf' },
+  { id: 'perilla', name: '깻잎', icon: '🌿', color: '#4f8f3a', cost: 0, cut: 'leaf' },
+  { id: 'tuna', name: '참치마요', icon: '🐟', color: '#efdcb8', cost: 1, cut: 'mayo' },
+  { id: 'cheese', name: '치즈', icon: '🧀', color: '#ffd23f', cost: 1, cut: 'strip' },
+  { id: 'ham', name: '햄', icon: '🥓', color: '#ff9fae', cost: 1, cut: 'strip' },
+  { id: 'crab', name: '게맛살', icon: '🦀', color: '#ff5a4a', cost: 1, cut: 'dot' },
+  { id: 'fishcake', name: '어묵볶음', icon: '🍥', color: '#d9a35e', cost: 0, cut: 'strip' },
+  { id: 'bulgogi', name: '불고기', icon: '🥩', color: '#7a3e25', cost: 2, cut: 'mayo' },
+];
+export const findFilling = (id: string) => KIMBAP_FILLINGS.find(f => f.id === id);
+export const KIMBAP_MAX_FILLINGS = 6;
+export const KIMBAP_SLICES = 8;
+
+export interface KimbapRecipe { name: string; need: string[]; bonus: number }
+export const KIMBAP_RECIPES: KimbapRecipe[] = [
+  { name: '꽉 찬 옛날 김밥', need: ['pickle', 'egg', 'spinach', 'carrot', 'burdock', 'ham'], bonus: 2 },
+  { name: '김치참치김밥', need: ['kimchi', 'tuna', 'perilla'], bonus: 1.8 },
+  { name: '불고기김밥', need: ['bulgogi', 'spinach', 'carrot'], bonus: 1.8 },
+  { name: '참치김밥', need: ['tuna', 'perilla'], bonus: 1.5 },
+  { name: '김치김밥', need: ['kimchi', 'egg'], bonus: 1.4 },
+  { name: '치즈김밥', need: ['cheese', 'ham'], bonus: 1.5 },
+  { name: '게맛살 김밥', need: ['crab', 'egg'], bonus: 1.4 },
+  { name: '야채김밥', need: ['spinach', 'carrot', 'pickle'], bonus: 1.4 },
+];
+/** The best recipe whose fillings are all in the roll, or a plain "나만의 김밥". */
+export function kimbapRecipe(fillings: string[]): KimbapRecipe {
+  const hits = KIMBAP_RECIPES.filter(r => r.need.every(n => fillings.includes(n)));
+  return hits.sort((a, b) => b.bonus - a.bonus || b.need.length - a.need.length)[0] ?? { name: '나만의 김밥', need: [], bonus: 1 };
+}
+/** Points for one slice. */
+export const kimbapSlicePoints = (fillings: string[]) => Math.round((3 + fillings.length) * kimbapRecipe(fillings).bonus);
+
+export interface KimbapState { fillings: string[]; stage: 'fill' | 'rolling' | 'sliced'; at: number; slices: number; rolled?: string[] }
+export const KIMBAP_ROLL_MS = 1800;

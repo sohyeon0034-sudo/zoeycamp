@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, Check, Diamond, Hammer, HelpCircle, Home, Map, Save, Sun, Volume2, VolumeX } from 'lucide-react';
+import { BookOpen, Check, Diamond, Hammer, HelpCircle, Home, Map, Save, Settings, Sun, Video, Volume2, VolumeX, X, ChevronDown, ChevronUp } from 'lucide-react';
+import { BirthdayField } from './IslandJourney';
 import { GameState, TimeOfDay, WeatherType } from '../types';
 import { currentRest, DANCES, getShells, getStats, isBusy, knowledgeLevel } from '../services/timedActivities';
 
@@ -10,6 +11,14 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
   onDance?: (id: string) => void; onUmbrella?: () => void;
 }) {
   const [danceOpen, setDanceOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [comfort, setComfort] = useState<{ sens: number; comfort: boolean }>(() => {
+    try { const v = JSON.parse(localStorage.getItem('zoey-comfort') ?? 'null'); return { sens: v?.sens ?? 0.5, comfort: !!v?.comfort }; } catch { return { sens: 0.5, comfort: false }; }
+  });
+  const saveComfort = (next: { sens: number; comfort: boolean }) => { setComfort(next); localStorage.setItem('zoey-comfort', JSON.stringify(next)); window.dispatchEvent(new Event('zc-comfort')); };
+  // The status panel starts folded into a small chip; the choice is remembered.
+  const [statsOpen, setStatsOpen] = useState(() => localStorage.getItem('zoey-stats-open') === '1');
+  const toggleStats = () => setStatsOpen(o => { localStorage.setItem('zoey-stats-open', o ? '0' : '1'); return !o; });
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 5000); return () => window.clearInterval(t); }, []);
   // Escape finishes decorating, same as the button.
@@ -34,17 +43,32 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
   return <div className="game-hud">
     <header className="island-topbar">
       <div className="island-brand"><Diamond size={22} fill="#9ac6a1" strokeWidth={1.5} /><div><strong title={`v${__BUILD_STAMP__}`}>해피 아일랜드</strong></div></div>
-      <div className="island-utilities">
-        <button className="utility-button" onClick={onSave} aria-label="게임 저장" title="게임 저장"><Save size={17} /><span>{saved ? '저장 완료' : '저장'}</span></button>
-        <button className={`utility-button ${weatherOpen ? 'selected' : ''}`} onClick={onWeather} aria-label="날씨 설정" aria-expanded={weatherOpen}><Sun size={18} /><span>{weather} · {time}</span></button>
-        <div className="relative"><button className={`utility-button ${musicOpen ? 'selected' : ''}`} onClick={onMusic} aria-label="배경음악 설정" aria-expanded={musicOpen}>{musicOn ? <Volume2 size={18} /> : <VolumeX size={18} />}<span>음악</span></button>{musicOpen && musicMenu}</div>
+      <div className="island-utilities relative">
+        <button className={`utility-button settings-button ${settingsOpen ? 'selected' : ''}`} onClick={() => setSettingsOpen(o => !o)} aria-label="설정" aria-expanded={settingsOpen}><Settings size={19} /><span>설정</span></button>
+        {settingsOpen && <section className="hud-window settings-window" role="dialog" aria-label="설정">
+          <div className="hud-window-title"><span>⚙ 설정</span><button onClick={() => setSettingsOpen(false)} aria-label="설정 닫기"><X size={15} /></button></div>
+          <div className="settings-rows">
+            <button onClick={onSave}><Save size={16} /><span>게임 저장</span><em>{saved ? '저장 완료 ✓' : '지금 저장'}</em></button>
+            <button onClick={() => { setSettingsOpen(false); onWeather(); }} aria-expanded={weatherOpen}><Sun size={16} /><span>날씨 · 시간</span><em>{weather} · {time}</em></button>
+            <div className="settings-music"><button onClick={onMusic} aria-expanded={musicOpen}>{musicOn ? <Volume2 size={16} /> : <VolumeX size={16} />}<span>배경음악</span><em>{musicOn ? '켜짐' : '꺼짐'}</em></button>{musicOpen && musicMenu}</div>
+            <button onClick={() => { localStorage.removeItem('zoey-cam'); window.dispatchEvent(new Event('zc-camera-reset')); }}><Video size={16} /><span>시점 초기화</span><em>기본 거리로</em></button>
+            <label className="settings-slider"><span>🎥 화면 회전 감도</span><em>{Math.round(comfort.sens * 100)}%</em>
+              <input type="range" min={0.2} max={1} step={0.05} value={comfort.sens} onChange={e => saveComfort({ ...comfort, sens: Number(e.target.value) })} aria-label="화면 회전 감도" />
+            </label>
+            <button onClick={() => saveComfort({ ...comfort, comfort: !comfort.comfort })} aria-pressed={comfort.comfort}><span aria-hidden="true">🌿</span><span>멀미 줄이기</span><em>{comfort.comfort ? '켜짐' : '꺼짐'}</em></button>
+            <div className="settings-birthday"><BirthdayField /></div>
+          </div>
+        </section>}
       </div>
     </header>
-    <div className="island-needs" role="group" aria-label="캐릭터 상태">
-      <div className="need" title="휴식: 시간이 지나면 조금씩 줄어요. 온천·사우나·요가·튜브로 채워요."><span aria-hidden="true">🌿</span><span className="need-label">휴식</span><span className="need-bar" role="progressbar" aria-label="휴식" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rest}><i style={{ width: `${rest}%`, background: rest < 25 ? '#e0896b' : '#76ab7d' }} /></span><span className="need-value">{rest}</span></div>
+    {statsOpen ? <div className="island-needs" role="group" aria-label="캐릭터 상태">
+      <button className="needs-fold" onClick={toggleStats} aria-expanded="true" aria-label="상태창 접기"><span>STATUS</span><ChevronUp size={14} /></button>
+      <div className="need" title="휴식: 시간이 지나면 조금씩 줄어요. 온천·사우나·요가·튜브로 채워요."><span aria-hidden="true">🌿</span><span className="need-label">휴식</span><span className="need-bar" role="progressbar" aria-label="휴식" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rest}><i style={{ width: `${rest}%`, background: rest < 25 ? '#e0896b' : '#76ab7d' }} /></span><span className="need-value">{rest}/100</span></div>
       <div className="need" title="취미지수: 책 읽기 같은 취미 활동을 하면 올라요."><span aria-hidden="true">🎨</span><span className="need-label">취미 Lv.{knowledge.level}</span><span className="need-bar" role="progressbar" aria-label="취미 다음 레벨까지" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(knowledge.progress * 100)}><i style={{ width: `${knowledge.progress * 100}%`, background: '#e2b04a' }} /></span></div>
       <div className="need need-shells" title="조개조각: 노마드 워크, 해변 줍기, 바다 놀이로 모아요."><span aria-hidden="true">🐚</span><span className="need-label">조개조각</span><strong key={shells} className="need-count">{shells}</strong></div>
-    </div>
+    </div> : <button className="needs-chip" onClick={toggleStats} aria-expanded="false" aria-label="상태창 펼치기">
+      <span className="chip-bar"><i style={{ width: `${rest}%` }} /></span><span>🌿 {rest}</span><span>🐚 {shells}</span><ChevronDown size={14} />
+    </button>}
     {editing && <button className="finish-edit" onClick={onLife}><Check size={18} strokeWidth={2.6} /><span>꾸미기 완료<small>생활 모드로 돌아가기 · Esc</small></span></button>}
     {children && <aside className="island-editor">{children}</aside>}
     {!editing && (onDance || onUmbrella) && <div className="emote-dock">

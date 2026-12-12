@@ -41,11 +41,22 @@ export const IslandDock = ({ boat, onClick }: { boat: boolean; onClick: () => vo
       boatRef.current.rotation.z = Math.sin(clock.elapsedTime) * 0.03;
     }
   });
-  return <group position={[0, 0, 18]} onClick={e => { e.stopPropagation(); onClick(); }}>
-    {Array.from({ length: 14 }, (_, i) => <mesh key={i} position={[0, 0.06, i * 0.32]} castShadow receiveShadow><boxGeometry args={[2, 0.15, 0.3]} /><meshStandardMaterial color={i % 2 ? '#aa8054' : '#967047'} /></mesh>)}
-    {[-0.9, 0.9].flatMap(x => [0, 2, 4].map(z => <mesh key={`${x}-${z}`} position={[x, -0.25, z]}><cylinderGeometry args={[0.1, 0.13, 1.3, 8]} /><meshStandardMaterial color="#69432d" /></mesh>))}
-    <Text position={[0, 1.1, 0]} fontSize={0.22} color="#fff6dd" outlineWidth={0.025} outlineColor="#5c4934">{boat ? 'BOAT • READY' : 'DOCK • CALL BOAT'}</Text>
-    {boat && <group ref={boatRef} position={[2, -0.18, 3]}>
+  // Starts on the sand at the island's edge and runs out over the lagoon on posts (waterline is y≈-0.5).
+  return <group position={[0, 0, 20.6]} onClick={e => { e.stopPropagation(); onClick(); }}>
+    {Array.from({ length: 24 }, (_, i) => <mesh key={i} position={[0, 0.1, i * 0.32]} castShadow receiveShadow><boxGeometry args={[2, 0.12, 0.29]} /><meshStandardMaterial color={i % 2 ? '#b88a5a' : '#a67b4e'} roughness={0.85} /></mesh>)}
+    {/* Side beams */}
+    {[-0.95, 0.95].map(x => <mesh key={x} position={[x, 0.02, 3.68]}><boxGeometry args={[0.12, 0.12, 7.6]} /><meshStandardMaterial color="#7a5434" /></mesh>)}
+    {/* Posts standing in the water, with a soft ring where they meet the surface */}
+    {[-0.95, 0.95].flatMap(x => [2.2, 4.2, 6.2, 7.4].map(z => <group key={`${x}-${z}`} position={[x, 0, z]}>
+      <mesh position={[0, -0.55, 0]}><cylinderGeometry args={[0.1, 0.12, 1.5, 10]} /><meshStandardMaterial color="#6a4630" roughness={0.9} /></mesh>
+      <mesh position={[0, 0.25, 0]}><cylinderGeometry args={[0.11, 0.11, 0.06, 10]} /><meshStandardMaterial color="#5a3a26" /></mesh>
+      <mesh position={[0, -0.49, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.13, 0.22, 16]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.45} depthWrite={false} /></mesh>
+    </group>))}
+    {/* Rope rail at the end and a lantern post */}
+    {[-0.95, 0.95].map(x => <mesh key={`r${x}`} position={[x, 0.5, 7.4]}><cylinderGeometry args={[0.05, 0.05, 0.6, 8]} /><meshStandardMaterial color="#6a4630" /></mesh>)}
+    <mesh position={[0, 0.72, 7.4]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.02, 0.02, 1.9, 6]} /><meshStandardMaterial color="#e8d6b0" /></mesh>
+    <Text position={[0, 1.1, 0.2]} fontSize={0.22} color="#fff6dd">{boat ? 'BOAT • READY' : 'DOCK • CALL BOAT'}</Text>
+    {boat && <group ref={boatRef} position={[2, -0.18, 5.2]}>
       <mesh scale={[0.85, 0.45, 1.8]}><sphereGeometry args={[1, 16, 12]} /><meshStandardMaterial color="#f5eee0" /></mesh>
       <mesh position={[0, 0.3, 0]}><boxGeometry args={[1.2, 0.2, 2.3]} /><meshStandardMaterial color="#b77d51" /></mesh>
       <mesh position={[0, 0.65, -0.3]}><boxGeometry args={[0.9, 0.6, 0.9]} /><meshStandardMaterial color="#8dc9ca" /></mesh>

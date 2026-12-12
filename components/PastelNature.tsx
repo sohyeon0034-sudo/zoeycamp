@@ -59,14 +59,20 @@ function slopeRing(r0: number, r1: number, rings: number, lift: number, colorAt?
  * Sandy beach that slopes smoothly from the island top down into the lagoon and on to the sea floor,
  * so dry sand, wet sand and the sandy shallows read as one continuous shore (no cliff edge).
  */
-export function BeachSlope({ topColor }: { topColor: string }) {
+export function BeachSlope({ topColor, map, bump }: { topColor: string; map?: THREE.Texture; bump?: THREE.Texture }) {
   const geo = useMemo(() => {
-    // One continuous gradient by distance only (no wet/dry bands): island sand → pale shallows → soft far sand.
-    const dry = new THREE.Color(topColor), pale = new THREE.Color('#fbf0d6'), far = new THREE.Color('#efdcb0');
+    // One continuous gradient by distance: it starts at exactly the island-top colour (same sand texture, same
+    // planar UVs) so there's no seam, eases a touch lighter through the shallows, then very gently deeper offshore.
+    const dry = new THREE.Color(topColor), shallow = dry.clone().lerp(new THREE.Color('#ffffff'), 0.12), far = dry.clone().lerp(new THREE.Color('#e9d6aa'), 0.35);
     const ss = (e0: number, e1: number, x: number) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
-    return slopeRing(ISLAND_RADIUS - 0.3, 90, 48, 0, r => dry.clone().lerp(pale, ss(ISLAND_RADIUS - 0.3, ISLAND_RADIUS + 6, r)).lerp(far, ss(ISLAND_RADIUS + 8, ISLAND_RADIUS + 45, r)));
+    const g = slopeRing(ISLAND_RADIUS - 0.3, 90, 48, 0, r => dry.clone().lerp(shallow, ss(ISLAND_RADIUS + 0.5, ISLAND_RADIUS + 10, r)).lerp(far, ss(ISLAND_RADIUS + 12, ISLAND_RADIUS + 60, r)));
+    // Planar UVs matching the island top's CircleGeometry mapping, so the grain continues across the edge.
+    const pos = g.attributes.position as THREE.BufferAttribute, uv = g.attributes.uv as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / (2 * ISLAND_RADIUS) + 0.5, -pos.getZ(i) / (2 * ISLAND_RADIUS) + 0.5);
+    uv.needsUpdate = true;
+    return g;
   }, [topColor]);
-  return <mesh geometry={geo} receiveShadow><meshStandardMaterial vertexColors roughness={1} side={THREE.DoubleSide} /></mesh>;
+  return <mesh geometry={geo} receiveShadow><meshStandardMaterial vertexColors map={map} bumpMap={bump} bumpScale={bump ? 0.12 : 0} roughness={0.9} side={THREE.DoubleSide} /></mesh>;
 }
 
 export type SkyMood = 'day' | 'sunset' | 'pink' | 'dawn' | 'sunrise' | 'night';
@@ -82,11 +88,17 @@ const SKY: Record<SkyMood, [string, string]> = {
 };
 
 /** Big inverted sphere painted with a vertical gradient (unlit, so it stays clean). */
-export function GradientSky({ mood }: { mood: SkyMood }) {
+export function GradientSky({ mood, overcast = 0 }: { mood: SkyMood; overcast?: number }) {
   const [top, bottom] = SKY[mood];
   const uniforms = useMemo(() => ({ top: { value: new THREE.Color(top) }, bottom: { value: new THREE.Color(bottom) } }), []);
-  uniforms.top.value.set(top);
-  uniforms.bottom.value.set(bottom);
+  // Weather greys the sky; the colours ease over ~0.5s so a change shows right away but never pops.
+  const targetTop = useMemo(() => new THREE.Color(top).lerp(new THREE.Color(mood === 'night' ? '#1c2030' : '#8a9db0'), overcast), [top, mood, overcast]);
+  const targetBottom = useMemo(() => new THREE.Color(bottom).lerp(new THREE.Color(mood === 'night' ? '#30364a' : '#d3dbe2'), overcast), [bottom, mood, overcast]);
+  useFrame((_, dt) => {
+    const k = 1 - Math.exp(-dt * 7);
+    uniforms.top.value.lerp(targetTop, k);
+    uniforms.bottom.value.lerp(targetBottom, k);
+  });
   return <mesh renderOrder={-10}>
     <sphereGeometry args={[150, 32, 16]} />
     <shaderMaterial

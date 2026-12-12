@@ -177,7 +177,35 @@ export function GinghamDiary() {
 // ------------------------------------------------------------------ birthday cake
 
 /** Two-tier-high white birthday cake with sprinkle-dotted piping, blue candles and "Happy Birthday" in blue icing. */
-export function BirthdayCake() {
+/** Party confetti raining down plus a few balloons drifting up, for ~7 seconds after `since`. */
+function PartyBurst({ since }: { since: number }) {
+  const bits = useRef<(THREE.Mesh | null)[]>([]);
+  const balloons = useRef<(THREE.Group | null)[]>([]);
+  const g = useRef<THREE.Group>(null);
+  const seeds = useMemo(() => Array.from({ length: 60 }, (_, i) => ({ x: Math.sin(i * 12.9898) * 0.9, z: Math.cos(i * 78.233) * 0.9, sp: 0.6 + (i % 7) * 0.08, ph: i * 0.7, c: ['#ff8fb1', '#7fd3ff', '#ffd86b', '#b89cff', '#7fe0a8', '#ff9a4a'][i % 6] })), []);
+  useFrame(({ clock }) => {
+    const t = (Date.now() - since) / 1000;
+    if (g.current) g.current.visible = t < 7.5;
+    if (t > 7.5) return;
+    seeds.forEach((sd, i) => {
+      const m = bits.current[i]; if (!m) return;
+      const y = 2.6 - ((t * sd.sp + (i % 5) * 0.2) % 2.6);
+      m.position.set(sd.x + Math.sin(clock.elapsedTime * 2 + sd.ph) * 0.08, y, sd.z);
+      m.rotation.set(clock.elapsedTime * 3 + sd.ph, clock.elapsedTime * 2, sd.ph);
+    });
+    balloons.current.forEach((b, i) => { if (b) b.position.set(Math.sin(i * 2.1) * 0.55, 1.1 + t * 0.35 + i * 0.1, Math.cos(i * 2.1) * 0.45); });
+  });
+  return <group ref={g}>
+    {seeds.map((sd, i) => <mesh key={i} ref={el => { bits.current[i] = el; }}><planeGeometry args={[0.035, 0.05]} /><meshBasicMaterial color={sd.c} side={THREE.DoubleSide} toneMapped={false} /></mesh>)}
+    {['#ff8fb1', '#7fd3ff', '#ffd86b'].map((c, i) => <group key={c} ref={el => { balloons.current[i] = el; }}>
+      <mesh scale={[1, 1.15, 1]}><sphereGeometry args={[0.13, 18, 14]} /><meshStandardMaterial color={c} roughness={0.25} /></mesh>
+      <mesh position={[0, -0.16, 0]}><coneGeometry args={[0.02, 0.03, 8]} /><meshStandardMaterial color={c} /></mesh>
+      <mesh position={[0, -0.42, 0]}><cylinderGeometry args={[0.002, 0.002, 0.5, 4]} /><meshStandardMaterial color="#ffffff" /></mesh>
+    </group>)}
+  </group>;
+}
+
+export function BirthdayCake({ slices = 8, party = 0 }: { slices?: number; party?: number }) {
   const candles = useMemo(() => [[0, 0.17], [0.15, 0.1], [0.17, -0.06], [0.05, -0.17], [-0.12, -0.13], [-0.18, 0.04], [-0.08, 0.15], [0.04, 0]].map(([x, z]) => [x * 1.1, z * 1.1] as [number, number]), []);
   const beads = (r: number, y: number, n: number, s: number) => Array.from({ length: n }, (_, i) => {
     const a = (i / n) * Math.PI * 2;
@@ -193,16 +221,26 @@ export function BirthdayCake() {
     {/* Octagon cake board */}
     <mesh position={[0, 0.62, 0]}><cylinderGeometry args={[0.4, 0.4, 0.015, 8]} /><meshStandardMaterial color="#ffffff" roughness={0.3} /></mesh>
     <group position={[0, 0.63, 0]}>
-      <mesh position={[0, 0.13, 0]} castShadow><cylinderGeometry args={[0.32, 0.32, 0.26, 36]} /><meshStandardMaterial color="#fffbf2" roughness={0.75} /></mesh>
-      {beads(0.32, 0.02, 26, 0.035)}
-      {beads(0.29, 0.265, 24, 0.03)}
-      <Text position={[0, 0.262, 0.02]} rotation={[-Math.PI / 2, 0, 0]} fontSize={0.075} color="#5aa7e6" anchorX="center" anchorY="middle" maxWidth={0.4} textAlign="center" lineHeight={1}>{'Happy\nBirthday'}</Text>
-      {candles.map(([x, z], i) => <group key={i} position={[x, 0.26, z]}>
-        <mesh position={[0, 0.08, 0]}><cylinderGeometry args={[0.009, 0.009, 0.16, 8]} /><meshStandardMaterial color="#4f9ee8" roughness={0.4} /></mesh>
-        <mesh position={[0, 0.165, 0]}><cylinderGeometry args={[0.0015, 0.0015, 0.015, 4]} /><meshStandardMaterial color="#3a3a46" /></mesh>
-        <group position={[0, 0.17, 0]}><LivelyFire size={0.06} light={false} embers={false} /></group>
-      </group>)}
+      {slices > 0 && <group>
+        {/* Cake body: a wedge is missing for every slice eaten */}
+        <mesh position={[0, 0.13, 0]} castShadow><cylinderGeometry args={[0.32, 0.32, 0.26, 36, 1, false, 0, (Math.PI * 2 * slices) / 8]} /><meshStandardMaterial color="#fffbf2" roughness={0.75} side={THREE.DoubleSide} /></mesh>
+        {slices < 8 && [0, (Math.PI * 2 * slices) / 8].map((a, i) => <group key={i} rotation={[0, a - Math.PI / 2, 0]}>
+          {/* Cut face: sponge layers with cream and strawberry jam */}
+          {[0.04, 0.12, 0.2].map((y, k) => <mesh key={k} position={[0.16, y, 0.0005 * (i ? -1 : 1)]} rotation={[0, i ? Math.PI : 0, 0]}><planeGeometry args={[0.32, 0.07]} /><meshStandardMaterial color="#ffe7b0" side={THREE.DoubleSide} /></mesh>)}
+          {[0.08, 0.16].map((y, k) => <mesh key={`c${k}`} position={[0.16, y, 0.001 * (i ? -1 : 1)]} rotation={[0, i ? Math.PI : 0, 0]}><planeGeometry args={[0.32, 0.016]} /><meshStandardMaterial color={k ? '#ff8fa8' : '#fffbf2'} side={THREE.DoubleSide} /></mesh>)}
+          <mesh position={[0.16, 0.245, 0]} rotation={[0, i ? Math.PI : 0, 0]}><planeGeometry args={[0.32, 0.03]} /><meshStandardMaterial color="#fffbf2" side={THREE.DoubleSide} /></mesh>
+        </group>)}
+        {slices >= 6 && <>{beads(0.32, 0.02, 26, 0.035)}{beads(0.29, 0.265, 24, 0.03)}</>}
+        {slices === 8 && <Text position={[0, 0.262, 0.02]} rotation={[-Math.PI / 2, 0, 0]} fontSize={0.075} color="#5aa7e6" anchorX="center" anchorY="middle" maxWidth={0.4} textAlign="center" lineHeight={1}>{'Happy\nBirthday'}</Text>}
+        {slices === 8 && candles.map(([x, z], i) => <group key={i} position={[x, 0.26, z]}>
+          <mesh position={[0, 0.08, 0]}><cylinderGeometry args={[0.009, 0.009, 0.16, 8]} /><meshStandardMaterial color="#4f9ee8" roughness={0.4} /></mesh>
+          <mesh position={[0, 0.165, 0]}><cylinderGeometry args={[0.0015, 0.0015, 0.015, 4]} /><meshStandardMaterial color="#3a3a46" /></mesh>
+          <group position={[0, 0.17, 0]}><LivelyFire size={0.06} light={false} embers={false} /></group>
+        </group>)}
+      </group>}
+      {slices <= 0 && [0, 1, 2, 3, 4].map(i => <mesh key={i} position={[Math.cos(i * 1.3) * 0.12, 0.012, Math.sin(i * 1.3) * 0.1]}><sphereGeometry args={[0.012, 6, 5]} /><meshStandardMaterial color="#ffe7b0" /></mesh>)}
     </group>
+    {party > 0 && <PartyBurst since={party} />}
     <pointLight position={[0, 1.1, 0]} intensity={0.5} distance={2} color="#ffcf8a" />
   </group>;
 }
@@ -333,10 +371,10 @@ export function BeachPool() {
   </group>;
 }
 
-export function CozyItem({ kind }: { kind: string }) {
+export function CozyItem({ kind, state }: { kind: string; state?: any }) {
   switch (kind) {
     case 'gingham_diary': return <GinghamDiary />;
-    case 'birthday_cake': return <BirthdayCake />;
+    case 'birthday_cake': return <BirthdayCake slices={state?.slices ?? 8} party={state?.party ?? 0} />;
     case 'lily_phonograph': return <LilyPhonograph />;
     case 'beach_pool': return <BeachPool />;
     default: return null;

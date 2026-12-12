@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import { CutePot } from './CuteCookware';
-import { CookerId, COOKERS, findBroth, findIngredient, IngredientShape, mixSauce, pieceState, TableCookSession, TablePiece } from '../services/tableCook';
+import { CookerId, COOKERS, findBroth, findFilling, findIngredient, KimbapState, KIMBAP_ROLL_MS, IngredientShape, mixSauce, pieceState, TableCookSession, TablePiece } from '../services/tableCook';
 
 /**
  * Table cooking on a picnic table: a little portable gas stove in the middle with a hot pot, a round
@@ -85,6 +85,24 @@ function PieceShape({ shape, mat, fat, sear }: { shape: IngredientShape; mat: TH
       <mesh position={[0, 0.0105, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.008, 0.014, 12]} /><meshStandardMaterial color="#ff8fb1" /></mesh>
     </group>;
     case 'ricecake': return <group>{[-0.012, 0.012].map(x => <mesh key={x} material={mat} position={[x, 0, 0]} rotation={[Math.PI / 2, 0, 0]}><capsuleGeometry args={[0.01, 0.05, 6, 10]} /></mesh>)}</group>;
+    case 'skewer': return <group rotation={[0, 0, 0]}>
+      <mesh rotation={[0, 0, Math.PI / 2]} position={[0.02, 0.012, 0]}><cylinderGeometry args={[0.003, 0.003, 0.17, 6]} /><meshStandardMaterial color="#e8cf9a" /></mesh>
+      {[-0.04, -0.013, 0.014, 0.041].map((x, i) => <RoundedBox key={i} args={[0.03, 0.03, 0.006]} radius={0.003} smoothness={2} position={[x, 0.014, 0]} rotation={[0, i % 2 ? 0.55 : -0.55, 0]} material={mat} />)}
+    </group>;
+    case 'fishball': return <mesh material={mat} position={[0, 0.02, 0]}><sphereGeometry args={[0.022, 16, 12]} /></mesh>;
+    case 'konjac': return <mesh material={mat} position={[0, 0.012, 0]} rotation={[Math.PI / 2, 0, 0]}><torusKnotGeometry args={[0.016, 0.006, 48, 8, 2, 3]} /></mesh>;
+    case 'radish': return <group>
+      <mesh material={mat} position={[0, 0.014, 0]}><cylinderGeometry args={[0.034, 0.034, 0.028, 20]} /></mesh>
+      <mesh position={[0, 0.0285, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.026, 0.03, 20]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.5} /></mesh>
+    </group>;
+    case 'egg': return <group position={[0, 0.02, 0]}>
+      <mesh material={mat} scale={[1, 0.85, 1.3]}><sphereGeometry args={[0.024, 16, 12]} /></mesh>
+    </group>;
+    case 'yubu': return <group position={[0, 0.02, 0]}>
+      <mesh material={mat} scale={[1, 0.85, 1]}><sphereGeometry args={[0.026, 16, 12]} /></mesh>
+      <mesh material={mat} position={[0, 0.026, 0]}><coneGeometry args={[0.016, 0.02, 10]} /></mesh>
+      <mesh position={[0, 0.018, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.011, 0.003, 6, 14]} /><meshStandardMaterial color="#5fae4f" /></mesh>
+    </group>;
     case 'lotus': return <group>
       <mesh material={mat}><cylinderGeometry args={[0.034, 0.034, 0.012, 20]} /></mesh>
       {[0, 1, 2, 3, 4, 5, 6].map(i => { const a = i * 0.9, r = i === 6 ? 0 : 0.019; return <mesh key={i} position={[Math.cos(a) * r, 0.0065, Math.sin(a) * r]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.0065, 10]} /><meshStandardMaterial color="#d9c7a6" /></mesh>; })}
@@ -184,6 +202,10 @@ function BrothTopping({ broth }: { broth: string }) {
     {spots.slice(0, 5).map(([x, z], i) => <mesh key={i} position={[x, 0.006, z]} scale={[1, 0.5, 1]}><sphereGeometry args={[0.022, 12, 8]} /><meshStandardMaterial color="#ff4a2e" roughness={0.3} /></mesh>)}
     {spots.slice(2).map(([x, z], i) => <mesh key={`h${i}`} position={[-x * 0.7, 0.004, -z * 0.7]} rotation={[-Math.PI / 2, 0, i]}><circleGeometry args={[0.008, 6]} /><meshStandardMaterial color="#5fae4f" /></mesh>)}
   </group>;
+  if (broth === 'eomuk') return <group>
+    {spots.slice(0, 3).map(([x, z], i) => <mesh key={i} position={[x, 0.003, z]} rotation={[-Math.PI / 2, 0, i]}><planeGeometry args={[0.05, 0.03]} /><meshStandardMaterial color="#2f4a2a" side={THREE.DoubleSide} /></mesh>)}
+    {spots.map(([x, z], i) => <mesh key={`s${i}`} position={[-z * 0.7, 0.003, x * 0.7]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.004, 0.009, 10]} /><meshStandardMaterial color="#8fcf6a" /></mesh>)}
+  </group>;
   return <group>
     {spots.slice(0, 5).map(([x, z], i) => <mesh key={i} position={[x, 0.006, z]} scale={[1, 0.7, 1.3]}><sphereGeometry args={[0.011, 8, 6]} /><meshStandardMaterial color={i % 2 ? '#c0392b' : '#a0522d'} /></mesh>)}
     {spots.map(([x, z], i) => <mesh key={`s${i}`} position={[-z * 0.7, 0.003, x * 0.7]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.004, 0.009, 10]} /><meshStandardMaterial color="#8fcf6a" /></mesh>)}
@@ -217,6 +239,68 @@ function CookerModel({ cooker, broth }: { cooker: CookerId; broth?: string }) {
   </group>;
 }
 
+
+/** Cross-section of one kimbap slice: dark gim edge, white rice ring and the fillings in the middle. */
+function KimbapSlice({ fillings, onEat }: { fillings: string[]; onEat?: () => void }) {
+  const n = Math.max(1, fillings.length);
+  return <group onPointerDown={e => e.stopPropagation()} onPointerUp={e => { e.stopPropagation(); onEat?.(); }}>
+    <mesh position={[0, 0.012, 0]}><cylinderGeometry args={[0.036, 0.036, 0.024, 24]} /><meshStandardMaterial color="#1f3326" roughness={0.6} /></mesh>
+    <mesh position={[0, 0.0245, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.032, 24]} /><meshStandardMaterial color="#fbfaf4" roughness={0.8} /></mesh>
+    {fillings.map((id, i) => {
+      const f = findFilling(id); if (!f) return null;
+      const a = (i / n) * Math.PI * 2, r = n === 1 ? 0 : 0.012;
+      const pos: [number, number, number] = [Math.cos(a) * r, 0.0255, Math.sin(a) * r];
+      const look = f.cut === 'strip' ? <planeGeometry args={[0.011, 0.007]} /> : f.cut === 'leaf' ? <circleGeometry args={[0.007, 5]} /> : f.cut === 'mayo' ? <circleGeometry args={[0.0085, 10]} /> : <circleGeometry args={[0.0055, 10]} />;
+      return <mesh key={id} position={pos} rotation={[-Math.PI / 2, 0, a]}>{look}<meshStandardMaterial color={f.color} roughness={0.5} /></mesh>;
+    })}
+    {/* Sesame-oil sheen and a few sesame seeds */}
+    {[0, 1, 2].map(i => <mesh key={`s${i}`} position={[Math.cos(i * 2.1) * 0.03, 0.0245, Math.sin(i * 2.1) * 0.03]} rotation={[-Math.PI / 2, 0, i]} scale={[1, 0.5, 1]}><circleGeometry args={[0.003, 6]} /><meshStandardMaterial color="#f3e3b8" /></mesh>)}
+  </group>;
+}
+
+/** Bamboo mat with a sheet of gim and rice; fillings line up, then the whole thing rolls up and is sliced onto a plate. */
+function KimbapBoard({ k }: { k: KimbapState }) {
+  const sheet = useRef<THREE.Group>(null);
+  const roll = useRef<THREE.Mesh>(null);
+  const fillings = k.stage === 'fill' ? k.fillings : (k.rolled ?? k.fillings);
+  useFrame(() => {
+    if (k.stage !== 'rolling') return;
+    const p = Math.min(1, (Date.now() - k.at) / KIMBAP_ROLL_MS);
+    const e = p * p * (3 - 2 * p);
+    if (sheet.current) { sheet.current.scale.z = Math.max(0.04, 1 - e); sheet.current.position.z = -0.12 * e * 0.5; }
+    if (roll.current) { roll.current.scale.setScalar(0.3 + e * 0.7); roll.current.position.z = 0.12 - 0.18 * e; }
+  });
+  const showSheet = k.stage !== 'sliced';
+  return <group>
+    {/* Bamboo mat */}
+    <group position={[0, 0.006, 0.02]}>
+      {Array.from({ length: 16 }, (_, i) => <mesh key={i} position={[0, 0, -0.15 + i * 0.02]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.008, 0.008, 0.36, 8]} /><meshStandardMaterial color={i % 2 ? '#dccb8c' : '#d2bf7c'} roughness={0.8} /></mesh>)}
+      {[-0.12, 0.12].map(x => <mesh key={x} position={[x, 0.008, 0]}><boxGeometry args={[0.004, 0.002, 0.32]} /><meshStandardMaterial color="#7a9a5a" /></mesh>)}
+    </group>
+    {showSheet && <group ref={sheet} position={[0, 0.016, 0.02]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.3, 0.26]} /><meshStandardMaterial color="#1f3326" roughness={0.7} /></mesh>
+      <mesh position={[0, 0.004, 0.025]}><boxGeometry args={[0.29, 0.008, 0.2]} /><meshStandardMaterial color="#fbfaf4" roughness={0.85} /></mesh>
+      {/* Fillings laid as strips across the rice */}
+      {fillings.map((id, i) => {
+        const f = findFilling(id); if (!f) return null;
+        const z = 0.07 - i * 0.017, h = f.cut === 'leaf' ? 0.006 : 0.012;
+        return <group key={id} position={[0, 0.008 + h / 2, z]}>
+          {f.cut === 'mayo' ? <mesh scale={[1, 0.5, 1]} rotation={[0, 0, Math.PI / 2]}><capsuleGeometry args={[0.009, 0.26, 4, 10]} /><meshStandardMaterial color={f.color} roughness={0.5} /></mesh>
+            : <mesh><boxGeometry args={[0.28, h, f.cut === 'leaf' ? 0.024 : 0.012]} /><meshStandardMaterial color={f.color} roughness={0.5} /></mesh>}
+        </group>;
+      })}
+    </group>}
+    {k.stage === 'rolling' && <mesh ref={roll} position={[0, 0.04, 0.12]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.036, 0.036, 0.3, 24]} /><meshStandardMaterial color="#1f3326" roughness={0.6} /></mesh>}
+    {/* Long white plate with the slices fanned out */}
+    {k.stage === 'sliced' && <group position={[0, 0, 0.02]}>
+      <RoundedBox args={[0.42, 0.014, 0.13]} radius={0.006} smoothness={3} position={[0, 0.02, 0]}><meshStandardMaterial color="#ffffff" roughness={0.3} /></RoundedBox>
+      {Array.from({ length: k.slices }, (_, i) => <group key={i} position={[-0.17 + i * 0.048, 0.027, (i % 2) * 0.006]} rotation={[0.12, 0, 0]}>
+        <KimbapSlice fillings={fillings} onEat={() => window.dispatchEvent(new CustomEvent('zc-kimbap-slice'))} />
+      </group>)}
+    </group>}
+  </group>;
+}
+
 export function TableCookSet({ session, position, rotationY, topY }: { session: TableCookSession; position: [number, number, number]; rotationY: number; topY: number }) {
   const slots = useMemo(() => slotPositions(session.cooker), [session.cooker]);
   // Pieces rest at the cooker's surface height above the stove top.
@@ -225,11 +309,13 @@ export function TableCookSet({ session, position, rotationY, topY }: { session: 
   // The surface tilts slightly so the lid dish reads as a bowl from above.
   const lidSlotY = (p: [number, number]) => session.cooker === 'lid' ? surfaceY + Math.hypot(p[0], p[1]) * 0.18 : surfaceY;
   return <group position={[position[0], topY, position[2]]} rotation={[0, rotationY, 0]}>
-    <PortableStove />
-    <group position={[0, 0.085, 0]}>
-      <CookerModel cooker={session.cooker} broth={session.broth} />
-      {session.pieces.map(p => { const pos = slots[p.slot % slots.length]; return <Piece key={p.uid} piece={p} cooker={session.cooker} pos={pos} surfaceY={lidSlotY(pos)} />; })}
-    </group>
+    {session.cooker === 'kimbap' ? <group scale={1.8}><KimbapBoard k={session.kimbap ?? { fillings: [], stage: 'fill', at: 0, slices: 0 }} /></group> : <>
+      <PortableStove />
+      <group position={[0, 0.085, 0]}>
+        <CookerModel cooker={session.cooker} broth={session.broth} />
+        {session.pieces.map(p => { const pos = slots[p.slot % slots.length]; return <Piece key={p.uid} piece={p} cooker={session.cooker} pos={pos} surfaceY={lidSlotY(pos)} />; })}
+      </group>
+    </>}
     {/* Sauce bowl, plates and chopsticks on the diner's side (-z faces the seat), side dishes on the far side */}
     <group position={[0.34, 0, -0.32]}>
       <mesh position={[0, 0.025, 0]}><cylinderGeometry args={[0.065, 0.045, 0.05, 20, 1, true]} /><meshStandardMaterial color="#ffffff" side={THREE.DoubleSide} /></mesh>

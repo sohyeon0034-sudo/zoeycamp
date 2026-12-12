@@ -21,7 +21,7 @@ import { DistantIslets, GradientSky, PuffyClouds, ShoreWater, StarSparkles } fro
 import { BeachCrabs, SwimTube, ToyFish, ToyFishVariant } from './SeaToys';
 import { PINE_COLORS, SmoothPine, SmoothRoundTree } from './SmoothNature';
 import { BigBlush, HappyEyes, HappyMouth, HeadEmotes, OutfitPoof, type EmoteKind, type FaceMood } from './FaceFX';
-import { COCKTAILS, TABLE_ITEM_IDS, currentRest, getStats, isBusy, MAX_PHOTOS, QUICK_ACTIONS, SLIDE_LOOP_MS, CRAFT_GOODS, SELFCARE_KINDS, PADDLE_LOOP, SWIM_LANE, UKE_SONGS, VOLUNTEER_TASKS } from '../services/timedActivities';
+import { addRest, COCKTAILS, TABLE_ITEM_IDS, currentRest, getStats, isBusy, MAX_PHOTOS, QUICK_ACTIONS, SLIDE_LOOP_MS, CRAFT_GOODS, SELFCARE_KINDS, PADDLE_LOOP, SWIM_LANE, UKE_SONGS, VOLUNTEER_TASKS } from '../services/timedActivities';
 import { TableCookSet } from './TableCookSet';
 import { CuteUmbrellaCanopy, CuteUmbrellaHandle, CozyItem, COZY_ITEM_IDS, LivelyFire, PrettyMailbox, GooseDelivery, birthdayToday } from './CozyExtras';
 import { GIFT_ITEMS } from '../constants';
@@ -618,7 +618,8 @@ const Rain = ({ count = 300, shelters = [] }: { count?: number; shelters?: GameI
   const particles = useMemo(() => {
     const temp = [];
     for (let i = 0; i < count; i++) {
-      const speed = 0.5 + Math.random();
+      // Soft drizzle: slow, similar speeds so the streaks don't strobe.
+      const speed = 0.8 + Math.random() * 0.25;
       const x = (Math.random() - 0.5) * 50;
       const z = (Math.random() - 0.5) * 50;
       const y = Math.random() * 40;
@@ -630,7 +631,8 @@ const Rain = ({ count = 300, shelters = [] }: { count?: number; shelters?: GameI
   useFrame((_, delta) => {
     if (!meshRef.current) return;
     particles.forEach((particle, i) => {
-      particle.y -= particle.speed * 20 * delta;
+      particle.y -= particle.speed * 7.5 * delta;
+      particle.x += 0.6 * delta; // a light breeze, same for every drop
       if (particle.y < 0) {
         particle.y = 30 + Math.random() * 10;
         particle.x = (Math.random() - 0.5) * 50; 
@@ -643,7 +645,8 @@ const Rain = ({ count = 300, shelters = [] }: { count?: number; shelters?: GameI
         const a = -(shelter.rotation?.[1] ?? 0);
         return Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < 1.75 && Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < 1.7 && particle.y < 3.2;
       });
-      dummy.scale.set(covered ? 0 : 0.05, covered ? 0 : 0.8, covered ? 0 : 0.05);
+      dummy.rotation.z = 0.08;
+      dummy.scale.set(covered ? 0 : 0.018, covered ? 0 : 0.42, covered ? 0 : 0.018);
       dummy.updateMatrix();
       meshRef.current!.setMatrixAt(i, dummy.matrix);
     });
@@ -653,7 +656,7 @@ const Rain = ({ count = 300, shelters = [] }: { count?: number; shelters?: GameI
   return (
     <instancedMesh ref={meshRef} args={[undefined, undefined, count]}>
       <boxGeometry args={[1, 1, 1]} />
-      <meshBasicMaterial color="#a4b0be" transparent opacity={0.6} />
+      <meshBasicMaterial color="#e8f0f6" transparent opacity={0.32} depthWrite={false} />
     </instancedMesh>
   );
 };
@@ -1990,6 +1993,21 @@ const CatModel = ({ base = "#f2a54a", spot = "#d9822b", spots = false }: { base?
 export type CameraFocus = { point?: [number, number, number]; dist: number; elev?: number } | null;
 
 const GLIDE_TIME = 1.4;
+/** Camera comfort settings (settings window): look sensitivity 0.2–1 and a "reduce motion" mode. */
+type Comfort = { sens: number; comfort: boolean };
+let comfortCache: Comfort | null = null;
+export const readComfort = (): Comfort => {
+    if (comfortCache) return comfortCache;
+    try { const v = JSON.parse(localStorage.getItem('zoey-comfort') ?? 'null'); comfortCache = { sens: v?.sens ?? 0.5, comfort: !!v?.comfort }; }
+    catch { comfortCache = { sens: 0.5, comfort: false }; }
+    return comfortCache;
+};
+if (typeof window !== 'undefined') window.addEventListener('zc-comfort', () => { comfortCache = null; });
+const useComfort = () => {
+    const [c, setC] = useState(readComfort);
+    useEffect(() => { const on = () => setC(readComfort()); window.addEventListener('zc-comfort', on); return () => window.removeEventListener('zc-comfort', on); }, []);
+    return c;
+};
 const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null }: { playerRef: React.RefObject<THREE.Group>, controlsRef: React.RefObject<any>, isEditMode?: boolean, focus?: CameraFocus }) => {
   const prevPos = useRef(new THREE.Vector3());
   const isInitialized = useRef(false);
@@ -2000,6 +2018,9 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null }: 
   const lastKey = useRef('');
   const hooked = useRef<any>(null);
   const catchUp = useRef(false);
+  const savedHook = useRef<any>(null);
+  // "시점 초기화" in settings: forget the saved zoom and snap back to the default view.
+  useEffect(() => { const reset = () => { isInitialized.current = false; }; window.addEventListener('zc-camera-reset', reset); return () => window.removeEventListener('zc-camera-reset', reset); }, []);
   const plan = useRef<{ t0: THREE.Vector3; t1: THREE.Vector3; r0: number; r1: number; yaw0: number; yaw1: number; e0: number; e1: number } | null>(null);
   const tmpT = useMemo(() => new THREE.Vector3(), []);
   const tmpC = useMemo(() => new THREE.Vector3(), []);
@@ -2011,10 +2032,24 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null }: 
     
     const controls = controlsRef.current;
     const currentPos = playerRef.current.position;
+    if (import.meta.env.DEV) (window as any).__zcCam = { camera: state.camera, controls };
     if (!isInitialized.current) {
       prevPos.current.copy(currentPos);
       isInitialized.current = true;
       controls.target.set(currentPos.x, currentPos.y + 1, currentPos.z);
+      // Start at the player's last zoom/tilt (saved whenever they finish a pinch or drag), default = 17 away, low angle.
+      let saved = { d: 17, e: 0.33 };
+      try { const v = JSON.parse(localStorage.getItem('zoey-cam') ?? 'null'); if (v && v.d > 0) saved = v; } catch { /* keep default */ }
+      const d = THREE.MathUtils.clamp(saved.d, controls.minDistance ?? 5, controls.maxDistance ?? 30);
+      state.camera.position.set(controls.target.x, controls.target.y + Math.sin(saved.e) * d, controls.target.z + Math.cos(saved.e) * d);
+      if (savedHook.current !== controls) {
+        savedHook.current = controls;
+        controls.addEventListener('end', () => {
+          const off = state.camera.position.clone().sub(controls.target), len = off.length();
+          if (len > 4) localStorage.setItem('zoey-cam', JSON.stringify({ d: +len.toFixed(2), e: +Math.asin(off.y / len).toFixed(3) }));
+        });
+      }
+      controls.update?.();
       return;
     }
     // Any drag/pinch/wheel by the player cancels the glide right away.
@@ -2022,7 +2057,7 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null }: 
     if (focusKey !== lastKey.current) {
       lastKey.current = focusKey;
       glide.current = 0;
-      if (focus && playerRef.current) {
+      if (focus && playerRef.current && !readComfort().comfort) {
         // Plan one short, eased move in spherical terms (no straight-line swoop through the scene).
         const p = playerRef.current;
         const endT = new THREE.Vector3(currentPos.x, currentPos.y + 0.95, currentPos.z);
@@ -2050,20 +2085,22 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null }: 
       prevPos.current.copy(currentPos);
       return;
     }
-    const delta = new THREE.Vector3().subVectors(currentPos, prevPos.current);
-    // A big jump (e.g. stepping back onto the pier after a boat ride) eases over instead of cutting.
-    if (delta.lengthSq() > 1.5 * 1.5) catchUp.current = true;
-    if (catchUp.current) {
-      const k = 1 - Math.exp(-dt * 3);
-      const offset = tmpC.copy(state.camera.position).sub(controls.target);
-      tmpT.set(currentPos.x, currentPos.y + 1, currentPos.z);
-      controls.target.lerp(tmpT, k);
-      state.camera.position.copy(controls.target).add(offset);
-      if (controls.target.distanceToSquared(tmpT) < 0.0025) catchUp.current = false;
-    } else if (delta.lengthSq() > 0) {
-      state.camera.position.add(delta);
-      controls.target.add(delta);
-    }
+    // Comfort follow (accessibility guidance: no camera bob, no rigid snapping):
+    // - horizontally the view trails the player slightly and eases in/out of walking instead of
+    //   starting and stopping dead;
+    // - vertically it only drifts slowly toward the player's height, so jumps, dance bounces and
+    //   sways don't shake the whole screen.
+    const comfort = readComfort();
+    tmpT.set(currentPos.x, currentPos.y + 1, currentPos.z);
+    const gap = Math.hypot(tmpT.x - controls.target.x, tmpT.z - controls.target.z);
+    const lambda = gap > 6 ? 2.5 : comfort.comfort ? 4.5 : 7;
+    const kxz = 1 - Math.exp(-dt * lambda);
+    const ky = 1 - Math.exp(-dt * (comfort.comfort ? 0.6 : 1.2));
+    const nx = controls.target.x + (tmpT.x - controls.target.x) * kxz;
+    const nz = controls.target.z + (tmpT.z - controls.target.z) * kxz;
+    const ny = controls.target.y + (tmpT.y - controls.target.y) * ky;
+    tmpC.set(nx - controls.target.x, ny - controls.target.y, nz - controls.target.z);
+    if (tmpC.lengthSq() > 1e-10) { controls.target.add(tmpC); state.camera.position.add(tmpC); }
     prevPos.current.copy(currentPos);
   });
   return null;
@@ -2220,9 +2257,9 @@ const TropicalFishSchools = () => {
 };
 
 /** Sandy lagoon floor so the clearer water shows a shallow, emerald shelf around the island. */
-const Seabed = ({ topColor }: { topColor: string }) => (
+const Seabed = ({ topColor, map, bump }: { topColor: string; map?: THREE.Texture; bump?: THREE.Texture }) => (
     <group>
-        <BeachSlope topColor={topColor} />
+        <BeachSlope topColor={topColor} map={map} bump={bump} />
         <SeabedCaustics />
     </group>
 );
@@ -5077,7 +5114,7 @@ const GameCanvas = ({
     const [bubble, setBubble] = useState<{ id: string; text: string; source: 'auto' | 'click' } | null>(null);
     const [actionMenu, setActionMenu] = useState<{
         id: string;
-        type: 'sunbed' | 'picnic' | 'tent' | 'shelter' | 'friend' | 'pet';
+        type: 'sunbed' | 'picnic' | 'tent' | 'shelter' | 'friend' | 'pet' | 'cake';
         position: [number, number, number];
         rotation?: [number, number, number];
     } | null>(null);
@@ -5250,6 +5287,7 @@ const GameCanvas = ({
     const inWater = ['SWIM', 'SNORKEL', 'FLOAT', 'SURF', 'SLIDE'].includes(pose);
     // Joy: a short cheer right after finishing an activity or a dish.
     const [joyUntil, setJoyUntil] = useState(0);
+    const comfortSettings = useComfort();
     const busyKey = job ? `a:${job.activityId}` : gameState.cookingJob ? 'c' : '';
     const prevBusy = useRef(busyKey);
     useEffect(() => {
@@ -5266,7 +5304,7 @@ const GameCanvas = ({
     // and it stays for the little cheer when the job is done.
     // Birthday: a white goose flies a cake over once on the player's birthday (set in the island guide).
     const [gooseTarget, setGooseTarget] = useState<[number, number, number] | null>(null);
-    const [birthdayCheer, setBirthdayCheer] = useState<[number, number, number] | null>(null);
+    const [birthdayCheer, setBirthdayCheer] = useState<{ pos: [number, number, number]; text: string } | null>(null);
     useEffect(() => {
         const check = () => {
             if (gooseTarget || document.body.dataset.visiting || !birthdayToday() || !playerRef.current) return;
@@ -5515,7 +5553,7 @@ const GameCanvas = ({
         }));
     };
 
-    const openActionMenu = useCallback((payload: { id: string; type: 'sunbed' | 'picnic' | 'tent' | 'shelter' | 'friend' | 'pet'; position: [number, number, number]; rotation?: [number, number, number] }) => {
+    const openActionMenu = useCallback((payload: { id: string; type: 'sunbed' | 'picnic' | 'tent' | 'shelter' | 'friend' | 'pet' | 'cake'; position: [number, number, number]; rotation?: [number, number, number] }) => {
         lastUserInteractRef.current = Date.now();
         setMoveTarget(null);
         setSelectedItemId(null);
@@ -5566,6 +5604,10 @@ const GameCanvas = ({
         }
         if (ISLAND_LIGHT_IDS.includes(item.itemId)) {
             setGameState((prev: GameState) => ({ ...prev, placedItems: prev.placedItems.map(current => current.id === item.id ? { ...current, itemState: { ...current.itemState, isLit: current.itemState?.isLit === false } } : current) }));
+            return;
+        }
+        if (item.itemId === 'birthday_cake') {
+            openActionMenu({ id: item.id, type: 'cake', position: item.position, rotation: item.rotation });
             return;
         }
         if (item.itemId === 'rain_shelter') {
@@ -5908,6 +5950,27 @@ const GameCanvas = ({
                 yOffset: 1.9,
             };
         }
+        if (actionMenu.type === 'cake') {
+            const cake = gameState.placedItems.find((item: GameItem) => item.id === actionMenu.id);
+            const slices = cake?.itemState?.slices ?? 8;
+            const patchCake = (patch: any) => setGameState((prev: GameState) => ({ ...prev, placedItems: prev.placedItems.map(item => item.id === actionMenu.id ? { ...item, itemState: { ...item.itemState, ...patch } } : item) }));
+            const cheer = (text: string) => { setBirthdayCheer({ pos: actionMenu.position, text }); window.setTimeout(() => setBirthdayCheer(null), 4000); };
+            return { options: [
+                { label: '🎉 파티하기', onSelect: () => { patchCake({ party: Date.now() }); setJoyUntil(Date.now() + 4000); cheer('🎉 생일 축하합니다~ 🎶'); setActionMenu(null); } },
+                ...(slices > 0 ? [{ label: `🍰 한 조각 먹기 (${slices}/8)`, onSelect: () => {
+                    patchCake({ slices: slices - 1 });
+                    setGameState((prev: GameState) => ({ ...prev, stats: addRest(prev, 5, Date.now()) }));
+                    setJoyUntil(Date.now() + 2500);
+                    cheer(slices === 1 ? '😋 마지막 조각까지 냠! 휴식 +5' : '😋 달콤해! 휴식 +5');
+                    setActionMenu(null);
+                } }] : []),
+                { label: '🧹 치우기', onSelect: () => {
+                    cheer('✨ 반짝반짝 깨끗해졌어요');
+                    setGameState((prev: GameState) => ({ ...prev, placedItems: prev.placedItems.filter(item => item.id !== actionMenu.id) }));
+                    setActionMenu(null);
+                } },
+            ], yOffset: 1.6 };
+        }
         if (actionMenu.type === 'shelter') {
             const shelter = gameState.placedItems.find((item: GameItem) => item.id === actionMenu.id);
             const lit = !!shelter?.itemState?.isLit;
@@ -5972,7 +6035,7 @@ const GameCanvas = ({
         <div className="w-full h-full relative">
             <KeyboardControls map={map}>
                 {/* Render at the screen's native pixel ratio (up to 3x on iPhones) so phones look sharp */}
-                <Canvas shadows dpr={[1, 3]} gl={{ powerPreference: 'high-performance', antialias: true }} camera={{ position: [0, 8, 12], fov: 45 }} onPointerMissed={handleBackgroundClick}>
+                <Canvas shadows dpr={[1, 2]} gl={{ powerPreference: 'high-performance', antialias: true }} camera={{ position: [0, 8, 12], fov: 45 }} onPointerMissed={handleBackgroundClick}>
                     <color attach="background" args={[bgColor]} />
                     {isPink && (
                         <mesh>
@@ -6007,7 +6070,7 @@ const GameCanvas = ({
                     </directionalLight>
 
                     {/* Candy-pastel sky (style concept 12): gradient dome and puffy pink-bellied clouds */}
-                    <GradientSky mood={isNight ? 'night' : isSunset ? 'sunset' : isPink ? 'pink' : isDawn ? 'dawn' : isSunrise ? 'sunrise' : 'day'} />
+                    <GradientSky mood={isNight ? 'night' : isSunset ? 'sunset' : isPink ? 'pink' : isDawn ? 'dawn' : isSunrise ? 'sunrise' : 'day'} overcast={gameState.weather === WeatherType.RAINY ? 0.6 : gameState.weather === WeatherType.CLOUDY ? 0.35 : gameState.weather === WeatherType.SNOWY ? 0.4 : 0} />
                     {!isNight && gameState.weather !== WeatherType.RAINY && <PuffyClouds tint={isSunset ? '#ffc6a8' : '#ffd6ea'} />}
                     {isNight && <Stars radius={100} depth={50} count={5000} factor={4} saturation={0} fade speed={1} />}
                     
@@ -6071,7 +6134,7 @@ const GameCanvas = ({
                     <ShoreWater night={isNight} />
                     {!isNight && <StarSparkles />}
                     {!isFriendIslandTheme(gameState.islandTheme) && <DistantIslets />}
-                    <Seabed topColor={groundColor} />
+                    <Seabed topColor={groundColor} map={isSand ? sandTextures.map : undefined} bump={isSand ? sandTextures.bump : undefined} />
                     {gameState.islandTheme === KAIKOURA_THEME && <KaikouraScenery />}
                     {gameState.islandTheme === ICELAND_THEME && <IcelandScenery night={isNight} />}
                     {gameState.islandTheme === BORA_THEME && <BoraBoraScenery />}
@@ -6187,7 +6250,7 @@ const GameCanvas = ({
                             onSelect={setSelectedItemId} 
                             onMove={handleItemDrag}
                             onInteract={
-                                ACTIVITY_ITEMS.includes(item.itemId) || TABLE_ITEM_IDS.includes(item.itemId) || ISLAND_LIGHT_IDS.includes(item.itemId) || item.itemId === 'rain_shelter' || item.itemId === 'sunbed' || item.itemId === 'picnic_mat' || item.itemId === 'orange_mat' || item.itemId === 'mailbox'
+                                ACTIVITY_ITEMS.includes(item.itemId) || TABLE_ITEM_IDS.includes(item.itemId) || item.itemId === 'birthday_cake' || ISLAND_LIGHT_IDS.includes(item.itemId) || item.itemId === 'rain_shelter' || item.itemId === 'sunbed' || item.itemId === 'picnic_mat' || item.itemId === 'orange_mat' || item.itemId === 'mailbox'
                                     ? () => handleItemInteract(item)
                                     : undefined
                             }
@@ -6227,7 +6290,7 @@ const GameCanvas = ({
                             {ONSEN_VARIANT_IDS.includes(item.itemId) && <OnsenVariant kind={item.itemId} />}
                             {SMALL_LIGHT_IDS.includes(item.itemId) && <SmallLight kind={item.itemId} lit={item.itemState?.isLit !== false} />}
                             {HEALING_DECOR_IDS.includes(item.itemId) && <HealingDecorItem kind={item.itemId} />}
-                            {COZY_ITEM_IDS.includes(item.itemId) && <CozyItem kind={item.itemId} />}
+                            {COZY_ITEM_IDS.includes(item.itemId) && <CozyItem kind={item.itemId} state={item.itemState} />}
                             {item.itemId === 'rain_shelter' && <RainShelter lit={!!item.itemState?.isLit} />}
                             {item.itemId === 'sunbed' && <Sunbed />}
                             
@@ -6304,9 +6367,9 @@ const GameCanvas = ({
                         const bp = GIFT_ITEMS[0];
                         localStorage.setItem('zoey-cake-year', String(new Date().getFullYear()));
                         setGameState((prev: GameState) => ({ ...prev, placedItems: [...prev.placedItems, { ...bp, itemId: bp.id, id: `birthday_cake_${Date.now()}`, position: [gooseTarget[0], 0, gooseTarget[2]], rotation: [0, 0, 0] }] }));
-                        setBirthdayCheer(gooseTarget); window.setTimeout(() => setBirthdayCheer(null), 6000);
+                        setBirthdayCheer({ pos: gooseTarget, text: '🎂 생일 축하해요! 흰 기러기가 케이크를 배달했어요' }); window.setTimeout(() => setBirthdayCheer(null), 6000);
                     }} />}
-                    {birthdayCheer && <Html position={[birthdayCheer[0], 1.9, birthdayCheer[2]]} center zIndexRange={[20, 0]}><div className="whitespace-nowrap rounded-full bg-white/95 px-4 py-2 text-sm font-black text-pink-500 shadow-lg">🎂 생일 축하해요! 흰 기러기가 케이크를 배달했어요</div></Html>}
+                    {birthdayCheer && <Html position={[birthdayCheer.pos[0], 1.9, birthdayCheer.pos[2]]} center zIndexRange={[20, 0]}><div className="whitespace-nowrap rounded-full bg-white/95 px-4 py-2 text-sm font-black text-pink-500 shadow-lg">{birthdayCheer.text}</div></Html>}
                     <DebugSceneStats />
                     <ShadowThrottle />
                     <OrbitControls 
@@ -6315,8 +6378,10 @@ const GameCanvas = ({
                         enableRotate={!isEditMode}
                         enableZoom={true}
                         autoRotate={false}
-                        rotateSpeed={isEditMode ? 0 : 1}
-                        zoomSpeed={isEditMode ? 0.3 : 1}
+                        rotateSpeed={isEditMode ? 0 : comfortSettings.sens}
+                        zoomSpeed={isEditMode ? 0.3 : 0.4 + comfortSettings.sens * 0.6}
+                        enableDamping
+                        dampingFactor={comfortSettings.comfort ? 0.06 : 0.1}
                         maxPolarAngle={Math.PI / 2 - 0.1} 
                         minDistance={5} 
                         maxDistance={isMobile ? 30 : 24} 
