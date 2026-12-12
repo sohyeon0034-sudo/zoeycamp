@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { COOKWARE, KITCHEN_STYLES } from './RetreatModels';
 import { DEFAULT_ICEBOX } from './TravelProps';
-import { ICEBOX_DRINKS, ICEBOX_MAX } from '../services/iceboxDrinks';
+import { ICEBOX_DRINKS, ICEBOX_MAX, validDrinks } from '../services/iceboxDrinks';
 import { GameState } from '../types';
 import { CUP_RECIPES, RECIPES, RECIPE_GROUPS, RECIPE_GROUP, STARTER_PANTRY, INGREDIENT_NAMES, INGREDIENT_ICONS, GROW_TIME, FRUIT_GROW_TIME, PATCH_CROPS, FRUIT_TREES, SAUNA_SIZES } from '../services/retreatActivities';
 import { SPREAD_MAX, activityForStation, completeActivity, currentRest, getStats, isBusy, knowledgeLevel, READS_PER_BOOK, SHELL_PANTRY_PRICE, NOMAD_JOBS, BUNGEO_FLAVORS, MAX_PHOTOS, FISH_LIST, EDIBLE_FISH, surfLevel, getShells, nearestTable, startActivity, CRAFT_GOODS, craftBonus } from '../services/timedActivities';
@@ -300,13 +300,13 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
             </div>;
             return <div className="flex items-center justify-between rounded-xl bg-teal-50 px-3 py-2"><span className="text-sm font-bold text-teal-900">{job.icon} {job.name}</span><button className="text-xs text-teal-700 underline" onClick={() => setGame(prev => ({ ...prev, nomadJob: undefined }))}>직무 바꾸기</button></div>;
           })()}
-          {station.id === 'icebox' && (() => { const stocked: string[] = (item.itemState?.drinks as string[] | undefined) ?? DEFAULT_ICEBOX;
-            const toggle = (id: string) => setGame(prev => ({ ...prev, placedItems: prev.placedItems.map(i => { if (i.id !== item.id) return i; const cur: string[] = (i.itemState?.drinks as string[] | undefined) ?? DEFAULT_ICEBOX; const next = cur.includes(id) ? cur.filter(x => x !== id) : cur.length >= ICEBOX_MAX ? cur : [...cur, id]; return { ...i, itemState: { ...i.itemState, drinks: next } }; }) }));
+          {station.id === 'icebox' && (() => { const stocked: string[] = validDrinks(item.itemState?.drinks as string[] | undefined, DEFAULT_ICEBOX);
+            const toggle = (id: string) => setGame(prev => ({ ...prev, placedItems: prev.placedItems.map(i => { if (i.id !== item.id) return i; const cur: string[] = validDrinks(i.itemState?.drinks as string[] | undefined, DEFAULT_ICEBOX); const next = cur.includes(id) ? cur.filter(x => x !== id) : cur.length >= ICEBOX_MAX ? cur : [...cur, id]; return { ...i, itemState: { ...i.itemState, drinks: next } }; }) }));
             return <div className="rounded-xl bg-sky-50 border border-sky-100 p-3">
               <p className="text-xs font-bold text-sky-900 mb-2">🧊 아이스박스에 넣을 음료 ({stocked.length}/{ICEBOX_MAX})</p>
               <div className="flex flex-wrap gap-1.5">{ICEBOX_DRINKS.map(d => <button key={d.id} type="button" onClick={() => toggle(d.id)} className={`rounded-full border px-2.5 py-1 text-xs font-bold ${stocked.includes(d.id) ? 'border-sky-400 bg-white text-sky-800' : 'border-slate-200 bg-white/60 text-slate-400'}`}>{d.icon} {d.name}</button>)}</div>
             </div>; })()}
-          {station.courses.filter(course => (!course.onlyAt || course.onlyAt.includes(item.itemId)) && (station.id !== 'work' || course.tag === game.nomadJob) && (station.id !== 'icebox' || ((item.itemState?.drinks as string[] | undefined) ?? DEFAULT_ICEBOX).includes(course.id))).map(course => {
+          {station.courses.filter(course => (!course.onlyAt || course.onlyAt.includes(item.itemId)) && (station.id !== 'work' || course.tag === game.nomadJob) && (station.id !== 'icebox' || validDrinks(item.itemState?.drinks as string[] | undefined, DEFAULT_ICEBOX).includes(course.id))).map(course => {
             const reads = game.bookProgress?.[course.id] ?? 0;
             return <button key={course.id} disabled={busy || (!!course.onlyTimes && !course.onlyTimes.includes(game.time)) || (course.restCost ?? 0) > rest || Object.entries(course.needs ?? {}).some(([k, n]) => (pantry[k] ?? 0) < n)} onClick={() => { setGame(prev => startActivity(prev, station.id, course.id, item.id)); onClose(); }} className="w-full text-left bg-white border border-sky-100 p-3 rounded-xl disabled:opacity-40">
               <span className="block text-sm font-bold text-teal-900">{course.icon} {course.tag && station.id !== 'work' && <span className="text-[10px] font-bold text-sky-700 bg-sky-50 rounded px-1 mr-1">{course.tag}</span>}{course.name} · {course.seconds}초</span>

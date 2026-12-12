@@ -153,6 +153,12 @@ const SEA_LIFE: CollectionEntry[] = [
   { id: 'ray', name: '가오리', icon: '🌊', note: '날개처럼 지느러미를 펄럭이며 미끄러졌어요' },
   { id: 'seahorse', name: '해마', icon: '🦄', note: '해초에 꼬리를 감고 살랑살랑' },
   { id: 'octopus', name: '꼬마 문어', icon: '🐙', note: '바위 틈에서 눈만 빼꼼 내밀었어요' },
+  { id: 'bluetang', name: '블루탱', icon: '🐟', note: '파란 몸에 노란 꼬리, 산호 사이를 바쁘게 오갔어요' },
+  { id: 'babyfish', name: '아기 물고기 떼', icon: '✨', note: '손톱만 한 아기 물고기들이 반짝반짝 몰려다녔어요' },
+  { id: 'needlefish', name: '학공치', icon: '🗡️', note: '뾰족한 주둥이로 수면 가까이를 쌩 지나갔어요' },
+  { id: 'trevally', name: '커다란 전갱이', icon: '🐋', note: '은회색 큰 물고기가 느긋하게 순찰 중이었어요' },
+  { id: 'sergeant', name: '줄무늬 자리돔', icon: '🦓', note: '흑백 줄무늬가 또렷한 물고기들이 떼지어 다녔어요' },
+  { id: 'triggerfish', name: '트리거피쉬', icon: '😤', note: '둥지 근처에선 화를 내며 쫓아와요. 조심!' },
 ];
 
 // ---------------------------------------------------------------- reading
@@ -1290,8 +1296,8 @@ TIMED_ACTIVITIES.push({
   verb: '바다 놀이',
   storyEvent: 'floated',
   courses: [
-    { id: 'swim', name: '바다 수영', icon: '🏊', seconds: 12, motion: '첨벙첨벙 자유형 중', description: '휴식 +10', pose: 'SWIM' },
-    { id: 'snorkel', name: '스노클링', icon: '🤿', seconds: 15, motion: '물속 물고기 구경 중', description: '휴식 +10 · 가끔 🐚', pose: 'SNORKEL' },
+    { id: 'swim', name: '바다 수영', icon: '🏊', seconds: 45, motion: '방향키나 바다를 눌러 헤엄쳐요', description: '휴식 +10 · 자유롭게 헤엄치기', pose: 'SWIM' },
+    { id: 'snorkel', name: '스노클링', icon: '🤿', seconds: 60, motion: '방향키나 바다를 눌러 헤엄쳐요', description: '휴식 +10 · 가끔 🐚 · 자유롭게 헤엄치기', pose: 'SNORKEL' },
     { id: 'float', name: '튜브 타기', icon: '🛟', seconds: 12, motion: '둥실둥실 떠다니는 중', description: '휴식 +15', pose: 'FLOAT' },
   ],
   placeAvatar: station => offshore(station, Math.min(Math.max(Math.hypot(station.position[0], station.position[2]), ISLAND_RADIUS + 4.2), ISLAND_RADIUS + 9)),

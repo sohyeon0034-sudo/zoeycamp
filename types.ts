@@ -69,6 +69,8 @@ export interface TentState {
 
 export interface AvatarState {
   id: string; // Add ID to identify main vs partner
+  /** Face customisation (eyes, iris, brows, lashes, mouth, face shape). */
+  face?: import('./services/face').FaceSettings;
   /** Display name (friends who arrived by invite link). */
   name?: string;
   gender: 'MALE' | 'FEMALE'; // Added gender

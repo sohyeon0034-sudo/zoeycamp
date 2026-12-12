@@ -14,3 +14,5 @@ export const ICEBOX_DRINKS: Array<{ id: string; name: string; icon: string; colo
   { id: 'watermelon', name: '수박 주스', icon: '🍉', color: '#ff5468', can: false },
 ];
 export const ICEBOX_MAX = 8;
+/** Stocked drinks, dropping ids from older drink lists that no longer exist. */
+export const validDrinks = (ids: string[] | undefined, fallback: string[]) => (ids ?? fallback).filter(id => ICEBOX_DRINKS.some(d => d.id === id));

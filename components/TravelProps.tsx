@@ -301,7 +301,7 @@ function BbqGrill({ lit, active }: { lit: boolean; active: boolean }) {
 
 /** Picnic icebox: lid propped open, ice cubes, and the drinks you chose standing in the ice. */
 function IceBox({ drinks }: { drinks: string[] }) {
-  const list = drinks.slice(0, 8);
+  const list = drinks.filter(id => ICEBOX_DRINKS.some(d => d.id === id)).slice(0, 8);
   return <group>
     <mesh position={[0, 0.25, 0]}><boxGeometry args={[0.9, 0.5, 0.55]} />{M('#4fb3d9', 0.4)}</mesh>
     <mesh position={[0, 0.03, 0]}><boxGeometry args={[0.92, 0.06, 0.57]} />{M('#ffffff', 0.4)}</mesh>

@@ -19,7 +19,7 @@ const BEACH_PROFILE: Array<[number, number]> = [
   [ISLAND_RADIUS + 2.1, -0.52], [ISLAND_RADIUS + 2.9, -0.74], [ISLAND_RADIUS + 4.2, -0.95], [ISLAND_RADIUS + 6.5, -1.15],
   [ISLAND_RADIUS + 10, -1.35], [ISLAND_RADIUS + 16, -1.6], [ISLAND_RADIUS + 30, -1.9], [90, -2.2],
 ];
-const beachY = (r: number) => {
+export const beachY = (r: number) => {
   for (let i = 1; i < BEACH_PROFILE.length; i++) {
     const [r0, y0] = BEACH_PROFILE[i - 1], [r1, y1] = BEACH_PROFILE[i];
     if (r <= r1) return y0 + (y1 - y0) * Math.max(0, (r - r0) / (r1 - r0));

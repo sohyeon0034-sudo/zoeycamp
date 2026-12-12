@@ -1,4 +1,5 @@
 import { TOPS, BOTTOMS, LEGACY_SETS, SWIM_OUTFITS } from '../services/wardrobe';
+import { BROW_SHAPES, EYE_SHAPES, FACE_SHAPES, IRIS_COLORS, LASH_SHAPES, MOUTH_SHAPES } from '../services/face';
 import { decorateBaliRetreat } from '../services/baliRetreat';
 import { COASTAL_LIGHT_IDS, COASTAL_ITEM_IDS } from './CoastalItems';
 import React, { useState, useEffect, useRef } from 'react';
@@ -530,6 +531,25 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
                 ))}
               </div>
             </div>
+
+            {(() => {
+              // 얼굴: eye shape, iris colour, brows, lashes, mouth and face shape.
+              const face = target.face ?? {};
+              const setFace = (patch: Record<string, string>) => updateTarget({ face: { ...face, ...patch } });
+              const row = (label: string, key: 'eyes' | 'brows' | 'lashes' | 'mouth' | 'shape', list: { id: string; name: string; icon: string }[], def: string) => <div className="mb-2">
+                <span className="text-[10px] font-bold text-slate-400 block mb-1.5">{label}</span>
+                <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide">{list.map(o => { const on = (face[key] ?? def) === o.id; return <button key={o.id} type="button" onClick={() => setFace({ [key]: o.id })} className={`shrink-0 rounded-xl border-2 px-2.5 py-1.5 text-[11px] font-bold ${on ? 'border-pink-300 bg-pink-50 text-pink-700' : 'border-slate-100 bg-white text-slate-500'}`}>{o.icon} {o.name}</button>; })}</div>
+              </div>;
+              return <div>
+                {row('얼굴형', 'shape', FACE_SHAPES, 'round')}
+                {row('눈 모양', 'eyes', EYE_SHAPES, 'round')}
+                <div className="mb-2"><span className="text-[10px] font-bold text-slate-400 block mb-1.5">눈동자 색</span>
+                  <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">{IRIS_COLORS.map(c => <button key={c.id} type="button" aria-label={c.name} title={c.name} onClick={() => setFace({ iris: c.id })} className={`shrink-0 w-8 h-8 rounded-full border-2 ${(face.iris ?? '#7b4a2a') === c.id ? 'border-pink-400 scale-110' : 'border-white'}`} style={{ background: c.id }} />)}</div></div>
+                {row('눈썹', 'brows', BROW_SHAPES, 'thin')}
+                {row('속눈썹', 'lashes', LASH_SHAPES, 'flick')}
+                {row('입 모양', 'mouth', MOUTH_SHAPES, 'cat')}
+              </div>;
+            })()}
 
             {!isMale && (
              <div>
