@@ -13,7 +13,13 @@ export const PHUKET_THEME = 'phuket-andaman-v1';
 export const PHUKET_ISLAND = '푸켓 섬';
 export const REDSEA_THEME = 'egypt-red-sea-v1';
 export const REDSEA_ISLAND = '이집트 홍해';
-export const FRIEND_ISLANDS = [KAIKOURA_ISLAND, ICELAND_ISLAND, BORA_ISLAND, PHUKET_ISLAND, REDSEA_ISLAND];
+export const GILI_THEME = 'bali-gili-v1';
+export const GILI_ISLAND = '발리 길리섬';
+export const OLUDENIZ_THEME = 'turkiye-oludeniz-v1';
+export const OLUDENIZ_ISLAND = '튀르키예 욀뤼데니즈';
+export const GREEK_THEME = 'greece-cyclades-v1';
+export const GREEK_ISLAND = '그리스 산토리니 섬';
+export const FRIEND_ISLANDS = [GILI_ISLAND, OLUDENIZ_ISLAND, GREEK_ISLAND, KAIKOURA_ISLAND, ICELAND_ISLAND, BORA_ISLAND, PHUKET_ISLAND, REDSEA_ISLAND];
 /** Earlier names, so a saved visit carries over after a rename (only where the concept stayed the same). */
 export const LEGACY_ISLAND_NAMES: Record<string, string> = {
   [KAIKOURA_ISLAND]: '하루의 카이코우라 해변',
@@ -24,9 +30,12 @@ export const FRIEND_ISLAND_INFO: Record<string, { icon: string; blurb?: string }
   [ICELAND_ISLAND]: { icon: '🧊', blurb: '검은 모래 위 다이아몬드 얼음과 현무암 기둥 · 밤하늘 오로라와 블루라군' },
   [BORA_ISLAND]: { icon: '🏝️', blurb: '에메랄드 라군 위 수상 방갈로와 화산봉 · 하얀 모래 해변' },
   [PHUKET_ISLAND]: { icon: '🛶', blurb: '팡아만 석회암 기둥과 롱테일 보트 · 타이 마사지와 코코넛' },
+  [GILI_ISLAND]: { icon: '🐢', blurb: '자동차 없는 하얀 모래섬 · 자전거와 바다 그네, 거북이와 스노클링, 건너편 화산 노을' },
+  [OLUDENIZ_ISLAND]: { icon: '🪂', blurb: '청록빛 블루 라군과 소나무 산 · 하늘을 수놓는 패러글라이더, 하얀 파라솔 비치' },
+  [GREEK_ISLAND]: { icon: '🏛️', blurb: '하얀 집과 파란 돔이 늘어선 절벽 마을 · 풍차와 부겐빌레아, 에게해 노을' },
   [REDSEA_ISLAND]: { icon: '🐠', blurb: '붉은 시나이 산맥과 산호초 · 다우 범선과 베두인 텐트' },
 };
-export const isFriendIslandTheme = (theme?: string) => [KAIKOURA_THEME, ICELAND_THEME, BORA_THEME, PHUKET_THEME, REDSEA_THEME].includes(theme ?? '');
+export const isFriendIslandTheme = (theme?: string) => [KAIKOURA_THEME, ICELAND_THEME, BORA_THEME, PHUKET_THEME, REDSEA_THEME, GILI_THEME, OLUDENIZ_THEME, GREEK_THEME].includes(theme ?? '');
 
 function decorateKaikoura(base: GameState): GameState {
   const items: GameState['placedItems'] = [];
@@ -132,6 +141,9 @@ export function decorateFriendIsland(base: GameState, name: string): GameState {
   if (name === ICELAND_ISLAND) return decorateIceland(base);
   if (name === BORA_ISLAND) return decorateBoraBora(base);
   if (name === PHUKET_ISLAND) return decoratePhuket(base);
+  if (name === GILI_ISLAND) return decorateGili(base);
+  if (name === OLUDENIZ_ISLAND) return decorateOludeniz(base);
+  if (name === GREEK_ISLAND) return decorateGreek(base);
   return decorateRedSea(base);
 }
 
@@ -198,5 +210,95 @@ function decorateRedSea(base: GameState): GameState {
     placedItems: items,
     pets: [{ ...base.pets[0], id: 'host_pet', name: 'Nemo', type: 'Turtle', icon: '🐢', position: [-3, 0, 6] }],
     partners: [{ ...base.avatar, id: 'friend_host', outfit: 'WHITE_LONG_DRESS', hairstyle: 'LONG', accessories: ['SCARF_WHITE'], position: [2, 0, 3] }],
+  };
+}
+
+/** Bali · Gili: car-free white-sand island — bicycles, a sea swing at the waterline, beanbag-style daybeds, turtles offshore. */
+function decorateGili(base: GameState): GameState {
+  const { items, place } = placer('gili');
+  [[-14, -5], [-10, -11], [-3, -13], [5, -12], [11, -8], [15, 0], [-16, 3], [-13, 12], [13, 12], [16, 7]].forEach(([x, z], i) => place(i % 3 === 1 ? 'tree_twin_palm' : 'tree_palm', x, z));
+  place('tree_plumeria', -5, -7); place('tree_banana', 6, -7);
+  place('ocean_swing', 6.5, 18.8, -0.35);
+  place('ocean_swing', -7, 18.6, 0.35);
+  place('bicycle', 3, 6, -0.4); place('bicycle', 4.2, 6.4, -0.5);
+  place('bali_daybed', -7, 9, 0.3); place('bali_parasol', -8.6, 8);
+  place('bali_daybed', 7, 9, -0.3); place('bali_parasol', 8.6, 8);
+  place('cocktail_bar', -6, -2, 0.3);
+  place('soda_cooler', -3.6, -1.4, 0.2);
+  place('festoon_lights', 0, 2);
+  place('bamboo_torch', -2.4, 12); place('bamboo_torch', 2.4, 12); place('bamboo_torch', -2.4, 15); place('bamboo_torch', 2.4, 15);
+  place('palm_hammock', 11, -2, -0.8);
+  place('snorkel_spot', 12, 16, -0.7);
+  place('outrigger_canoe', -12, 17, 0.6);
+  place('flower_arch', 0, 9.5, 0);
+  return {
+    ...base,
+    islandTheme: GILI_THEME,
+    floor: FloorType.SAND,
+    time: TimeOfDay.SUNSET,
+    weather: WeatherType.SUNNY,
+    waterTheme: WaterTheme.EMERALD,
+    tents: [],
+    placedItems: items,
+    pets: [{ ...base.pets[0], id: 'host_pet', name: 'Penyu', type: 'Turtle', icon: '🐢', position: [-3, 0, 6] }],
+    partners: [{ ...base.avatar, id: 'friend_host', outfit: 'LIME_FLORAL_TUBE', hairstyle: 'HIPPIE', accessories: ['ALOHA_PIN'], shoes: 'BLACK_SANDALS', position: [2, 0, 3] }],
+  };
+}
+
+/** Türkiye · Ölüdeniz: a calm turquoise lagoon under a pine-covered mountain, white parasol rows and paragliders overhead. */
+function decorateOludeniz(base: GameState): GameState {
+  const { items, place } = placer('oludeniz');
+  [[-15, -4], [-12, -10], [-6, -13], [1, -14], [8, -13], [13, -9], [16, -2], [-16, 4]].forEach(([x, z]) => place('tree_pine', x, z));
+  [-44, -26, 26, 44].forEach(deg => { const a = deg * Math.PI / 180; place('resort_parasol', Math.round(Math.sin(a) * 17.5 * 10) / 10, Math.round(Math.cos(a) * 17.5 * 10) / 10, a); });
+  place('emerald_lagoon', -12, 13, 0.5);
+  place('boardwalk', 0, 12.5, 0); place('boardwalk', 0, 15.3, 0);
+  place('cocktail_bar', 7, -1, -0.5);
+  place('picnic_table_bistro', 3.5, 1.5, -0.2);
+  place('lantern', -3, 0); place('lantern', 3, -3); place('lantern', -5, 4);
+  place('beach_cabana', -7, 1, 0.4);
+  place('kayak_stand', 14, 12, -0.8);
+  place('swim_ring_stand', 9, 16, -0.5);
+  place('rocky_point', 19, -4, -1.2);
+  return {
+    ...base,
+    islandTheme: OLUDENIZ_THEME,
+    floor: FloorType.SAND,
+    time: TimeOfDay.DAY,
+    weather: WeatherType.SUNNY,
+    waterTheme: WaterTheme.EMERALD,
+    tents: [],
+    placedItems: items,
+    pets: [{ ...base.pets[0], id: 'host_pet', name: 'Lokum', type: 'CheeseCat', icon: '🐱', position: [-3, 0, 3] }],
+    partners: [{ ...base.avatar, id: 'friend_host', outfit: 'BROWN_TANK_LILAC_WRAP', hairstyle: 'LONG', accessories: ['SCARF_WHITE'], shoes: 'PURPLE_FLIPFLOPS', position: [2, 0, 3] }],
+  };
+}
+
+/** Greece · Cyclades: whitewashed terrace with blue accents, a pink-flowered arch, lanterns and a sunset café by the Aegean. */
+function decorateGreek(base: GameState): GameState {
+  const { items, place } = placer('greek');
+  [[-14, -6], [-9, -12], [9, -12], [14, -6]].forEach(([x, z]) => place('tree_round', x, z));
+  place('tree_hibiscus', -4, -9); place('tree_hibiscus', 4, -9); place('tree_plumeria', 0, -12);
+  place('flower_arch', 0, 6, 0);
+  place('boardwalk', 0, 10, 0); place('boardwalk', 0, 12.8, 0);
+  place('picnic_table_bistro', -6, 2, 0.4); place('picnic_table_bistro', 6, 2, -0.4);
+  place('festoon_lights', 0, 1);
+  place('lantern', -3, -3); place('lantern', 3, -3);
+  place('cocktail_bar', 9, -3, -0.7);
+  place('outdoor_kitchen', -9, -3, 0.7, { kitchenStyle: 'island' });
+  [-30, 30].forEach(deg => { const a = deg * Math.PI / 180; place('resort_parasol', Math.round(Math.sin(a) * 17.5 * 10) / 10, Math.round(Math.cos(a) * 17.5 * 10) / 10, a); });
+  place('mini_lighthouse', -17, 9, 0.8);
+  place('rocky_point', 18, 6, -1.2);
+  place('swim_ring_stand', 10, 15, -0.6);
+  return {
+    ...base,
+    islandTheme: GREEK_THEME,
+    floor: FloorType.SAND,
+    time: TimeOfDay.SUNSET,
+    weather: WeatherType.SUNNY,
+    waterTheme: WaterTheme.BLUE,
+    tents: [],
+    placedItems: items,
+    pets: [{ ...base.pets[0], id: 'host_pet', name: 'Feta', type: 'CheeseCat', icon: '🐱', position: [-3, 0, 3] }],
+    partners: [{ ...base.avatar, id: 'friend_host', outfit: 'WHITE_LONG_DRESS', hairstyle: 'LONG', accessories: ['HAIR_TIE'], shoes: 'GREY_FLIPFLOPS', position: [2, 0, 3] }],
   };
 }

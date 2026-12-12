@@ -343,3 +343,125 @@ export function RedSeaScenery() {
     <BedouinTent position={[-9, 0, -8]} rotation={0.6} />
   </group>;
 }
+
+// ------------------------------------------------------------------ Bali · Gili
+
+/** A big hazy volcano on the horizon (like the one seen across the strait from the Gili islands). */
+function Volcano() {
+  return <group position={[-34, 0, -92]}>
+    <mesh position={[0, 15, 0]}><coneGeometry args={[46, 34, 28, 1, true]} /><meshStandardMaterial color="#8a9aa6" roughness={1} flatShading side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, 30, 0]}><cylinderGeometry args={[6.5, 9, 4, 16]} /><meshStandardMaterial color="#7d8b96" roughness={1} flatShading /></mesh>
+    <mesh position={[0, 5, 6]} scale={[1.05, 0.35, 1]}><coneGeometry args={[48, 22, 24, 1, true]} /><meshStandardMaterial color="#6f9a6a" roughness={1} flatShading side={THREE.DoubleSide} /></mesh>
+    {/* A wisp of cloud at the summit */}
+    {[[-5, 34, 2, 5], [2, 35, 0, 6], [8, 33.5, 1, 4]].map(([x, y, z, r], i) => <mesh key={i} position={[x, y, z]} scale={[1.6, 0.6, 1]}><sphereGeometry args={[r, 10, 8]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.85} /></mesh>)}
+  </group>;
+}
+
+/** A low sandy islet with a few palms. */
+function Islet({ position, r = 9, palms = 4 }: { position: [number, number, number]; r?: number; palms?: number }) {
+  return <group position={position}>
+    <mesh position={[0, -0.6, 0]} scale={[1, 0.12, 0.7]}><sphereGeometry args={[r, 18, 10]} /><meshStandardMaterial color="#f6ead0" roughness={1} /></mesh>
+    <mesh position={[0, -0.2, 0]} scale={[0.75, 0.16, 0.5]}><sphereGeometry args={[r, 16, 10]} /><meshStandardMaterial color="#7fae5f" roughness={1} /></mesh>
+    {Array.from({ length: palms }, (_, i) => <group key={i} position={[(i - (palms - 1) / 2) * (r * 0.35), 0.6, (i % 2 ? 1 : -1) * 1.2]} scale={1.6}><PalmTree height={3 + (i % 3) * 0.5} lean={(i % 2 ? 1 : -1) * 0.15} seed={i + 3} /></group>)}
+  </group>;
+}
+
+/** Sea turtles gliding in slow circles just off the beach. */
+function Turtles() {
+  const refs = useRef<Array<THREE.Group | null>>([]);
+  const list = useMemo(() => [{ r: ISLAND_RADIUS + 3.5, s: 0.07, o: 0.3 }, { r: ISLAND_RADIUS + 6, s: -0.05, o: 2.4 }, { r: ISLAND_RADIUS + 4.5, s: 0.06, o: 4.2 }], []);
+  useFrame(({ clock }) => list.forEach((t, i) => {
+    const g = refs.current[i]; if (!g) return;
+    const a = t.o + clock.elapsedTime * t.s;
+    g.position.set(Math.cos(a) * t.r, -0.55 + Math.sin(clock.elapsedTime * 0.8 + i) * 0.08, Math.sin(a) * t.r);
+    g.rotation.y = -a + (t.s > 0 ? Math.PI : 0);
+    const flap = Math.sin(clock.elapsedTime * 2.4 + i) * 0.35;
+    g.children.forEach((c, k) => { if (k >= 2 && k < 4) c.rotation.y = (k === 2 ? 1 : -1) * flap; });
+  }));
+  return <group>{list.map((_, i) => <group key={i} ref={el => { refs.current[i] = el; }}>
+    <mesh scale={[1, 0.38, 1.25]}><sphereGeometry args={[0.55, 14, 10]} /><meshStandardMaterial color="#6a7d4a" roughness={0.8} /></mesh>
+    <mesh position={[0, 0, 0.75]} scale={[0.8, 0.7, 1]}><sphereGeometry args={[0.2, 10, 8]} /><meshStandardMaterial color="#9aa774" /></mesh>
+    {[-1, 1].map(s => <mesh key={s} position={[s * 0.55, -0.05, 0.25]} rotation={[0, 0, s * 0.2]} scale={[1, 0.2, 0.45]}><sphereGeometry args={[0.35, 8, 6]} /><meshStandardMaterial color="#8a9866" /></mesh>)}
+  </group>)}</group>;
+}
+
+export function GiliScenery() {
+  return <group>
+    <Volcano />
+    <Islet position={[58, 0, -38]} r={10} palms={5} />
+    <Islet position={[-62, 0, -26]} r={7} palms={3} />
+    <Turtles />
+    <ShoreBand color="#fbf3e2" pebble="#f1e4c8" inner={ISLAND_RADIUS - 4} />
+  </group>;
+}
+
+// ------------------------------------------------------------------ Türkiye · Ölüdeniz
+
+/** Colourful paragliders drifting down from the mountain in wide, gentle circles. */
+function Paragliders() {
+  const refs = useRef<Array<THREE.Group | null>>([]);
+  const list = useMemo(() => [
+    { c: '#ff5a5f', c2: '#ffd45a', cx: -10, cz: -30, r: 14, y: 26, s: 0.05 },
+    { c: '#4a8fe0', c2: '#ffffff', cx: 12, cz: -24, r: 12, y: 21, s: -0.06 },
+    { c: '#ffb347', c2: '#7fd3c4', cx: 25, cz: 5, r: 10, y: 17, s: 0.055 },
+    { c: '#b58cff', c2: '#ffe0f0', cx: -24, cz: 4, r: 11, y: 19, s: -0.05 },
+    { c: '#3fbf7f', c2: '#fff1a8', cx: 0, cz: -45, r: 16, y: 30, s: 0.045 },
+  ], []);
+  useFrame(({ clock }) => list.forEach((p, i) => {
+    const g = refs.current[i]; if (!g) return;
+    const a = i * 1.3 + clock.elapsedTime * p.s;
+    g.position.set(p.cx + Math.cos(a) * p.r, p.y + Math.sin(clock.elapsedTime * 0.3 + i) * 1.2, p.cz + Math.sin(a) * p.r);
+    g.rotation.y = -a + (p.s > 0 ? 0 : Math.PI);
+    g.rotation.z = (p.s > 0 ? 1 : -1) * 0.18;
+  }));
+  return <group>{list.map((p, i) => <group key={i} ref={el => { refs.current[i] = el; }}>
+    {/* Curved canopy made of alternating coloured cells */}
+    {Array.from({ length: 7 }, (_, k) => { const a = (k - 3) * 0.24; return <mesh key={k} position={[Math.sin(a) * 2.6, Math.cos(a) * 2.6 - 2.6 + 3, 0]} rotation={[0, 0, -a]}><boxGeometry args={[0.78, 0.14, 1.1]} /><meshStandardMaterial color={k % 2 ? p.c2 : p.c} roughness={0.7} /></mesh>; })}
+    {/* Lines and pilot */}
+    {[-1.9, -0.7, 0.7, 1.9].map(x => <mesh key={x} position={[x / 2, 1.4, 0]} rotation={[0, 0, Math.atan2(x, 3)]}><cylinderGeometry args={[0.01, 0.01, 3.2, 3]} /><meshBasicMaterial color="#555" /></mesh>)}
+    <mesh position={[0, -0.1, 0]}><capsuleGeometry args={[0.16, 0.3, 4, 8]} /><meshStandardMaterial color="#2f3a40" /></mesh>
+    <mesh position={[0, 0.3, 0]}><sphereGeometry args={[0.14, 8, 6]} /><meshStandardMaterial color={p.c} /></mesh>
+  </group>)}</group>;
+}
+
+export function OludenizScenery() {
+  return <group>
+    <MountainRange rock="#8c8f7c" hills={['#3f6e45', '#4f7d4c']} snowLine={0.97} />
+    <Paragliders />
+    <ShoreBand color="#ece4d6" pebble="#d8cdbb" inner={ISLAND_RADIUS - 4} />
+  </group>;
+}
+
+// ------------------------------------------------------------------ Greece · Cyclades
+
+/** A white cliff-top village behind the island: cube houses, blue domes and a windmill, above dark volcanic cliffs. */
+function CliffVillage() {
+  const houses = useMemo(() => Array.from({ length: 34 }, (_, i) => {
+    const a = -2.35 + (i / 33) * 1.5 + ((i * 7) % 5) * 0.01;
+    const r = 72 + ((i * 13) % 6);
+    const tier = i % 3;
+    return { x: Math.cos(a) * r, z: Math.sin(a) * r, y: 4.6 + tier * 1.5 + ((i * 5) % 3) * 0.4, w: 3 + ((i * 3) % 3), h: 2.4 + (i % 2) * 1.2, dome: i % 5 === 2, rot: -a };
+  }), []);
+  return <group>
+    {/* Dark layered caldera cliffs */}
+    {Array.from({ length: 9 }, (_, i) => { const a = -2.4 + i * 0.2; const r = 76; return <mesh key={i} position={[Math.cos(a) * r, 1.4, Math.sin(a) * r]} rotation={[0, -a, 0]}><boxGeometry args={[9, 4.4 + (i % 3) * 0.8, 24]} /><meshStandardMaterial color={i % 2 ? '#8a6a5a' : '#7a5d50'} roughness={1} flatShading /></mesh>; })}
+    {houses.map((h, i) => <group key={i} position={[h.x, h.y, h.z]} rotation={[0, h.rot, 0]}>
+      <mesh><boxGeometry args={[h.w, h.h, h.w]} /><meshStandardMaterial color="#ffffff" emissive="#fff4e6" emissiveIntensity={0.35} roughness={0.9} /></mesh>
+      {h.dome && <mesh position={[0, h.h / 2, 0]}><sphereGeometry args={[h.w * 0.42, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#2f6fd0" roughness={0.5} /></mesh>}
+      <mesh position={[0, -0.3, h.w / 2 + 0.01]}><planeGeometry args={[0.7, 1.1]} /><meshStandardMaterial color={i % 3 ? '#2f6fd0' : '#4fa3e0'} /></mesh>
+    </group>)}
+    {/* Windmill on the ridge */}
+    <group position={[-38, 5.5, -68]}>
+      <mesh position={[0, 2.5, 0]}><cylinderGeometry args={[1.8, 2.2, 5, 14]} /><meshStandardMaterial color="#fbfbf7" /></mesh>
+      <mesh position={[0, 5.4, 0]}><coneGeometry args={[2, 1.6, 14]} /><meshStandardMaterial color="#b0805a" /></mesh>
+      {[0, 1, 2, 3].map(k => <mesh key={k} position={[0, 4.6, 2.2]} rotation={[0, 0, k * Math.PI / 4 + 0.3]}><boxGeometry args={[0.25, 7, 0.08]} /><meshStandardMaterial color="#e9e2d6" /></mesh>)}
+    </group>
+  </group>;
+}
+
+export function GreekScenery() {
+  return <group>
+    <CliffVillage />
+    <ShoreBand color="#f3ede2" pebble="#d9cfbf" inner={ISLAND_RADIUS - 4} />
+  </group>;
+}
