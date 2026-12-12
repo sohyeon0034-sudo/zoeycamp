@@ -17,7 +17,7 @@ import { CuteFryPan, CuteKettle, CutePot, CuteSquarePan } from './CuteCookware';
 import { CRAFT_GOODS } from '../services/timedActivities';
 import { useFrame } from '@react-three/fiber';
 import { GameItem } from '../types';
-import { CUP_RECIPES, FRUIT_GROW_TIME, FRUIT_TREES, GROW_TIME, PATCH_CROPS, TEA_COLORS } from '../services/retreatActivities';
+import { CUP_RECIPES, ICED_DRINKS, FRUIT_GROW_TIME, FRUIT_TREES, GROW_TIME, PATCH_CROPS, TEA_COLORS } from '../services/retreatActivities';
 import { COCKTAILS } from '../services/timedActivities';
 
 export function Steam({ y = 1 }: { y?: number }) {
@@ -91,8 +91,8 @@ function BowlDish({ meal }: { meal: string }) {
 /** Which pan or pot each recipe is cooked in. */
 export const COOKWARE: Record<string, string> = {
   pasta: 'wok', lemon_pasta: 'wok', kids_meal: 'wok', omelet: 'tamago', grilled_fish: 'grill', jam_toast: 'grill', tteokbokki: 'shallow', pancake: 'pancake',
-  shabu: 'jeongol', ramen: 'ramenpot', tomato_soup: 'stockpot', stew: 'stockpot', tom_yum: 'stockpot', takoyaki: 'takoyaki',
-  drip: 'kettle', tea_green: 'kettle', tea_chamomile: 'kettle', tea_earl: 'kettle',
+  shabu: 'jeongol', seafood_boil: 'boilpot', steak: 'skillet', coconut_shrimp: 'fryer', ramen: 'ramenpot', tomato_soup: 'stockpot', stew: 'stockpot', tom_yum: 'stockpot', takoyaki: 'takoyaki',
+  drip: 'kettle', latte: 'kettle', hot_choco: 'stockpot', iced_choco: 'board', tea_green: 'kettle', tea_chamomile: 'kettle', tea_earl: 'kettle', tea_hibiscus: 'kettle',
   riceball: 'board', med_salad: 'board', kimbap: 'board', bento: 'board', tuna_sushi: 'board', spam_musubi: 'grill',
   cookies: 'tray', cake: 'mixbowl', pizza: 'pizzastone',
 };
@@ -136,6 +136,26 @@ function Cookware({ kind, recipe }: { kind: string; recipe: string }) {
       <CuteFryPan color="#2b2b2e" r={0.17} />
       <mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.15, 0.15, 0.01, 24]} /><meshStandardMaterial color="#d63b2b" roughness={0.2} /></mesh>
       {Array.from({ length: 6 }, (_, i) => <mesh key={i} position={[Math.cos(i * 1.05) * 0.07, 0.042, Math.sin(i * 1.05) * 0.07]} rotation={[Math.PI / 2, 0, i]}><capsuleGeometry args={[0.011, 0.04, 4, 6]} /><meshStandardMaterial color="#ff9f80" /></mesh>)}
+    </group>;
+    case 'boilpot': return <group>
+      <CutePot color="#cfd6dc" r={0.13} h={0.2} />
+      <mesh position={[0, 0.2, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.125, 22]} /><meshStandardMaterial color="#d9733a" /></mesh>
+      <mesh position={[0.02, 0.22, 0.01]} scale={[1, 0.45, 0.8]}><sphereGeometry args={[0.06, 12, 8]} /><meshStandardMaterial color="#e8502e" /></mesh>
+      {[-1, 1].map(s => <mesh key={s} position={[s * 0.07, 0.22, -0.03]} rotation={[0, 0, s * 0.6]}><capsuleGeometry args={[0.012, 0.04, 4, 6]} /><meshStandardMaterial color="#e8502e" /></mesh>)}
+      <mesh position={[-0.06, 0.21, 0.05]} rotation={[0, 0.5, Math.PI / 2]}><capsuleGeometry args={[0.02, 0.06, 4, 8]} /><meshStandardMaterial color="#ffd84a" /></mesh>
+    </group>;
+    case 'skillet': return <group>
+      <CuteFryPan color="#2b2b2e" r={0.16} />
+      <mesh position={[0, 0.045, 0]} scale={[1, 0.35, 0.75]}><sphereGeometry args={[0.09, 16, 10]} /><meshStandardMaterial color="#7a3f24" roughness={0.5} /></mesh>
+      {[-0.03, 0.01, 0.05].map(x => <mesh key={x} position={[x, 0.077, 0]} rotation={[0, 0.6, 0]}><boxGeometry args={[0.006, 0.003, 0.09]} /><meshBasicMaterial color="#3a1a0e" /></mesh>)}
+      <mesh position={[0.08, 0.05, 0.06]} scale={[1, 0.5, 1]}><sphereGeometry args={[0.022, 8, 6]} /><meshStandardMaterial color="#ffe58a" /></mesh>
+      {[0, 1, 2].map(i => <mesh key={i} position={[-0.07 + i * 0.02, 0.035, 0.08]} rotation={[0, 0.3, Math.PI / 2]}><cylinderGeometry args={[0.007, 0.008, 0.09, 6]} /><meshStandardMaterial color="#6aa84f" /></mesh>)}
+    </group>;
+    case 'fryer': return <group>
+      <CutePot color="#ffd6e4" r={0.12} h={0.12} />
+      <mesh position={[0, 0.11, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.115, 22]} /><meshStandardMaterial color="#f2c24a" roughness={0.1} /></mesh>
+      {[0, 2.1, 4.2].map(a => <mesh key={a} position={[Math.cos(a) * 0.05, 0.12, Math.sin(a) * 0.05]} rotation={[Math.PI / 2, 0, a]}><torusGeometry args={[0.022, 0.013, 6, 10, Math.PI * 1.4]} /><meshStandardMaterial color="#f6e6c4" /></mesh>)}
+      {Array.from({ length: 6 }, (_, i) => <mesh key={`b${i}`} position={[Math.cos(i) * 0.08, 0.115, Math.sin(i) * 0.08]}><sphereGeometry args={[0.006, 6, 4]} /><meshStandardMaterial color="#fff6d0" /></mesh>)}
     </group>;
     case 'pancake': return <group>
       <CuteFryPan color="#9fe0c0" r={0.17} />
@@ -365,11 +385,22 @@ function Plate({ meal }: { meal: string }) {
 
 /** Detailed dishes (origin = top of the plate / table surface). */
 export function FoodModel({ meal }: { meal: string }) {
+  if (ICED_DRINKS.includes(meal)) return <group>
+    {/* Tall clear glass with ice cubes and a straw */}
+    <mesh position={[0, 0.07, 0]}><cylinderGeometry args={[0.045, 0.04, 0.14, 18, 1, true]} /><meshStandardMaterial color="#e8f6fb" transparent opacity={0.35} roughness={0.05} side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, 0.003, 0]}><cylinderGeometry args={[0.04, 0.04, 0.006, 18]} /><meshStandardMaterial color="#e8f6fb" transparent opacity={0.5} /></mesh>
+    <mesh position={[0, 0.055, 0]}><cylinderGeometry args={[0.04, 0.037, 0.1, 18]} /><meshStandardMaterial color={TEA_COLORS[meal] ?? '#7a4a2b'} transparent opacity={0.9} roughness={0.15} /></mesh>
+    {[[0.015, 0.11, 0.01], [-0.015, 0.1, -0.012], [0.0, 0.125, -0.005]].map(([x, y, z], i) => <mesh key={i} position={[x, y, z]} rotation={[i, i * 2, 0]}><boxGeometry args={[0.025, 0.025, 0.025]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.7} roughness={0.05} /></mesh>)}
+    {meal === 'iced_choco' && <mesh position={[0, 0.14, 0]} scale={[1, 0.5, 1]}><sphereGeometry args={[0.035, 10, 8]} /><meshStandardMaterial color="#fffaf2" /></mesh>}
+    <mesh position={[0.015, 0.14, 0]} rotation={[0, 0, -0.2]}><cylinderGeometry args={[0.005, 0.005, 0.14, 6]} /><meshStandardMaterial color={meal === 'drip' ? '#2b2b2e' : '#ff6f91'} /></mesh>
+  </group>;
   if (CUP_RECIPES.includes(meal)) return <group>
     <mesh position={[0, 0.05, 0]}><cylinderGeometry args={[0.05, 0.043, 0.1, 18]} /><meshStandardMaterial color="#fffdf7" /></mesh>
     <mesh position={[0, 0.098, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.044, 18]} /><meshStandardMaterial color={TEA_COLORS[meal] ?? '#7a4a2b'} /></mesh>
     {/* Latte-art heart (coffee), a floating leaf or flower for teas */}
     {meal === 'tea_green' && <mesh position={[0.01, 0.0995, 0]} rotation={[-Math.PI / 2, 0, 0.6]} scale={[1, 0.45, 1]}><circleGeometry args={[0.016, 10]} /><meshBasicMaterial color="#5f8a3e" /></mesh>}
+    {(meal === 'latte' || meal === 'hot_choco') && <mesh position={[0, 0.0995, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.03, 14]} /><meshBasicMaterial color={meal === 'latte' ? '#f6ead8' : '#fffaf2'} /></mesh>}
+    {meal === 'tea_hibiscus' && <mesh position={[0.01, 0.0995, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.012, 5]} /><meshBasicMaterial color="#ff7a9a" /></mesh>}
     {meal === 'tea_chamomile' && <mesh position={[0, 0.0995, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.012, 10]} /><meshBasicMaterial color="#ffffff" /></mesh>}
     {meal === 'drip' && [-1, 1].map(s => <mesh key={s} position={[s * 0.009, 0.0995, 0.004]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.012, 12]} /><meshBasicMaterial color="#f3e2c7" /></mesh>)}
     {meal === 'drip' && <mesh position={[0, 0.0995, -0.008]} rotation={[-Math.PI / 2, 0, Math.PI / 4]}><planeGeometry args={[0.02, 0.02]} /><meshBasicMaterial color="#f3e2c7" /></mesh>}

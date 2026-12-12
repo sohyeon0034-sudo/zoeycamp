@@ -27,6 +27,7 @@ import { PICNIC_TABLE_VARIANTS, PicnicTableVariant } from './PicnicTables';
 import { SodaBottle, sodaColor } from './SodaCooler';
 import IslandDecor, { ISLAND_DECOR_IDS } from './IslandDecor';
 import TravelProp, { TRAVEL_PROP_IDS } from './TravelProps';
+import RegionalPlant, { REGIONAL_PLANT_IDS } from './RegionalPlants';
 import { BLUSH_COLORS } from '../constants';
 import { PICNIC_MAT_IDS } from './PropUpgrades';
 import { setLampDarkness } from './DecorLight';
@@ -47,6 +48,8 @@ import { applyToonStyle } from './toonStyle';
 applyToonStyle();
 import { ACTIVITY_ITEMS } from '../services/retreatActivities';
 import { SoftBoxGeometry, ShellNecklace, Hem, legModeFor, FancyBoot } from './character/CharacterFit';
+import { SWIM_OUTFITS } from '../services/wardrobe';
+import { CrabApron, mixArmColor, mixLegColor, MixOutfit, mixSleeve, MoonBackpack, ShoulderBag } from './character/Wardrobe3D';
 import OutfitDetails from './character/OutfitDetails';
 import { RainShelter, FlowerLei, IslandDock, BaliItem, BALI_ITEM_IDS, ISLAND_LIGHT_IDS } from './IslandExtras';
 import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
@@ -3949,6 +3952,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
 
   const getLegColor = () => {
     switch(avatar.outfit) {
+        case 'MIX': return mixLegColor(avatar.bottom, skinColor);
+        case 'GRASS_ONEPIECE': case 'RED_ONEPIECE': case 'BROWN_BIKINI': case 'PINK_BIKINI': case 'BLACK_ONEPIECE': case 'NEON_ONEPIECE': case 'SKY_BIKINI_SKIRT': case 'PURPLE_BIKINI_GRADIENT_SKIRT': if (avatar.bottom) return mixLegColor(avatar.bottom, skinColor); break;
         case 'GPP_HOODIE': return '#3b5b8a';
         case 'WHITE_LONG_DRESS': case 'OFFSHOULDER_SKIRT': case 'GREEN_TANK_FLORAL': case 'LAVENDER_CARDIGAN': return skinColor;
         case 'LIME_FLORAL_TUBE': case 'BLUE_FLORAL_CROP_SET': case 'BROWN_TANK_LILAC_WRAP': return skinColor;
@@ -3982,6 +3987,32 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
     const torsoDepth = torsoD;
 
     switch(avatar.outfit) {
+        case 'MIX':
+            return <group position={[0, bodyCenterY, 0]}><MixOutfit top={avatar.top} bottom={avatar.bottom} skin={skinColor} legMode={legMode} w={shoulderWidth} h={torsoHeight} d={torsoDepth} legH={legH} /></group>;
+        case 'GRASS_ONEPIECE':
+        case 'RED_ONEPIECE': {
+            const c = avatar.outfit === 'RED_ONEPIECE' ? '#e0303a' : '#5cbf4a';
+            const dark = avatar.outfit === 'RED_ONEPIECE' ? '#b8202a' : '#469a38';
+            return (
+                <group position={[0, bodyCenterY, 0]}>
+                    <mesh><SoftBoxGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
+                    <mesh position={[0, -0.02, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.02, torsoHeight - 0.06, torsoDepth + 0.03]} /><meshToonMaterial color={c} /></mesh>
+                    {[-1, 1].map(side => <mesh key={side} position={[side * (shoulderWidth / 2 - 0.06), torsoHeight / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.03, 0.07, torsoDepth + 0.04]} /><meshToonMaterial color={dark} /></mesh>)}
+                    <mesh position={[0, torsoHeight / 2 - 0.08, torsoDepth / 2 + 0.017]}><boxGeometry args={[0.12, 0.006, 0.004]} /><meshToonMaterial color={dark} /></mesh>
+                    <mesh position={[0, -0.25, 0]}><SoftBoxGeometry args={[shoulderWidth - 0.04, 0.08, torsoDepth + 0.025]} /><meshToonMaterial color={c} /></mesh>
+                </group>
+            );
+        }
+        case 'BROWN_BIKINI':
+            return (
+                <group position={[0, bodyCenterY, 0]}>
+                    <mesh><SoftBoxGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
+                    <mesh position={[0, 0.1, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.02, 0.14, torsoDepth + 0.04]} /><meshToonMaterial color="#8a5a3c" /></mesh>
+                    <mesh position={[0, 0.1, torsoDepth / 2 + 0.022]}><sphereGeometry args={[0.016, 8, 6]} /><meshToonMaterial color="#d9b27a" /></mesh>
+                    <mesh position={[0, -0.22, 0]}><SoftBoxGeometry args={[shoulderWidth + 0.01, 0.12, torsoDepth + 0.01]} /><meshToonMaterial color="#8a5a3c" /></mesh>
+                    {[-1, 1].map(side => <mesh key={side} position={[side * (shoulderWidth / 2 + 0.008), -0.2, 0.02]}><sphereGeometry args={[0.014, 8, 6]} /><meshToonMaterial color="#d9b27a" /></mesh>)}
+                </group>
+            );
         case 'WHITE_SPA_ROBE':
         case 'WHITE_TOWEL_WRAP':
             return <group position={[0, bodyCenterY, 0]}><SpaOutfit robe={avatar.outfit === 'WHITE_SPA_ROBE'} skin={skinColor} legs={legMode} /></group>;
@@ -4346,7 +4377,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
     }
   };
 
-  const isShorts = avatar.outfit === 'YELLOW_SHORTS' || avatar.outfit === 'BLACK_BOXERS' || avatar.outfit === 'PINK_BIKINI' || avatar.outfit === 'SKY_BIKINI_SKIRT' || avatar.outfit === 'PURPLE_BIKINI_GRADIENT_SKIRT';
+  const isShorts = avatar.outfit === 'YELLOW_SHORTS' || avatar.outfit === 'BLACK_BOXERS' || avatar.outfit === 'PINK_BIKINI' || avatar.outfit === 'SKY_BIKINI_SKIRT' || avatar.outfit === 'PURPLE_BIKINI_GRADIENT_SKIRT' || avatar.outfit === 'BROWN_BIKINI';
   const torsoW = 0.36;
   const torsoH = 0.5;
   const torsoD = 0.22;
@@ -4377,9 +4408,9 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   const legX = 0.1;
   // Pivot the arms a little below and inside the torso's top corner, so the rounded
   // shoulder ball (below) bridges arm and torso at any arm angle.
-  const armX = torsoW / 2 + shoulderW / 2 + 0.02;
+  const armX = torsoW / 2 + shoulderW / 2 + 0.008;
   const armPivotY = shoulderY - 0.045;
-  const shoulderBallR = Math.max(shoulderW, shoulderD) * 0.62;
+  const shoulderBallR = armW * 0.66;
   const footY = -legH + footH / 2;
   const bootY = -legH + bootH / 2;
   const bareFootY = -legH + bareFootH / 2;
@@ -4395,6 +4426,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   // Helper to get arm color
   const getArmColor = () => {
       switch(avatar.outfit) {
+        case 'MIX': return mixArmColor(avatar.top, skinColor);
         case 'WHITE_SPA_ROBE': return '#fffaf1';
         case 'WHITE_TOWEL_WRAP': return skinColor;
         case 'JEANS_BLOUSE': case 'WHITE_SHIRT_JEANS': return 'white';
@@ -4475,9 +4507,15 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
            </group>
         </group>
         {getBody()}
+        {avatar.outfit !== 'MIX' && SWIM_OUTFITS.includes(avatar.outfit) && (avatar.top || avatar.bottom) && <group position={[0, bodyCenterY, 0]}><MixOutfit layer top={avatar.top} bottom={avatar.bottom} skin={skinColor} legMode={legModeFor(avatar.pose)} w={torsoW} h={torsoH} d={torsoD} legH={legH} /></group>}
         <group position={[0, bodyCenterY, 0]}><OutfitDetails outfit={avatar.outfit} legs={legModeFor(avatar.pose)} /></group>
-        <mesh position={[0, shoulderY + 0.035, 0]}>
-           <capsuleGeometry args={[0.065, 0.065, 6, 16]} />
+        {/* Neck: a gently tapered column that flares into the collarbones, so head, neck and torso read as one */}
+        <mesh position={[0, shoulderY + 0.05, 0]}>
+           <cylinderGeometry args={[0.056, 0.07, 0.13, 18]} />
+           <meshToonMaterial color={skinColor} />
+        </mesh>
+        <mesh position={[0, shoulderY - 0.005, 0]} scale={[1.55, 0.42, 1.05]}>
+           <sphereGeometry args={[0.075, 20, 12]} />
            <meshToonMaterial color={skinColor} />
         </mesh>
         
@@ -4491,13 +4529,16 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             </group>)}
         </group>}
         {avatar.accessories.includes('FLOWER_LEI') && <group position={[0, shoulderY - 0.02, 0]}><FlowerLei halfWidth={Math.max(necklaceHalfWidth + 0.02, 0.215)} halfDepth={Math.max(necklaceHalfDepth + 0.035, 0.17)} drop={0.2} /></group>}
+        {avatar.accessories.includes('MOON_BACKPACK') && <MoonBackpack shoulderY={shoulderY} depth={torsoD} />}
+        {(['RATTAN_BAG', 'ECO_BAG_PURPLE', 'ECO_BAG_BROWN'] as const).filter(k => avatar.accessories.includes(k)).slice(0, 1).map(k => <ShoulderBag key={k} kind={k} shoulderY={shoulderY} w={torsoW} d={torsoD} />)}
+        {avatar.accessories.includes('CRAB_APRON') && <CrabApron shoulderY={shoulderY} w={torsoW} d={torsoD} h={torsoH} />}
         {avatar.accessories.includes('SHELL_NECKLACE') && <group position={[0, shoulderY, 0]}><ShellNecklace halfWidth={necklaceHalfWidth} halfDepth={necklaceHalfDepth} /></group>}
         {(avatar.accessories.includes('SCARF_WHITE') || avatar.accessories.includes('SCARF_BLACK')) && <group position={[0, shoulderY + 0.025, 0]}><ThinScarf color={avatar.accessories.includes('SCARF_BLACK') ? '#26262b' : '#f8f6f0'} /></group>}
         {/* Arms - Blocky and connected */}
         <group position={[0, armPivotY, 0]}> 
            {/* Body-fixed shoulder joints: stay put while the arms rotate, so there is never a gap. */}
-           {[-1, 1].map(side => <mesh key={`shoulder${side}`} position={[side * (armX - 0.012), 0.045 - shoulderBallR * 0.92 - 0.004, 0]} scale={[1, 0.92, 0.95]}>
-               <sphereGeometry args={[shoulderBallR, 18, 14]} /><meshToonMaterial color={getArmColor()} />
+           {[-1, 1].map(side => <mesh key={`shoulder${side}`} position={[side * (armX - 0.018), 0.045 - shoulderBallR * 0.8, 0]} scale={[1.12, 0.9, 1]}>
+               <sphereGeometry args={[shoulderBallR, 18, 14]} /><meshToonMaterial color={((avatar.outfit === 'MIX' || SWIM_OUTFITS.includes(avatar.outfit)) && avatar.top && mixSleeve(avatar.top)) || getArmColor()} />
            </mesh>)}
            {/* Left Arm Pivot */}
            <group ref={leftArm} position={[-armX, 0, 0]} rotation={[0, 0, 0]}>
@@ -4506,6 +4547,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                   <capsuleGeometry args={[armW * 0.58, taperH + armHUsed - armW * 0.9, 6, 14]} />
                   <meshToonMaterial color={getArmColor()} />
               </mesh>
+              {(avatar.outfit === 'MIX' || SWIM_OUTFITS.includes(avatar.outfit)) && avatar.top && mixSleeve(avatar.top) && <mesh position={[0, -0.045, 0]}><cylinderGeometry args={[armW * 0.72, armW * 0.78, 0.12, 14]} /><meshToonMaterial color={mixSleeve(avatar.top)!} /></mesh>}
               {avatar.outfit === 'BURGUNDY_SWEAT_JEAN_SKIRT' && (
                   <mesh position={[0, -(taperH + armHUsed) + 0.02, 0]}>
                       <SoftBoxGeometry args={[armW + 0.02, 0.05, armD + 0.02]} />
@@ -4535,6 +4577,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                   <capsuleGeometry args={[armW * 0.58, taperH + armHUsed - armW * 0.9, 6, 14]} />
                   <meshToonMaterial color={getArmColor()} />
               </mesh>
+              {(avatar.outfit === 'MIX' || SWIM_OUTFITS.includes(avatar.outfit)) && avatar.top && mixSleeve(avatar.top) && <mesh position={[0, -0.045, 0]}><cylinderGeometry args={[armW * 0.72, armW * 0.78, 0.12, 14]} /><meshToonMaterial color={mixSleeve(avatar.top)!} /></mesh>}
               {avatar.outfit === 'BURGUNDY_SWEAT_JEAN_SKIRT' && (
                   <mesh position={[0, -(taperH + armHUsed) + 0.02, 0]}>
                       <SoftBoxGeometry args={[armW + 0.02, 0.05, armD + 0.02]} />
@@ -6302,7 +6345,8 @@ const GameCanvas = ({
                             {ACTIVITY_ITEMS.includes(item.itemId) && <group scale={saunaScale(item)}><RetreatModel item={item} cooking={gameState.cookingJob?.stationId === item.id || gameState.activityJob?.stationId === item.id} recipe={gameState.cookingJob?.stationId === item.id ? gameState.cookingJob.recipeId : gameState.activityJob?.stationId === item.id ? gameState.activityJob.courseId : undefined} /></group>}
                             {COASTAL_ITEM_IDS.includes(item.itemId) && <CoastalItem kind={item.itemId} lit={item.itemState?.isLit !== false} />}
                             {ISLAND_DECOR_IDS.includes(item.itemId) && <IslandDecor kind={item.itemId} lit={item.itemState?.isLit !== false} />}
-                            {TRAVEL_PROP_IDS.includes(item.itemId) && <TravelProp kind={item.itemId} lit={item.itemState?.isLit !== false} active={gameState.activityJob?.stationId === item.id} />}
+                            {REGIONAL_PLANT_IDS.includes(item.itemId) && <RegionalPlant kind={item.itemId} />}
+                            {TRAVEL_PROP_IDS.includes(item.itemId) && <TravelProp kind={item.itemId} lit={item.itemState?.isLit !== false} active={gameState.activityJob?.stationId === item.id} drinks={item.itemState?.drinks as string[] | undefined} />}
                             {BALI_ITEM_IDS.includes(item.itemId) && <BaliItem kind={item.itemId} lit={item.itemState?.isLit !== false} />}
                             {SCENIC_ITEM_IDS.includes(item.itemId) && <ScenicItem kind={item.itemId} />}
                             {ONSEN_VARIANT_IDS.includes(item.itemId) && <OnsenVariant kind={item.itemId} />}

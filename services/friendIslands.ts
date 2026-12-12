@@ -3,25 +3,25 @@ import { FloorType, GameState, TimeOfDay, WaterTheme, WeatherType } from '../typ
 
 export const FRIEND_ISLAND_VERSION = 'retreat-v2';
 /** Grey-shingle coast under snowy mountains, inspired by Kaikōura, New Zealand. */
-export const KAIKOURA_THEME = 'kaikoura-coast-v2';
+export const KAIKOURA_THEME = 'kaikoura-coast-v3';
 export const KAIKOURA_ISLAND = '뉴질랜드 카이코우라 해변';
-export const ICELAND_THEME = 'iceland-snow-v2';
+export const ICELAND_THEME = 'iceland-snow-v3';
 export const ICELAND_ISLAND = '아이슬란드의 겨울 해변';
-export const BORA_THEME = 'bora-bora-lagoon-v2';
+export const BORA_THEME = 'bora-bora-lagoon-v3';
 export const BORA_ISLAND = '보라의 보라보라섬';
-export const PHUKET_THEME = 'phuket-andaman-v2';
+export const PHUKET_THEME = 'phuket-andaman-v3';
 export const PHUKET_ISLAND = '푸켓 섬';
-export const REDSEA_THEME = 'egypt-red-sea-v2';
+export const REDSEA_THEME = 'egypt-red-sea-v3';
 export const REDSEA_ISLAND = '이집트 홍해';
-export const GILI_THEME = 'bali-gili-v2';
+export const GILI_THEME = 'bali-gili-v3';
 export const GILI_ISLAND = '발리 길리섬';
-export const OLUDENIZ_THEME = 'turkiye-antalya-v3';
+export const OLUDENIZ_THEME = 'turkiye-antalya-v4';
 export const OLUDENIZ_ISLAND = '튀르키예 안탈리아';
-export const GREEK_THEME = 'greece-cyclades-v2';
+export const GREEK_THEME = 'greece-cyclades-v3';
 export const GREEK_ISLAND = '그리스 산토리니 섬';
-export const MALDIVES_THEME = 'maldives-atoll-v2';
+export const MALDIVES_THEME = 'maldives-atoll-v3';
 export const MALDIVES_ISLAND = '몰디브 섬';
-export const HAWAII_THEME = 'hawaii-oahu-v2';
+export const HAWAII_THEME = 'hawaii-oahu-v3';
 export const HAWAII_ISLAND = '하와이 섬';
 export const FRIEND_ISLANDS = [HAWAII_ISLAND, MALDIVES_ISLAND, GILI_ISLAND, OLUDENIZ_ISLAND, GREEK_ISLAND, KAIKOURA_ISLAND, ICELAND_ISLAND, BORA_ISLAND, PHUKET_ISLAND, REDSEA_ISLAND];
 /** Earlier names, so a saved visit carries over after a rename (only where the concept stayed the same). */
@@ -65,6 +65,11 @@ function decorateKaikoura(base: GameState): GameState {
   place('snorkel_spot', -10, 12, 0.6);
   place('swim_ring_stand', 10, 12, -0.6);
   place('seal_rock', 13, 13, -0.6);
+  place('flax_bush', -12, -6);
+  place('flax_bush', 12, -6);
+  place('cabbage_tree', -8, -12);
+  place('cabbage_tree', 8, -12);
+  place('pohutukawa', 0, -15);
   return {
     ...base,
     islandTheme: KAIKOURA_THEME,
@@ -98,6 +103,12 @@ function decorateIceland(base: GameState): GameState {
   place('reading_nook', 9, 2, -0.8);
   place('turf_house', -12, -6, 0.6);
   place('ice_cave_arch', 12, -6, -0.6);
+  place('lupine_patch', -8, 7);
+  place('lupine_patch', 8, 7);
+  place('lupine_patch', -14, -2);
+  place('moss_rock', 14, -3);
+  place('moss_rock', -4, -13);
+  place('tree_birch', 4, -13);
   return {
     ...base,
     islandTheme: ICELAND_THEME,
@@ -184,6 +195,10 @@ function decoratePhuket(base: GameState): GameState {
   place('swim_ring_stand', 12, 14, -0.7);
   place('outrigger_canoe', -8, 17, 0.5);
   place('tuk_tuk', -10, -5, 0.8);
+  place('tree_traveler', -14, -8);
+  place('tree_banana', 14, -8);
+  place('orchid_pot', -3, -5);
+  place('tree_monstera', 10, 4);
   return {
     ...base,
     islandTheme: PHUKET_THEME,
@@ -212,6 +227,11 @@ function decorateRedSea(base: GameState): GameState {
   place('sunbed', -4, 11, 0.2); place('sunbed', 4, 11, -0.2);
   place('striped_parasol', 0, 10);
   place('camel_rest', -9, -1, 0.6);
+  place('date_palm', -12, -10);
+  place('date_palm', 12, -10);
+  place('date_palm', 0, -15);
+  place('papyrus', -15, 4);
+  place('agave', 15, 3);
   return {
     ...base,
     islandTheme: REDSEA_THEME,
@@ -246,6 +266,10 @@ function decorateGili(base: GameState): GameState {
   place('flower_arch', 0, 9.5, 0);
   place('pony_cart', 9, 3, -0.6);
   place('beach_beanbags', 0, 16, 0);
+  place('bamboo_clump', -17, -1);
+  place('tree_banana', -9, -13);
+  place('tree_plumeria', 9, -13);
+  place('orchid_pot', -4, -4);
   return {
     ...base,
     islandTheme: GILI_THEME,
@@ -284,6 +308,13 @@ function decorateOludeniz(base: GameState): GameState {
   place('flower_bowl', -2, 3); place('flower_bowl', 2, 3);
   place('mosaic_lamps', -3, -5, 0.3);
   place('tulip_tea_set', 0, -2, 0);
+  place('olive_tree', -12, -10);
+  place('olive_tree', 12, -10);
+  place('cypress', -6, -15);
+  place('cypress', 6, -15);
+  place('lavender_bush', -9, -4);
+  place('lavender_bush', 9, -4);
+  place('agave', 15, 2);
   return {
     ...base,
     islandTheme: OLUDENIZ_THEME,
@@ -316,6 +347,12 @@ function decorateGreek(base: GameState): GameState {
   place('swim_ring_stand', 10, 15, -0.6);
   place('blue_door_wall', 0, -9, 0);
   place('amphora_trio', -4, -7, 0.4);
+  place('olive_tree', -13, -6);
+  place('cypress', 13, -8);
+  place('cypress', 15, -4);
+  place('agave', -6, -12);
+  place('prickly_pear', 8, -12);
+  place('lavender_bush', -10, 2);
   return {
     ...base,
     islandTheme: GREEK_THEME,
@@ -350,6 +387,11 @@ function decorateMaldives(base: GameState): GameState {
   place('coral_garden', -18, -1, 1.2);
   place('dhoni_boat', -11, 13, 0.6);
   place('sandbar_dinner', 10, 12, -0.4);
+  place('pandanus', -16, -8);
+  place('pandanus', 16, -8);
+  place('naupaka', -13, 9);
+  place('naupaka', 13, 9);
+  place('naupaka', 0, -16);
   return {
     ...base,
     islandTheme: MALDIVES_THEME,
@@ -384,6 +426,11 @@ function decorateHawaii(base: GameState): GameState {
   place('snorkel_spot', 15, 15, -0.8);
   place('tiki_statue', -5, 7, 0.3);
   place('shave_ice_cart', 4.5, -2, -0.3);
+  place('ti_plant', -10, -7);
+  place('ti_plant', 10, -7);
+  place('taro_patch', -14, -10);
+  place('tree_bird_paradise', 14, -9);
+  place('tree_monstera', -16, 8);
   return {
     ...base,
     islandTheme: HAWAII_THEME,

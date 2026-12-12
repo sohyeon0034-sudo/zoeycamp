@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { COOKWARE, KITCHEN_STYLES } from './RetreatModels';
+import { DEFAULT_ICEBOX } from './TravelProps';
+import { ICEBOX_DRINKS, ICEBOX_MAX } from '../services/iceboxDrinks';
 import { GameState } from '../types';
 import { RECIPES, RECIPE_GROUPS, RECIPE_GROUP, STARTER_PANTRY, INGREDIENT_NAMES, INGREDIENT_ICONS, GROW_TIME, FRUIT_GROW_TIME, PATCH_CROPS, FRUIT_TREES, SAUNA_SIZES } from '../services/retreatActivities';
 import { activityForStation, completeActivity, currentRest, getStats, isBusy, knowledgeLevel, READS_PER_BOOK, SHELL_PANTRY_PRICE, NOMAD_JOBS, BUNGEO_FLAVORS, MAX_PHOTOS, FISH_LIST, EDIBLE_FISH, surfLevel, getShells, nearestTable, startActivity, CRAFT_GOODS, craftBonus } from '../services/timedActivities';
@@ -11,7 +13,7 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
   const [now, setNow] = useState(Date.now());
   const [notice, setNotice] = useState('');
   const [menuGroup, setMenuGroup] = useState<string>('all');
-  const [drinkPick, setDrinkPick] = useState<'tea' | null>(null);
+  const [drinkPick, setDrinkPick] = useState<'tea' | 'coffee' | null>(null);
   const item = game.placedItems.find(i => i.id === selectedId);
   const pantry = game.pantry ?? STARTER_PANTRY;
   const job = game.cookingJob;
@@ -166,10 +168,9 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
           <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-1 sticky top-0 z-10 bg-white/95">{RECIPE_GROUPS.map(g => <button key={g.id} type="button" onClick={() => setMenuGroup(g.id)} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold ${menuGroup === g.id ? 'border-amber-400 bg-amber-100 text-amber-900' : 'border-slate-200 bg-white text-slate-600'}`}>{g.icon} {g.name}</button>)}</div>
           {(menuGroup === 'all' || menuGroup === 'drink') && <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setDrinkPick(drinkPick === 'tea' ? null : 'tea')} className={`rounded-xl border p-3 text-left ${drinkPick === 'tea' ? 'border-teal-400 bg-teal-50' : 'border-slate-200 bg-white'}`}><span className="block text-sm font-bold">🫖 차 끓이기</span><span className="block text-[11px] text-slate-500">눌러서 차 종류 고르기</span></button>
-            {(() => { const drip = RECIPES.find(r => r.id === 'drip')!; const miss = Object.entries(drip.needs).some(([k, n]) => (pantry[k] ?? 0) < n);
-              return <button type="button" disabled={busy || miss} onClick={() => cook(drip)} className="rounded-xl border border-amber-200 bg-white p-3 text-left disabled:opacity-50"><span className="block text-sm font-bold">☕ 커피 내리기</span><span className="block text-[11px] text-slate-500">{INGREDIENT_ICONS.beans}원두 {pantry.beans ?? 0}/1</span></button>; })()}
-            {drinkPick === 'tea' && <div className="col-span-2 flex flex-wrap gap-1.5">{RECIPES.filter(r => r.id.startsWith('tea_')).map(t => { const miss = Object.entries(t.needs).some(([k, n]) => (pantry[k] ?? 0) < n);
-              return <button key={t.id} type="button" disabled={busy || miss} onClick={() => cook(t)} className="rounded-full border border-teal-200 bg-white px-3 py-1.5 text-xs font-bold text-teal-800 disabled:opacity-40">{t.icon} {t.name} · {Object.entries(t.needs).map(([k]) => pantry[k] ?? 0).join('')}개</button>; })}</div>}
+            <button type="button" onClick={() => setDrinkPick(drinkPick === 'coffee' ? null : 'coffee')} className={`rounded-xl border p-3 text-left ${drinkPick === 'coffee' ? 'border-amber-400 bg-amber-50' : 'border-slate-200 bg-white'}`}><span className="block text-sm font-bold">☕ 커피·초코 만들기</span><span className="block text-[11px] text-slate-500">눌러서 음료 고르기</span></button>
+            {drinkPick && <div className="col-span-2 flex flex-wrap gap-1.5">{RECIPES.filter(r => drinkPick === 'tea' ? r.id.startsWith('tea_') : ['drip', 'latte', 'hot_choco', 'iced_choco'].includes(r.id)).map(t => { const miss = Object.entries(t.needs).some(([k, n]) => (pantry[k] ?? 0) < n);
+              return <button key={t.id} type="button" disabled={busy || miss} onClick={() => cook(t)} className="rounded-full border border-teal-200 bg-white px-3 py-1.5 text-xs font-bold text-teal-800 disabled:opacity-40">{t.icon} {t.name}</button>; })}</div>}
           </div>}
           {RECIPES.filter(r => RECIPE_GROUP[r.id] !== 'drink' && (menuGroup === 'all' || (RECIPE_GROUP[r.id] ?? 'western') === menuGroup)).map(recipe => {
             const missing = Object.entries(recipe.needs).filter(([key, n]) => (pantry[key] ?? 0) < n);
@@ -206,7 +207,7 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
               <p className="text-xs font-bold text-sky-900 mb-2">🪣 물고기 보관함</p>
               <ul className="space-y-1.5">{FISH_LIST.filter(f => (game.fishBox?.[f.id] ?? 0) > 0).map(f => <li key={f.id} className="flex items-center gap-2 text-xs">
                 <span className="flex-1">{f.icon} {f.name} × {game.fishBox?.[f.id]}</span>
-                {EDIBLE_FISH.includes(f.id) && <button className="rounded-full bg-white border border-amber-200 px-2.5 py-1 font-bold text-amber-800" onClick={() => setGame(prev => (prev.fishBox?.[f.id] ?? 0) < 1 ? prev : ({ ...prev, fishBox: { ...prev.fishBox, [f.id]: (prev.fishBox?.[f.id] ?? 0) - 1 }, pantry: { ...(prev.pantry ?? STARTER_PANTRY), fish: ((prev.pantry ?? STARTER_PANTRY).fish ?? 0) + 1 } }))}>🍳 주방으로</button>}
+                {EDIBLE_FISH.includes(f.id) && <button className="rounded-full bg-white border border-amber-200 px-2.5 py-1 font-bold text-amber-800" onClick={() => setGame(prev => (prev.fishBox?.[f.id] ?? 0) < 1 ? prev : ({ ...prev, fishBox: { ...prev.fishBox, [f.id]: (prev.fishBox?.[f.id] ?? 0) - 1 }, pantry: { ...(prev.pantry ?? STARTER_PANTRY), ...(f.id === 'fish_tuna' ? { tuna: ((prev.pantry ?? STARTER_PANTRY).tuna ?? 0) + 2 } : { fish: ((prev.pantry ?? STARTER_PANTRY).fish ?? 0) + 1 }) } }))}>🍳 주방으로{f.id === 'fish_tuna' ? ' (참치 2)' : ''}</button>}
                 <button className="rounded-full bg-white border border-sky-200 px-2.5 py-1 font-bold text-sky-800" onClick={() => { setGame(prev => (prev.fishBox?.[f.id] ?? 0) < 1 ? prev : ({ ...prev, fishBox: { ...prev.fishBox, [f.id]: (prev.fishBox?.[f.id] ?? 0) - 1 }, stats: { ...getStats(prev), rest: Math.min(100, currentRest(prev) + 2), restAt: Date.now() } })); setNotice(f.id === 'fish_boot' ? '👢 장화는 분리수거했어요' : `${f.icon} ${f.name}을(를) 바다로 놓아줬어요 · 휴식 +2`); }}>{f.id === 'fish_boot' ? '🗑️ 버리기' : '🌊 놓아주기'}</button>
               </li>)}</ul>
             </div>}
@@ -279,7 +280,13 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
             </div>;
             return <div className="flex items-center justify-between rounded-xl bg-teal-50 px-3 py-2"><span className="text-sm font-bold text-teal-900">{job.icon} {job.name}</span><button className="text-xs text-teal-700 underline" onClick={() => setGame(prev => ({ ...prev, nomadJob: undefined }))}>직무 바꾸기</button></div>;
           })()}
-          {station.courses.filter(course => (!course.onlyAt || course.onlyAt.includes(item.itemId)) && (station.id !== 'work' || course.tag === game.nomadJob)).map(course => {
+          {station.id === 'icebox' && (() => { const stocked: string[] = (item.itemState?.drinks as string[] | undefined) ?? DEFAULT_ICEBOX;
+            const toggle = (id: string) => setGame(prev => ({ ...prev, placedItems: prev.placedItems.map(i => { if (i.id !== item.id) return i; const cur: string[] = (i.itemState?.drinks as string[] | undefined) ?? DEFAULT_ICEBOX; const next = cur.includes(id) ? cur.filter(x => x !== id) : cur.length >= ICEBOX_MAX ? cur : [...cur, id]; return { ...i, itemState: { ...i.itemState, drinks: next } }; }) }));
+            return <div className="rounded-xl bg-sky-50 border border-sky-100 p-3">
+              <p className="text-xs font-bold text-sky-900 mb-2">🧊 아이스박스에 넣을 음료 ({stocked.length}/{ICEBOX_MAX})</p>
+              <div className="flex flex-wrap gap-1.5">{ICEBOX_DRINKS.map(d => <button key={d.id} type="button" onClick={() => toggle(d.id)} className={`rounded-full border px-2.5 py-1 text-xs font-bold ${stocked.includes(d.id) ? 'border-sky-400 bg-white text-sky-800' : 'border-slate-200 bg-white/60 text-slate-400'}`}>{d.icon} {d.name}</button>)}</div>
+            </div>; })()}
+          {station.courses.filter(course => (!course.onlyAt || course.onlyAt.includes(item.itemId)) && (station.id !== 'work' || course.tag === game.nomadJob) && (station.id !== 'icebox' || ((item.itemState?.drinks as string[] | undefined) ?? DEFAULT_ICEBOX).includes(course.id))).map(course => {
             const reads = game.bookProgress?.[course.id] ?? 0;
             return <button key={course.id} disabled={busy || (!!course.onlyTimes && !course.onlyTimes.includes(game.time)) || (course.restCost ?? 0) > rest || Object.entries(course.needs ?? {}).some(([k, n]) => (pantry[k] ?? 0) < n)} onClick={() => { setGame(prev => startActivity(prev, station.id, course.id, item.id)); onClose(); }} className="w-full text-left bg-white border border-sky-100 p-3 rounded-xl disabled:opacity-40">
               <span className="block text-sm font-bold text-teal-900">{course.icon} {course.tag && station.id !== 'work' && <span className="text-[10px] font-bold text-sky-700 bg-sky-50 rounded px-1 mr-1">{course.tag}</span>}{course.name} · {course.seconds}초</span>

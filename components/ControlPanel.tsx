@@ -1,3 +1,4 @@
+import { TOPS, BOTTOMS, LEGACY_SETS, SWIM_OUTFITS } from '../services/wardrobe';
 import { decorateBaliRetreat } from '../services/baliRetreat';
 import { COASTAL_LIGHT_IDS, COASTAL_ITEM_IDS } from './CoastalItems';
 import React, { useState, useEffect, useRef } from 'react';
@@ -460,12 +461,28 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
         <div className="space-y-6 animate-pop">
             <div>
               <CatalogThumbs ids={[...outfits.map(o => `outfit:${o.id}`), ...shoes.map(x => `shoes:${x.id}`), ...hairstyles.map(h => `hair:${h.id}`), ...accessories.map(a => `acc:${a.id}`)]} />
-              <span className="text-[10px] font-bold text-slate-400 block mb-2">옷</span>
+              {!isMale && (() => {
+                const cur = target.outfit === 'MIX' ? [target.top, target.bottom] : LEGACY_SETS[target.outfit] ?? [undefined, undefined];
+                const swim = SWIM_OUTFITS.includes(target.outfit);
+                // Over a swimsuit, tops and bottoms layer on (tap again to take off); otherwise they form a MIX outfit.
+                const pick = (top?: string, bottom?: string) => swim
+                  ? updateTarget(top ? { top: target.top === top ? undefined : top } : { bottom: target.bottom === bottom ? undefined : bottom })
+                  : updateTarget({ outfit: 'MIX', top: top ?? cur[0] ?? TOPS[0].id, bottom: bottom ?? cur[1] ?? BOTTOMS[0].id });
+                const row = (label: string, list: { id: string; name: string; icon: string; color: string }[], on: (id: string) => boolean, choose: (id: string) => void) => <div className="mb-3">
+                  <span className="text-[10px] font-bold text-slate-400 block mb-2">{label}</span>
+                  <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">{list.map(o => <button key={o.id} onClick={() => choose(o.id)} className={`min-w-[70px] py-2 rounded-xl border-2 flex flex-col items-center gap-1 transition-all ${(target.outfit === 'MIX' || SWIM_OUTFITS.includes(target.outfit)) && on(o.id) ? 'border-pink-300 bg-pink-50' : 'border-slate-100 bg-white'}`}>
+                    <span className="w-11 h-11 rounded-full flex items-center justify-center text-xl" style={{ background: o.color }}>{o.icon}</span>
+                    <span className="text-[9px] font-bold text-slate-500 truncate w-full text-center px-1">{o.name}</span>
+                  </button>)}</div>
+                </div>;
+                return <>{swim && <p className="text-[11px] text-sky-700 mb-2">👙 수영복 위에 겹쳐 입어요 · 한 번 더 누르면 벗어요</p>}{row('상의', TOPS, id => target.top === id, id => pick(id, undefined))}{row('하의', BOTTOMS, id => target.bottom === id, id => pick(undefined, id))}</>;
+              })()}
+              <span className="text-[10px] font-bold text-slate-400 block mb-2">{isMale ? '옷' : '원피스 · 수영복'}</span>
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-                {outfits.map(o => (
+                {outfits.filter(o => isMale || !LEGACY_SETS[o.id]).map(o => (
                   <button
                     key={o.id}
-                    onClick={() => updateTarget({ outfit: o.id })}
+                    onClick={() => updateTarget({ outfit: o.id, ...(SWIM_OUTFITS.includes(o.id) ? {} : { top: undefined, bottom: undefined }) })}
                     className={`min-w-[70px] py-2 rounded-xl border-2 flex flex-col items-center gap-1 transition-all ${
                         target.outfit === o.id ? 'border-pink-300 bg-pink-50' : 'border-slate-100 bg-white'
                     }`}

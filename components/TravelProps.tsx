@@ -3,11 +3,13 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoundedBox } from '@react-three/drei';
 import DecorLight from './DecorLight';
+import { ICEBOX_DRINKS } from '../services/iceboxDrinks';
 
 /** Signature pieces for each travel island. Origin = ground, front = +z. */
-export const TRAVEL_PROP_IDS = ['pony_cart', 'beach_beanbags', 'mosaic_lamps', 'tulip_tea_set', 'blue_door_wall', 'amphora_trio', 'dhoni_boat', 'sandbar_dinner', 'tiki_statue', 'shave_ice_cart', 'turf_house', 'seal_rock', 'tuk_tuk', 'camel_rest', 'ice_cave_arch', 'bbq_grill'];
+export const TRAVEL_PROP_IDS = ['pony_cart', 'beach_beanbags', 'mosaic_lamps', 'tulip_tea_set', 'blue_door_wall', 'amphora_trio', 'dhoni_boat', 'sandbar_dinner', 'tiki_statue', 'shave_ice_cart', 'turf_house', 'seal_rock', 'tuk_tuk', 'camel_rest', 'ice_cave_arch', 'bbq_grill', 'ice_box'];
 export const TRAVEL_LIGHT_IDS = ['mosaic_lamps', 'sandbar_dinner', 'bbq_grill'];
 
+export const DEFAULT_ICEBOX = ['tamarind', 'beer', 'cola', 'coconut_water'];
 const M = (c: string, r = 0.7, extra: Record<string, unknown> = {}) => <meshStandardMaterial color={c} roughness={r} {...extra} />;
 
 /** Gili: a little pony cart with a striped canopy and bells (islands without cars use these). */
@@ -297,7 +299,29 @@ function BbqGrill({ lit, active }: { lit: boolean; active: boolean }) {
   </group>;
 }
 
-export default function TravelProp({ kind, lit = true, active = false }: { kind: string; lit?: boolean; active?: boolean }) {
+/** Picnic icebox: lid propped open, ice cubes, and the drinks you chose standing in the ice. */
+function IceBox({ drinks }: { drinks: string[] }) {
+  const list = drinks.slice(0, 8);
+  return <group>
+    <mesh position={[0, 0.25, 0]}><boxGeometry args={[0.9, 0.5, 0.55]} />{M('#4fb3d9', 0.4)}</mesh>
+    <mesh position={[0, 0.03, 0]}><boxGeometry args={[0.92, 0.06, 0.57]} />{M('#ffffff', 0.4)}</mesh>
+    <mesh position={[0, 0.5, 0]}><boxGeometry args={[0.84, 0.02, 0.49]} />{M('#e9f6fb', 0.3)}</mesh>
+    {/* Lid hinged open at the back */}
+    <group position={[0, 0.52, -0.28]} rotation={[-1.9, 0, 0]}><mesh position={[0, 0, 0.28]}><boxGeometry args={[0.92, 0.07, 0.57]} />{M('#ffffff', 0.4)}</mesh></group>
+    {[-1, 1].map(s => <mesh key={s} position={[s * 0.47, 0.38, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.07, 0.015, 6, 12, Math.PI]} />{M('#ffffff')}</mesh>)}
+    {Array.from({ length: 12 }, (_, i) => <mesh key={i} position={[-0.36 + (i % 6) * 0.14, 0.52, i < 6 ? -0.14 : 0.14]} rotation={[i, i * 2, 0]}><boxGeometry args={[0.07, 0.06, 0.07]} /><meshStandardMaterial color="#e8f8ff" transparent opacity={0.75} roughness={0.05} /></mesh>)}
+    {list.map((id, i) => { const d = ICEBOX_DRINKS.find(x => x.id === id); if (!d) return null; const x = -0.3 + (i % 4) * 0.2, z = i < 4 ? -0.1 : 0.1;
+      return <group key={i} position={[x, 0.45, z]}>
+        {d.kind === 'wine'
+          ? <><mesh position={[0, 0.12, 0]}><cylinderGeometry args={[0.04, 0.04, 0.24, 14]} /><meshStandardMaterial color="#5f8a3a" transparent opacity={0.9} roughness={0.1} /></mesh><mesh position={[0, 0.28, 0]}><cylinderGeometry args={[0.014, 0.03, 0.1, 12]} /><meshStandardMaterial color="#5f8a3a" transparent opacity={0.9} /></mesh><mesh position={[0, 0.12, 0]}><cylinderGeometry args={[0.0405, 0.0405, 0.07, 14, 1, true]} />{M('#fffaf0')}</mesh></>
+          : d.can
+          ? <><mesh position={[0, 0.1, 0]}><cylinderGeometry args={[0.045, 0.045, 0.2, 14]} />{M(d.color, 0.3, { metalness: 0.5 })}</mesh><mesh position={[0, 0.2, 0]}><cylinderGeometry args={[0.04, 0.045, 0.012, 14]} />{M('#d8d8dc', 0.3, { metalness: 0.7 })}</mesh><mesh position={[0, 0.1, 0]}><cylinderGeometry args={[0.0455, 0.0455, 0.05, 14, 1, true]} />{M('#ffffff')}</mesh></>
+          : <><mesh position={[0, 0.1, 0]}><cylinderGeometry args={[0.04, 0.042, 0.2, 14]} /><meshStandardMaterial color={d.color} transparent opacity={0.85} roughness={0.08} /></mesh><mesh position={[0, 0.23, 0]}><cylinderGeometry args={[0.016, 0.035, 0.07, 12]} /><meshStandardMaterial color={d.color} transparent opacity={0.85} /></mesh><mesh position={[0, 0.275, 0]}><cylinderGeometry args={[0.019, 0.019, 0.014, 12]} />{M('#d8d8dc', 0.3, { metalness: 0.7 })}</mesh></>}
+      </group>; })}
+  </group>;
+}
+
+export default function TravelProp({ kind, lit = true, active = false, drinks }: { kind: string; lit?: boolean; active?: boolean; drinks?: string[] }) {
   switch (kind) {
     case 'pony_cart': return <PonyCart />;
     case 'beach_beanbags': return <BeachBeanbags />;
@@ -314,6 +338,7 @@ export default function TravelProp({ kind, lit = true, active = false }: { kind:
     case 'tuk_tuk': return <TukTuk />;
     case 'camel_rest': return <CamelRest />;
     case 'ice_cave_arch': return <IceCaveArch />;
+    case 'ice_box': return <IceBox drinks={drinks ?? DEFAULT_ICEBOX} />;
     case 'bbq_grill': return <BbqGrill lit={lit} active={active} />;
     default: return null;
   }

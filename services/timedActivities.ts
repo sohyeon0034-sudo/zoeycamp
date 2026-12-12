@@ -1,5 +1,6 @@
 import { PAINT_SCENES, paintingDataUrl } from './paintings';
 import { SODAS } from '../components/SodaCooler';
+import { ICEBOX_DRINKS } from './iceboxDrinks';
 import { CUP_RECIPES, INGREDIENT_ICONS, RECIPES, STARTER_PANTRY, saunaScale } from './retreatActivities';
 import { ActivityJob, GameItem, GameState, PlayerStats, PoseType, TimeOfDay } from '../types';
 
@@ -252,13 +253,14 @@ const FISH: CollectionEntry[] = [
   { id: 'fish_mackerel', name: '고등어', icon: '🐟', note: '푸른 줄무늬가 멋져요' },
   { id: 'fish_puffer', name: '복어', icon: '🐡', note: '놀라서 빵빵해졌다가 풀어줬어요' },
   { id: 'fish_squid', name: '꼬마 오징어', icon: '🦑', note: '먹물 한 번 뿜고 도망갔어요' },
+  { id: 'fish_tuna', name: '참치', icon: '🐟', note: '묵직한 손맛! 반짝이는 은빛 참치예요' },
   { id: 'fish_boot', name: '낡은 장화', icon: '👢', note: '…바다 청소를 했다고 치죠' },
 ];
 
 export const FISH_CATCH_RATE = 0.45;
 export const FISH_LIST = FISH;
 /** Fish that can go to the kitchen (the rest are released or thrown away). */
-export const EDIBLE_FISH = ['fish_sardine', 'fish_snapper', 'fish_mackerel', 'fish_squid'];
+export const EDIBLE_FISH = ['fish_sardine', 'fish_snapper', 'fish_mackerel', 'fish_squid', 'fish_tuna'];
 
 /** Pick a reward id from a weighted list with a pre-rolled number. */
 const pick = (ids: string[] = [], roll: number) => ids[Math.min(ids.length - 1, Math.floor(roll * ids.length))];
@@ -466,7 +468,8 @@ export const TIMED_ACTIVITIES: TimedActivityDef[] = [
     collectionName: '물고기 도감',
     collection: FISH,
     courses: [
-      { id: 'cast', name: '찌 바라보며 기다리기', icon: '🎣', seconds: 14, motion: '찌가 움직이길 기다리는 중', description: '두 번에 한 번쯤 잡혀요 · 잡은 물고기는 보관함에 · 휴식 +12', finds: ['fish_sardine', 'fish_sardine', 'fish_snapper', 'fish_mackerel', 'fish_mackerel', 'fish_puffer', 'fish_squid', 'fish_boot'] },
+      { id: 'cast', name: '찌 바라보며 기다리기', icon: '🎣', seconds: 14, motion: '찌가 움직이길 기다리는 중', description: '두 번에 한 번쯤 잡혀요 · 잡은 물고기는 보관함에 · 휴식 +12', finds: ['fish_tuna', 'fish_sardine', 'fish_sardine', 'fish_snapper', 'fish_mackerel', 'fish_mackerel', 'fish_puffer', 'fish_squid', 'fish_boot'] },
+      { id: 'deep', name: '먼 바다로 참치 낚시', icon: '🐟', seconds: 20, motion: '낚싯줄을 길게 던지고 버티는 중', description: '큰 물고기가 잘 잡혀요 · 참치를 노려봐요 · 휴식 +12', finds: ['fish_tuna', 'fish_tuna', 'fish_mackerel', 'fish_snapper'] },
     ],
     placeAvatar: station => {
       // Sit at the seaward end of the little deck, facing the sea (+z of the deck).
@@ -678,6 +681,20 @@ export const TIMED_ACTIVITIES: TimedActivityDef[] = [
     },
     returnAvatar: station => inFront(station, 1.3),
     complete: (prev, course, _s, _r, now) => ({ patch: { stats: addRest(prev, 8, now) }, message: `${course.icon} ${course.name} 한 병 원샷! 톡 쏘고 달콤해요 · 휴식 +8` }),
+  },
+  {
+    id: 'icebox',
+    stationItemIds: ['ice_box'],
+    pose: 'ACT',
+    verb: '시원한 음료 꺼내 마시기',
+    storyEvent: 'sipped',
+    courses: ICEBOX_DRINKS.map(d => ({ id: d.id, name: d.name, icon: d.icon, seconds: 6, motion: '얼음 사이에서 꺼내 꿀꺽꿀꺽', description: '휴식 +8' })),
+    placeAvatar: station => {
+      const a = station.rotation[1];
+      return { position: [station.position[0] + Math.sin(a) * 0.8, 0, station.position[2] + Math.cos(a) * 0.8], rotation: [0, a + Math.PI, 0] };
+    },
+    returnAvatar: station => inFront(station, 1.3),
+    complete: (prev, course, _s, _r, now) => ({ patch: { stats: addRest(prev, 8, now) }, message: `${course.icon} 얼음장처럼 시원한 ${course.name}! · 휴식 +8` }),
   },
   {
     id: 'soak',

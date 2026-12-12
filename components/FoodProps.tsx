@@ -192,19 +192,36 @@ function KidsMeal() {
 
 /** Tuna nigiri on a long wooden geta board, with pink ginger and a dab of wasabi. */
 function TunaSushi() {
+  // Wooden geta board: three akami nigiri with glossy draped slices, knife-scored grain and a nori-free
+  // rice bed; a ginger fan, a wasabi leaf and a soy dish with chopsticks on a rest.
   return <group rotation={[0, -0.2, 0]}>
-    <mesh position={[0, 0.035, 0]}><boxGeometry args={[0.56, 0.04, 0.22]} />{M('#d9b07a', 0.8)}</mesh>
-    {[-0.2, 0.2].map(x => <mesh key={x} position={[x, 0.008, 0]}><boxGeometry args={[0.04, 0.03, 0.2]} />{M('#b98d58', 0.8)}</mesh>)}
-    {[-0.15, 0, 0.15].map((x, i) => <group key={x} position={[x, 0.075, 0]} rotation={[0, (i - 1) * 0.08, 0]}>
-      {/* Rice pillow */}
-      <mesh scale={[1, 0.6, 0.62]}><capsuleGeometry args={[0.04, 0.06, 6, 12]} />{M('#fffdf6', 0.9)}</mesh>
-      {/* Glossy ruby-red tuna slice draped over the top, with pale fat lines */}
-      <mesh position={[0, 0.032, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.45, 1, 0.75]}><capsuleGeometry args={[0.05, 0.06, 6, 12]} />{M('#e0455a', 0.25)}</mesh>
-      {[-0.02, 0.015].map(dx => <mesh key={dx} position={[dx, 0.054, 0]} rotation={[0, 0, 0.5]}><boxGeometry args={[0.004, 0.002, 0.07]} />{M('#ff9aa8', 0.3)}</mesh>)}
+    <mesh position={[0, 0.045, 0]}><boxGeometry args={[0.6, 0.04, 0.24]} />{M('#e2bf8a', 0.8)}</mesh>
+    {[-0.21, 0.21].map(x => <mesh key={x} position={[x, 0.012, 0]}><boxGeometry args={[0.045, 0.03, 0.22]} />{M('#c49a62', 0.8)}</mesh>)}
+    {Array.from({ length: 5 }, (_, i) => <mesh key={`g${i}`} position={[0, 0.066, -0.1 + i * 0.05]}><boxGeometry args={[0.6, 0.002, 0.003]} />{M('#d4ad76', 0.9)}</mesh>)}
+    {[-0.16, -0.02, 0.12].map((x, i) => <group key={x} position={[x, 0.09, 0]} rotation={[0, 0.35 + (i - 1) * 0.06, 0]}>
+      {/* Rice pillow with a few visible grains */}
+      <mesh scale={[1, 0.62, 0.6]}><capsuleGeometry args={[0.042, 0.07, 6, 14]} />{M('#fffdf6', 0.95)}</mesh>
+      {Array.from({ length: 8 }, (_, k) => <mesh key={k} position={[Math.cos(k * 1.7) * 0.045, -0.005 + (k % 3) * 0.008, Math.sin(k * 1.7) * 0.026]} rotation={[k, k * 2, 0]} scale={[1, 0.5, 0.5]}><sphereGeometry args={[0.008, 6, 4]} />{M('#ffffff', 0.9)}</mesh>)}
+      {/* Tuna slice: thick, curved over the rice, deep red with lighter sinew stripes */}
+      <group position={[0, 0.03, 0]}>
+        <mesh rotation={[0, 0, Math.PI / 2]} scale={[0.42, 1.08, 0.82]}><capsuleGeometry args={[0.05, 0.075, 8, 16]} />{M('#c8243c', 0.18)}</mesh>
+        {[-0.035, -0.01, 0.015, 0.04].map((dx, k) => <mesh key={dx} position={[dx, 0.021, 0]} rotation={[0, 0.45, 0]}><boxGeometry args={[0.004, 0.003, 0.085]} />{M(k % 2 ? '#e8707e' : '#dd5868', 0.3)}</mesh>)}
+        <mesh position={[0.01, 0.024, -0.012]} scale={[1.6, 0.2, 0.5]}><sphereGeometry args={[0.02, 8, 6]} />{M('#ffffff', 0.1, { transparent: true, opacity: 0.35 })}</mesh>
+      </group>
     </group>)}
-    {/* Pickled ginger and wasabi */}
-    <group position={[0.23, 0.06, 0.06]}>{[0, 1, 2].map(i => <mesh key={i} position={[i * 0.008, i * 0.006, 0]} rotation={[-0.4, i * 0.8, 0]} scale={[1, 0.25, 1]}><sphereGeometry args={[0.025, 10, 6]} />{M('#ffc3c8', 0.4)}</mesh>)}</group>
-    <mesh position={[0.23, 0.065, -0.05]} scale={[1, 0.7, 1]}><sphereGeometry args={[0.018, 10, 8]} />{M('#9ccf55', 0.6)}</mesh>
+    {/* Pickled ginger fan and a wasabi dab on a little leaf */}
+    <group position={[0.24, 0.07, 0.06]}>{[0, 1, 2, 3].map(i => <mesh key={i} position={[i * 0.006, i * 0.005, 0]} rotation={[-0.5, i * 0.5, 0]} scale={[1, 0.18, 0.8]}><sphereGeometry args={[0.026, 12, 6]} />{M('#ffc3c8', 0.35)}</mesh>)}</group>
+    <mesh position={[0.24, 0.068, -0.05]} rotation={[-Math.PI / 2, 0, 0.4]} scale={[1, 1.8, 1]}><circleGeometry args={[0.025, 10]} /><meshStandardMaterial color="#4f9a3a" side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0.24, 0.078, -0.05]} rotation={[0, 0.5, 0]} scale={[1, 0.65, 1]}><coneGeometry args={[0.018, 0.025, 10]} />{M('#9ccf55', 0.6)}</mesh>
+    {/* Soy dish and chopsticks */}
+    <group position={[-0.05, 0.0, 0.22]}>
+      <mesh position={[0, 0.015, 0]}><cylinderGeometry args={[0.05, 0.04, 0.03, 18]} />{M('#ffffff', 0.3)}</mesh>
+      <mesh position={[0, 0.027, 0]}><cylinderGeometry args={[0.042, 0.042, 0.004, 18]} />{M('#3a1f12', 0.1)}</mesh>
+    </group>
+    <group position={[0.15, 0.015, 0.2]} rotation={[0, 0.15, 0]}>
+      {[-0.012, 0.012].map(z => <mesh key={z} position={[0, 0.012, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.005, 0.008, 0.3, 6]} />{M('#2b2b2e', 0.4)}</mesh>)}
+      <mesh position={[-0.1, 0.005, 0]}><boxGeometry args={[0.02, 0.012, 0.05]} />{M('#b8d9e8', 0.3)}</mesh>
+    </group>
   </group>;
 }
 
@@ -212,7 +229,7 @@ function TunaSushi() {
 function SpamMusubi() {
   return <SideTable>
     <Plate r={0.25} color="#fff4e0" rim="#ffd9a8" />
-    {[[-0.09, 0.2], [0.09, -0.15]].map(([x, r], i) => <group key={i} position={[x, 0.03, 0]} rotation={[0, r, 0]}>
+    {[[-0.15, 0.25], [0, -0.05], [0.15, -0.3]].map(([x, r], i) => <group key={i} position={[x, 0.03, i === 1 ? -0.03 : 0.03]} rotation={[0, r, 0]} scale={0.85}>
       <mesh position={[0, 0.045, 0]}><boxGeometry args={[0.13, 0.08, 0.2]} />{M('#fffdf6', 0.9)}</mesh>
       <mesh position={[0, 0.1, 0]}><boxGeometry args={[0.135, 0.03, 0.205]} />{M('#e8826a', 0.45)}</mesh>
       {[-0.05, 0, 0.05].map(z => <mesh key={z} position={[0, 0.116, z]}><boxGeometry args={[0.12, 0.002, 0.008]} />{M('#9a4a32', 0.6)}</mesh>)}

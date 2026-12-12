@@ -7,7 +7,7 @@ import { useFrame } from '@react-three/fiber';
  * (plate radius ~0.25, resting on y = 0, front = +z). Every layer is a solid shape with a clear
  * height gap above the one below, so nothing z-fights or pokes through at table size.
  */
-export const CLASSIC_DISH_IDS = ['pasta', 'omelet', 'riceball', 'grilled_fish', 'tteokbokki', 'takoyaki', 'shabu', 'ramen', 'med_salad', 'tomato_soup', 'tom_yum', 'lemon_pasta'];
+export const CLASSIC_DISH_IDS = ['pasta', 'omelet', 'riceball', 'grilled_fish', 'tteokbokki', 'takoyaki', 'shabu', 'ramen', 'med_salad', 'tomato_soup', 'tom_yum', 'lemon_pasta', 'seafood_boil', 'steak', 'coconut_shrimp'];
 
 const M = (color: string, rough = 0.5, extra: Record<string, unknown> = {}) => <meshStandardMaterial color={color} roughness={rough} {...extra} />;
 
@@ -242,6 +242,76 @@ function LemonPasta() {
   </group>;
 }
 
+function Crab({ s = 1 }: { s?: number }) {
+  return <group scale={s}>
+    <mesh scale={[1, 0.45, 0.8]}><sphereGeometry args={[0.08, 16, 10]} />{M('#e8502e', 0.4)}</mesh>
+    {[-1, 1].map(side => <group key={side}>
+      {[0, 1, 2].map(k => <mesh key={k} position={[side * 0.085, -0.01, -0.03 + k * 0.03]} rotation={[0, side * (0.3 - k * 0.3), side * 0.8]}><capsuleGeometry args={[0.009, 0.06, 4, 6]} />{M('#e04a2a', 0.4)}</mesh>)}
+      <mesh position={[side * 0.07, 0.01, 0.08]} rotation={[0, 0, side * 0.3]} scale={[1, 0.7, 1.2]}><sphereGeometry args={[0.03, 10, 8]} />{M('#e8502e', 0.4)}</mesh>
+    </group>)}
+    {[-0.02, 0.02].map(x => <mesh key={x} position={[x, 0.04, 0.05]}><sphereGeometry args={[0.008, 6, 5]} />{M('#1b1b1b', 0.2)}</mesh>)}
+  </group>;
+}
+
+/** Seafood boil dumped on butcher paper: crab, shrimp, corn, potatoes, sausage, lemon, Cajun dusting. */
+function SeafoodBoil() {
+  return <group>
+    <mesh position={[0, 0.005, 0]}><boxGeometry args={[0.6, 0.01, 0.42]} />{M('#d9b98a', 0.95)}</mesh>
+    <group position={[0, 0.045, -0.02]}><Crab s={1.3} /></group>
+    {[[0.16, 0.08, 0.3], [0.19, -0.06, -0.4], [-0.15, 0.1, 1.2], [0.05, 0.13, 2.2], [-0.2, -0.08, 2.8]].map(([x, z, r], i) => <mesh key={`s${i}`} position={[x, 0.03, z]} rotation={[Math.PI / 2, 0, r]}><torusGeometry args={[0.03, 0.016, 8, 12, Math.PI * 1.4]} />{M('#ff7a4a', 0.4)}</mesh>)}
+    {[[-0.17, -0.1, 0.4], [0.13, -0.15, -0.3]].map(([x, z, r], i) => <group key={`c${i}`} position={[x, 0.03, z]} rotation={[0, r, Math.PI / 2]}>
+      <mesh><capsuleGeometry args={[0.028, 0.07, 6, 10]} />{M('#ffd84a', 0.5)}</mesh>
+      {Array.from({ length: 5 }, (_, k) => <mesh key={k} position={[0.02, -0.04 + k * 0.02, 0]}><boxGeometry args={[0.006, 0.004, 0.05]} />{M('#e8b52a')}</mesh>)}
+    </group>)}
+    {[[-0.05, 0.14], [0.22, 0.12], [-0.22, 0.02]].map(([x, z], i) => <mesh key={`p${i}`} position={[x, 0.03, z]} scale={[1, 0.8, 1]}><sphereGeometry args={[0.03, 10, 8]} />{M('#e8c78a', 0.7)}</mesh>)}
+    {[[0.06, -0.15], [-0.1, 0.05]].map(([x, z], i) => <mesh key={`k${i}`} position={[x, 0.025, z]} rotation={[0, i, 0]}><cylinderGeometry args={[0.022, 0.022, 0.018, 12]} />{M('#b4532a', 0.5)}</mesh>)}
+    <mesh position={[0.24, 0.025, -0.15]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.03, 0.03, 0.025, 14, 1, false, 0, Math.PI]} />{M('#ffe14d', 0.35)}</mesh>
+    {Array.from({ length: 18 }, (_, i) => <mesh key={`d${i}`} position={[Math.cos(i * 2.3) * 0.2, 0.06, Math.sin(i * 2.3) * 0.14]}><sphereGeometry args={[0.004, 4, 3]} />{M('#c0392b')}</mesh>)}
+    <Steam y={0.1} />
+  </group>;
+}
+
+/** Steak on a wooden board: seared crust, sliced to show a pink centre, butter, asparagus and fries. */
+function Steak() {
+  return <group>
+    <mesh position={[0, 0.02, 0]}><boxGeometry args={[0.56, 0.04, 0.36]} />{M('#b98a5a', 0.8)}</mesh>
+    <group position={[-0.03, 0.07, 0]}>
+      <mesh scale={[1.25, 0.42, 0.9]}><sphereGeometry args={[0.12, 20, 12]} />{M('#6b3420', 0.55)}</mesh>
+      {[-0.07, -0.02, 0.03, 0.08].map(x => <mesh key={x} position={[x, 0.048, 0]} rotation={[0, 0.5, 0]}><boxGeometry args={[0.008, 0.004, 0.16]} />{M('#3a1a0e', 0.9)}</mesh>)}
+      {/* Two cut slices leaning off the end, pink inside */}
+      {[0, 1].map(i => <group key={i} position={[0.17 + i * 0.045, -0.005, 0.02]} rotation={[0, 0, -0.35]}>
+        <mesh><boxGeometry args={[0.035, 0.085, 0.14]} />{M('#6b3420', 0.55)}</mesh>
+        <mesh position={[0.018, 0, 0]}><boxGeometry args={[0.002, 0.065, 0.12]} />{M('#e0707a', 0.4)}</mesh>
+      </group>)}
+      <mesh position={[-0.02, 0.055, 0.01]} rotation={[0, 0.4, 0]}><boxGeometry args={[0.04, 0.018, 0.04]} />{M('#ffe58a', 0.3)}</mesh>
+      <mesh position={[0.02, 0.06, -0.03]} rotation={[0.3, 0, 0.5]}><boxGeometry args={[0.004, 0.06, 0.02]} />{M('#4f8a3a')}</mesh>
+    </group>
+    {[0, 1, 2, 3].map(i => <mesh key={`a${i}`} position={[-0.12 + i * 0.02, 0.055, -0.13]} rotation={[0, 0.2, Math.PI / 2]}><cylinderGeometry args={[0.009, 0.011, 0.2, 6]} />{M('#6aa84f')}</mesh>)}
+    {Array.from({ length: 7 }, (_, i) => <mesh key={`f${i}`} position={[0.18 + (i % 3) * 0.02, 0.05 + (i % 2) * 0.01, -0.1 + i * 0.012]} rotation={[0.3, i, 0.5]}><boxGeometry args={[0.014, 0.014, 0.08]} />{M('#f2c25a', 0.6)}</mesh>)}
+    <mesh position={[0.21, 0.055, 0.14]}><cylinderGeometry args={[0.028, 0.024, 0.03, 12]} />{M('#ffffff')}</mesh>
+    <mesh position={[0.21, 0.071, 0.14]}><cylinderGeometry args={[0.024, 0.024, 0.004, 12]} />{M('#d8322b', 0.2)}</mesh>
+    <Steam y={0.13} />
+  </group>;
+}
+
+/** Coconut shrimp: shaggy golden fried shrimp in a coconut-shell bowl with a sweet chilli dip. */
+function CoconutShrimp() {
+  return <group>
+    <Plate r={0.26} color="#fff6e8" rim="#f3d9a4" />
+    {Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * Math.PI * 1.4 - 0.4; return <group key={i} position={[Math.cos(a) * 0.12 - 0.03, 0.06, Math.sin(a) * 0.12]} rotation={[0, -a, 0]}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.04, 0.022, 8, 14, Math.PI * 1.3]} />{M('#e8b05a', 0.9)}</mesh>
+      {Array.from({ length: 6 }, (_, k) => <mesh key={k} position={[Math.cos(k) * 0.04, 0.015, Math.sin(k) * 0.04]} rotation={[k, k * 2, 0]}><boxGeometry args={[0.02, 0.004, 0.006]} />{M('#fff6e0', 0.9)}</mesh>)}
+      <mesh position={[0.035, 0, -0.03]} rotation={[0, 0.6, 0]} scale={[1, 0.3, 1]}><coneGeometry args={[0.02, 0.03, 6]} />{M('#ff5a3a', 0.4)}</mesh>
+    </group>; })}
+    <group position={[0.13, 0.03, 0.12]}>
+      <mesh><sphereGeometry args={[0.055, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} />{M('#7a5236', 0.9, { side: THREE.DoubleSide })}</mesh>
+      <mesh position={[0, -0.005, 0]}><cylinderGeometry args={[0.05, 0.05, 0.004, 16]} />{M('#ff6a3a', 0.2)}</mesh>
+    </group>
+    <mesh position={[-0.16, 0.035, 0.12]} rotation={[0, 0.4, 0]}><cylinderGeometry args={[0.03, 0.03, 0.02, 14, 1, false, 0, Math.PI]} />{M('#8fd14f', 0.4)}</mesh>
+    <mesh position={[0.0, 0.04, -0.17]} rotation={[-Math.PI / 2, 0, 0.3]} scale={[1, 1.8, 1]}><circleGeometry args={[0.04, 10]} /><meshStandardMaterial color="#4f9a3a" side={THREE.DoubleSide} /></mesh>
+  </group>;
+}
+
 export function ClassicDish({ meal }: { meal: string }) {
   switch (meal) {
     case 'ramen': return <Ramen />;
@@ -250,6 +320,9 @@ export function ClassicDish({ meal }: { meal: string }) {
     case 'shabu': return <Shabu />;
     case 'med_salad': return <MedSalad />;
     case 'pasta': return <Pasta />;
+    case 'seafood_boil': return <SeafoodBoil />;
+    case 'steak': return <Steak />;
+    case 'coconut_shrimp': return <CoconutShrimp />;
     case 'lemon_pasta': return <LemonPasta />;
     case 'omelet': return <Omelet />;
     case 'riceball': return <RiceBalls />;
