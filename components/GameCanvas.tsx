@@ -47,7 +47,7 @@ import { applyToonStyle } from './toonStyle';
 // Candy-pastel toon look for every standard material (see toonStyle.ts).
 applyToonStyle();
 import { ACTIVITY_ITEMS } from '../services/retreatActivities';
-import { SoftBoxGeometry, ShellNecklace, Hem, legModeFor, FancyBoot, RoundTorsoGeometry, BAND_ROUND, TUBE_ROUND, CurvedPrintGeometry } from './character/CharacterFit';
+import { SoftBoxGeometry, ShellNecklace, Hem, legModeFor, FancyBoot, RoundTorsoGeometry, BAND_ROUND, TUBE_ROUND, CurvedPrintGeometry, BodyShellGeometry } from './character/CharacterFit';
 import { SWIM_OUTFITS } from '../services/wardrobe';
 import { SCurlHair, HairShell, LONG_SHELL, BOB_SHELL, SHORT_SHELL, PIXIE_SHELL, Ponytail, TopBun } from './character/HairSCurl';
 import WindLeaves from './WindLeaves';
@@ -4172,10 +4172,10 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
-                    <mesh position={[0, -0.02, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.02, torsoHeight - 0.06, torsoDepth + 0.03]} /><meshToonMaterial color={c} /></mesh>
+                    <mesh position={[0, -0.02, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.02} y0={(-0.02) - (torsoHeight - 0.06) / 2} y1={(-0.02) + (torsoHeight - 0.06) / 2} mw={0.0100} md={0.0150} /><meshToonMaterial color={c} /></mesh>
                     {[-1, 1].map(side => <mesh key={side} position={[side * (shoulderWidth / 2 - 0.06), torsoHeight / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.03, 0.07, torsoDepth + 0.04]} /><meshToonMaterial color={dark} /></mesh>)}
                     <mesh position={[0, torsoHeight / 2 - 0.08, torsoDepth / 2 + 0.017]}><boxGeometry args={[0.12, 0.006, 0.004]} /><meshToonMaterial color={dark} /></mesh>
-                    <mesh position={[0, -0.25, 0]}><RoundTorsoGeometry args={[shoulderWidth - 0.04, 0.08, torsoDepth + 0.025]} opts={BAND_ROUND} /><meshToonMaterial color={c} /></mesh>
+                    <mesh position={[0, -0.25, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.25} y0={(-0.25) - (0.08) / 2} y1={(-0.25) + (0.08) / 2} mw={0.0060} md={0.0125} /><meshToonMaterial color={c} /></mesh>
                 </group>
             );
         }
@@ -4183,9 +4183,9 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
-                    <mesh position={[0, 0.1, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.02, 0.14, torsoDepth + 0.04]} opts={BAND_ROUND} /><meshToonMaterial color="#8a5a3c" /></mesh>
+                    <mesh position={[0, 0.1, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={0.1} y0={(0.1) - (0.14) / 2} y1={(0.1) + (0.14) / 2} mw={0.0100} md={0.0200} /><meshToonMaterial color="#8a5a3c" /></mesh>
                     <mesh position={[0, 0.1, torsoDepth / 2 + 0.022]}><sphereGeometry args={[0.016, 8, 6]} /><meshToonMaterial color="#d9b27a" /></mesh>
-                    <mesh position={[0, -0.22, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.01, 0.12, torsoDepth + 0.01]} opts={BAND_ROUND} /><meshToonMaterial color="#8a5a3c" /></mesh>
+                    <mesh position={[0, -0.22, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.22} y0={(-0.22) - (0.12) / 2} y1={(-0.22) + (0.12) / 2} mw={0.0060} md={0.0080} /><meshToonMaterial color="#8a5a3c" /></mesh>
                     {[-1, 1].map(side => <mesh key={side} position={[side * (shoulderWidth / 2 + 0.008), -0.2, 0.02]}><sphereGeometry args={[0.014, 8, 6]} /><meshToonMaterial color="#d9b27a" /></mesh>)}
                 </group>
             );
@@ -4199,11 +4199,11 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
                     {/* Bikini Top (continuous wrap) */}
                     <mesh position={[0, 0.1, 0]}>
-                        <RoundTorsoGeometry args={[shoulderWidth + 0.02, 0.15, torsoDepth + 0.04]} opts={BAND_ROUND} />
+                        <BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={0.1} y0={(0.1) - (0.15) / 2} y1={(0.1) + (0.15) / 2} mw={0.0100} md={0.0200} />
                         <meshToonMaterial color="#ff69b4" />
                     </mesh>
                     {/* Bikini Bottom */}
-                    <mesh position={[0, -0.22, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.01, 0.12, torsoDepth + 0.01]} opts={BAND_ROUND} /><meshToonMaterial color="#ff69b4" /></mesh>
+                    <mesh position={[0, -0.22, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.22} y0={(-0.22) - (0.12) / 2} y1={(-0.22) + (0.12) / 2} mw={0.0060} md={0.0080} /><meshToonMaterial color="#ff69b4" /></mesh>
                 </group>
             );
         case 'SKY_BIKINI_SKIRT':
@@ -4213,7 +4213,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
                     {/* Bikini Top */}
                     <mesh position={[0, 0.1, 0]}>
-                        <RoundTorsoGeometry args={[shoulderWidth + 0.02, 0.15, torsoDepth + 0.04]} opts={BAND_ROUND} />
+                        <BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={0.1} y0={(0.1) - (0.15) / 2} y1={(0.1) + (0.15) / 2} mw={0.0100} md={0.0200} />
                         <meshToonMaterial color="#7ecbff" />
                     </mesh>
                     {/* Skirt (fitted) — also covers the bikini bottom */}
@@ -4227,12 +4227,12 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
                     {/* Bikini Top */}
                     <mesh position={[0, 0.1, 0]}>
-                        <RoundTorsoGeometry args={[shoulderWidth + 0.02, 0.15, torsoDepth + 0.04]} opts={BAND_ROUND} />
+                        <BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={0.1} y0={(0.1) - (0.15) / 2} y1={(0.1) + (0.15) / 2} mw={0.0100} md={0.0200} />
                         <meshToonMaterial color="#9077ee" />
                     </mesh>
                     {/* Bikini Bottom */}
                     <mesh position={[0, -0.25, 0]}>
-                        <RoundTorsoGeometry args={[shoulderWidth + 0.01, 0.1, torsoDepth + 0.01]} opts={BAND_ROUND} />
+                        <BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.25} y0={(-0.25) - (0.1) / 2} y1={(-0.25) + (0.1) / 2} mw={0.0060} md={0.0080} />
                         <meshToonMaterial color="#9077ee" />
                     </mesh>
                     {/* Gradient Skirt (fitted) */}
@@ -4248,35 +4248,35 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                         <shapeGeometry args={[checkMarkShape]} />
                         <meshBasicMaterial color="white" side={THREE.DoubleSide} />
                     </mesh>
-                    <mesh position={[0, -0.25, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.01, 0.1, torsoDepth + 0.01]} opts={BAND_ROUND} /><meshToonMaterial color="#2d3436" /></mesh>
+                    <mesh position={[0, -0.25, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.25} y0={(-0.25) - (0.1) / 2} y1={(-0.25) + (0.1) / 2} mw={0.0060} md={0.0080} /><meshToonMaterial color="#2d3436" /></mesh>
                 </group>
             );
         case 'BLACK_BOXERS':
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
-                    <mesh position={[0, -0.25, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.01, 0.15, torsoDepth + 0.01]} opts={BAND_ROUND} /><meshToonMaterial color="#2d3436" /></mesh>
+                    <mesh position={[0, -0.25, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.25} y0={(-0.25) - (0.15) / 2} y1={(-0.25) + (0.15) / 2} mw={0.0060} md={0.0080} /><meshToonMaterial color="#2d3436" /></mesh>
                 </group>
             );
         case 'BLACK_RASHGUARD':
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color="#2d3436" /></mesh>
-                    <mesh position={[0, -0.25, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.01, 0.1, torsoDepth + 0.01]} opts={BAND_ROUND} /><meshToonMaterial color="#2d3436" /></mesh>
+                    <mesh position={[0, -0.25, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.25} y0={(-0.25) - (0.1) / 2} y1={(-0.25) + (0.1) / 2} mw={0.0060} md={0.0080} /><meshToonMaterial color="#2d3436" /></mesh>
                 </group>
             );
         case 'JEANS_BLOUSE': 
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color="white" /></mesh>
-                    <mesh position={[0, -0.25, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.02, 0.1, torsoDepth + 0.02]} opts={BAND_ROUND} /><meshToonMaterial color="#3498db" /></mesh>
+                    <mesh position={[0, -0.25, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.25} y0={(-0.25) - (0.1) / 2} y1={(-0.25) + (0.1) / 2} mw={0.0100} md={0.0100} /><meshToonMaterial color="#3498db" /></mesh>
                 </group>
             );
         case 'YELLOW_SHORTS':
             return (
                 <group position={[0, bodyCenterY, 0]}>
                      <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color="#f1c40f" /></mesh>
-                     <mesh position={[0, -0.25, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.02, 0.1, torsoDepth + 0.02]} opts={BAND_ROUND} /><meshToonMaterial color="#333" /></mesh>
+                     <mesh position={[0, -0.25, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.25} y0={(-0.25) - (0.1) / 2} y1={(-0.25) + (0.1) / 2} mw={0.0100} md={0.0100} /><meshToonMaterial color="#333" /></mesh>
                 </group>
             );
         case 'GREEN_ONEPIECE': {
@@ -4291,7 +4291,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     </mesh>
                     {/* Dress bodice: full torso height so no skin edge shows through */}
                     <mesh position={[0, -0.005, 0]}>
-                        <RoundTorsoGeometry args={[shoulderWidth + 0.04, torsoHeight - 0.01, torsoDepth + 0.06]} />
+                        <BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.005} y0={(-0.005) - (torsoHeight - 0.01) / 2} y1={(-0.005) + (torsoHeight - 0.01) / 2} mw={0.0200} md={0.0300} />
                         <meshToonMaterial color="#6fbf4b" />
                     </mesh>
                     {/* Thin straps */}
@@ -4319,7 +4319,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     </mesh>
                     {/* Burgundy sweatshirt */}
                     <mesh position={[0, 0, 0]}>
-                        <RoundTorsoGeometry args={[shoulderWidth + 0.05, torsoHeight * 0.98, torsoDepth + 0.06]} />
+                        <BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={0} y0={(0) - (torsoHeight * 0.98) / 2} y1={(0) + (torsoHeight * 0.98) / 2} mw={0.0250} md={0.0300} />
                         <meshToonMaterial color="#7a1f2b" />
                     </mesh>
                     {/* Shoulder covers */}
@@ -4367,9 +4367,9 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
              return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
-                    <mesh position={[0, -0.02, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.04, torsoHeight - 0.04, torsoDepth + 0.06]} /><meshToonMaterial color="#1e1f24" /></mesh>
+                    <mesh position={[0, -0.02, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.02} y0={(-0.02) - (torsoHeight - 0.04) / 2} y1={(-0.02) + (torsoHeight - 0.04) / 2} mw={0.0200} md={0.0300} /><meshToonMaterial color="#1e1f24" /></mesh>
                     {[-1, 1].map(side => <mesh key={side} position={[side * (shoulderWidth / 2 - 0.055), torsoHeight / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.028, 0.07, torsoDepth + 0.07]} /><meshToonMaterial color="#1e1f24" /></mesh>)}
-                    <mesh position={[0, -0.06, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.06, 0.04, torsoDepth + 0.08]} opts={BAND_ROUND} /><meshToonMaterial color="#3a3c44" polygonOffset polygonOffsetFactor={-1} /></mesh>
+                    <mesh position={[0, -0.06, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.06} y0={(-0.06) - (0.04) / 2} y1={(-0.06) + (0.04) / 2} mw={0.0300} md={0.0400} /><meshToonMaterial color="#3a3c44" polygonOffset polygonOffsetFactor={-1} /></mesh>
                     <Hem color="#1e1f24" width={shoulderWidth + 0.08} depth={torsoDepth + 0.1} topY={-0.08} hipY={torsoHipY} below={0.22} legLength={legH} mode={legMode} />
                 </group>
              );
@@ -4378,10 +4378,10 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
-                    <mesh position={[0, -0.03, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.04, torsoHeight - 0.06, torsoDepth + 0.06]} /><meshToonMaterial color="#fffdf8" /></mesh>
+                    <mesh position={[0, -0.03, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.03} y0={(-0.03) - (torsoHeight - 0.06) / 2} y1={(-0.03) + (torsoHeight - 0.06) / 2} mw={0.0200} md={0.0300} /><meshToonMaterial color="#fffdf8" /></mesh>
                     {[-1, 1].map(side => <mesh key={side} position={[side * (shoulderWidth / 2 - 0.06), torsoHeight / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.022, 0.07, torsoDepth + 0.07]} /><meshToonMaterial color="#fffdf8" /></mesh>)}
                     {[0.12, 0.07, 0.02].map(y => <mesh key={y} position={[0, y, torsoDepth / 2 + 0.031]}><boxGeometry args={[shoulderWidth - 0.04, 0.006, 0.004]} /><meshToonMaterial color="#efe6d6" /></mesh>)}
-                    <mesh position={[0, -0.07, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.06, 0.03, torsoDepth + 0.08]} opts={BAND_ROUND} /><meshToonMaterial color="#f2d7c9" polygonOffset polygonOffsetFactor={-1} /></mesh>
+                    <mesh position={[0, -0.07, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.07} y0={(-0.07) - (0.03) / 2} y1={(-0.07) + (0.03) / 2} mw={0.0300} md={0.0400} /><meshToonMaterial color="#f2d7c9" polygonOffset polygonOffsetFactor={-1} /></mesh>
                     <Hem color="#fffdf8" width={shoulderWidth + 0.1} depth={torsoDepth + 0.12} topY={-0.08} hipY={torsoHipY} below={0.3} legLength={legH} mode={legMode} />
                 </group>
             );
@@ -4390,9 +4390,9 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
-                    <mesh position={[0, -0.06, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.04, torsoHeight - 0.14, torsoDepth + 0.06]} opts={TUBE_ROUND} /><meshToonMaterial color="#fff3e6" /></mesh>
+                    <mesh position={[0, -0.06, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.06} y0={(-0.06) - (torsoHeight - 0.14) / 2} y1={(-0.06) + (torsoHeight - 0.14) / 2} mw={0.0200} md={0.0300} /><meshToonMaterial color="#fff3e6" /></mesh>
                     {/* Ruffled neckline band sitting across the upper arms */}
-                    <mesh position={[0, 0.15, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.16, 0.07, torsoDepth + 0.08]} opts={BAND_ROUND} /><meshToonMaterial color="#fff3e6" /></mesh>
+                    <mesh position={[0, 0.15, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={0.15} y0={(0.15) - (0.07) / 2} y1={(0.15) + (0.07) / 2} mw={0.0800} md={0.0400} /><meshToonMaterial color="#fff3e6" /></mesh>
                     {Array.from({ length: 9 }, (_, i) => <mesh key={i} position={[-0.2 + i * 0.05, 0.11, torsoDepth / 2 + 0.045]} scale={[1, 0.7, 0.45]}><sphereGeometry args={[0.03, 8, 6]} /><meshToonMaterial color="#fff8ef" /></mesh>)}
                     <Hem color="#e7a9b6" width={shoulderWidth + 0.06} depth={torsoDepth + 0.09} topY={-0.12} hipY={torsoHipY} below={0.17} legLength={legH} mode={legMode} />
                 </group>
@@ -4402,13 +4402,13 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
-                    <mesh position={[0, -0.03, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.02, torsoHeight - 0.08, torsoDepth + 0.03]} /><meshToonMaterial color="#fbf3e6" /></mesh>
+                    <mesh position={[0, -0.03, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.03} y0={(-0.03) - (torsoHeight - 0.08) / 2} y1={(-0.03) + (torsoHeight - 0.08) / 2} mw={0.0100} md={0.0150} /><meshToonMaterial color="#fbf3e6" /></mesh>
                     {/* Cropped cardigan: back and sleeves-top panel, two front panels leaving a gap in the middle */}
-                    <mesh position={[0, 0.07, -0.01]}><RoundTorsoGeometry args={[shoulderWidth + 0.06, torsoHeight * 0.62, torsoDepth + 0.05]} /><meshToonMaterial color="#c9b3ef" /></mesh>
+                    <mesh position={[0, 0.07, -0.01]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={0.07} y0={(0.07) - (torsoHeight * 0.62) / 2} y1={(0.07) + (torsoHeight * 0.62) / 2} mw={0.0300} md={0.0250} /><meshToonMaterial color="#c9b3ef" /></mesh>
                     {/* Open front: the lace cami shows through a soft gap that follows the round body */}
-                    <mesh position={[0, 0.07, -0.01]}><CurvedPrintGeometry w={shoulderWidth + 0.06} h={torsoHeight * 0.62} d={torsoDepth + 0.05} size={0.075} sizeY={torsoHeight * 0.6} cy={0} lift={0.003} /><meshToonMaterial color="#fbf3e6" /></mesh>
+                    <mesh position={[0, 0, -0.01]}><CurvedPrintGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} size={0.075} sizeY={torsoHeight * 0.58} cy={0.07} lift={0.028} /><meshToonMaterial color="#fbf3e6" /></mesh>
                     {/* Ribbed hem and buttons */}
-                    <mesh position={[0, 0.07 - torsoHeight * 0.31, 0.005]}><RoundTorsoGeometry args={[shoulderWidth + 0.07, 0.035, torsoDepth + 0.07]} opts={BAND_ROUND} /><meshToonMaterial color="#b49ae6" /></mesh>
+                    <mesh position={[0, 0.07 - torsoHeight * 0.31, 0.005]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={0.07 - torsoHeight * 0.31} y0={(0.07 - torsoHeight * 0.31) - (0.035) / 2} y1={(0.07 - torsoHeight * 0.31) + (0.035) / 2} mw={0.0350} md={0.0350} /><meshToonMaterial color="#b49ae6" /></mesh>
                     {[0.12, 0.04, -0.04].map(y => <mesh key={y} position={[0.045, y, torsoDepth / 2 + 0.05]}><sphereGeometry args={[0.011, 8, 6]} /><meshToonMaterial color="#fff6e8" /></mesh>)}
                     
                     <Hem color="#f4ece0" width={shoulderWidth + 0.07} depth={torsoDepth + 0.09} topY={-0.1} hipY={torsoHipY} below={0.24} legLength={legH} mode={legMode} />
@@ -4419,9 +4419,9 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
-                    <mesh position={[0, -0.05, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.04, torsoHeight - 0.12, torsoDepth + 0.06]} opts={TUBE_ROUND} /><meshToonMaterial color="#b5e36b" /></mesh>
+                    <mesh position={[0, -0.05, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.05} y0={(-0.05) - (torsoHeight - 0.12) / 2} y1={(-0.05) + (torsoHeight - 0.12) / 2} mw={0.0200} md={0.0300} /><meshToonMaterial color="#b5e36b" /></mesh>
                     {[[-0.1, 0.02], [0.08, -0.06], [-0.02, -0.1], [0.11, 0.05]].map(([x, y], i) => <group key={i} position={[x, y, torsoDepth / 2 + 0.034]}>{[0, 1, 2, 3, 4].map(k => <mesh key={k} position={[Math.cos(k * 1.256) * 0.012, Math.sin(k * 1.256) * 0.012, 0]}><circleGeometry args={[0.01, 8]} /><meshBasicMaterial color="#ffffff" /></mesh>)}<mesh position={[0, 0, 0.001]}><circleGeometry args={[0.006, 8]} /><meshBasicMaterial color="#fff2a8" /></mesh></group>)}
-                    <mesh position={[0, torsoHeight / 2 - 0.065, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.055, 0.03, torsoDepth + 0.075]} opts={BAND_ROUND} /><meshToonMaterial color="#a6d65c" /></mesh>
+                    <mesh position={[0, torsoHeight / 2 - 0.065, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={torsoHeight / 2 - 0.065} y0={(torsoHeight / 2 - 0.065) - (0.03) / 2} y1={(torsoHeight / 2 - 0.065) + (0.03) / 2} mw={0.0275} md={0.0375} /><meshToonMaterial color="#a6d65c" /></mesh>
                     {[0.06, 0.02, -0.02].map(y => <mesh key={y} position={[0, y, torsoDepth / 2 + 0.032]}><boxGeometry args={[shoulderWidth - 0.03, 0.005, 0.004]} /><meshToonMaterial color="#9ccc55" /></mesh>)}
                     <Hem color="white" map={printTexture.lime} width={shoulderWidth + 0.1} depth={torsoDepth + 0.12} topY={-0.08} hipY={torsoHipY} below={0.26} legLength={legH} mode={legMode} />
                 </group>
@@ -4431,10 +4431,10 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
-                    <mesh position={[0, torsoHeight / 2 - torsoHeight * 0.28, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.035, torsoHeight * 0.56, torsoDepth + 0.05]} /><meshToonMaterial color="white" map={printTexture.blue} /></mesh>
-                    <mesh position={[0, torsoHeight / 2 - torsoHeight * 0.56, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.045, 0.025, torsoDepth + 0.06]} opts={BAND_ROUND} /><meshToonMaterial color="#4a7bd0" /></mesh>
+                    <mesh position={[0, torsoHeight / 2 - torsoHeight * 0.28, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={torsoHeight / 2 - torsoHeight * 0.28} y0={(torsoHeight / 2 - torsoHeight * 0.28) - (torsoHeight * 0.56) / 2} y1={(torsoHeight / 2 - torsoHeight * 0.28) + (torsoHeight * 0.56) / 2} mw={0.0175} md={0.0250} /><meshToonMaterial color="white" map={printTexture.blue} /></mesh>
+                    <mesh position={[0, torsoHeight / 2 - torsoHeight * 0.56, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={torsoHeight / 2 - torsoHeight * 0.56} y0={(torsoHeight / 2 - torsoHeight * 0.56) - (0.025) / 2} y1={(torsoHeight / 2 - torsoHeight * 0.56) + (0.025) / 2} mw={0.0225} md={0.0300} /><meshToonMaterial color="#4a7bd0" /></mesh>
                     {/* White shorts: waistband, seat and two short legs with rolled cuffs */}
-                    <mesh position={[0, -torsoHeight / 2 + 0.06, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.04, 0.12, torsoDepth + 0.05]} opts={BAND_ROUND} /><meshToonMaterial color="#fbfaf6" /></mesh>
+                    <mesh position={[0, -torsoHeight / 2 + 0.06, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-torsoHeight / 2 + 0.06} y0={(-torsoHeight / 2 + 0.06) - (0.12) / 2} y1={(-torsoHeight / 2 + 0.06) + (0.12) / 2} mw={0.0200} md={0.0250} /><meshToonMaterial color="#fbfaf6" /></mesh>
                     <mesh position={[0, -torsoHeight / 2 + 0.115, torsoDepth / 2 + 0.027]}><boxGeometry args={[shoulderWidth + 0.02, 0.012, 0.004]} /><meshToonMaterial color="#e7e3da" /></mesh>
                     {[-1, 1].map(sd => <group key={sd}>
                         <mesh position={[sd * 0.085, -torsoHeight / 2 - 0.04, 0]}><RoundTorsoGeometry args={[0.16, 0.13, torsoDepth * 0.8]} opts={BAND_ROUND} /><meshToonMaterial color="#fbfaf6" /></mesh>
@@ -4447,7 +4447,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
-                    <mesh position={[0, -0.02, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.03, torsoHeight - 0.06, torsoDepth + 0.04]} /><meshToonMaterial color="#8a5a3c" /></mesh>
+                    <mesh position={[0, -0.02, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.02} y0={(-0.02) - (torsoHeight - 0.06) / 2} y1={(-0.02) + (torsoHeight - 0.06) / 2} mw={0.0150} md={0.0200} /><meshToonMaterial color="#8a5a3c" /></mesh>
                     {[-1, 1].map(side => <mesh key={side} position={[side * (shoulderWidth / 2 - 0.07), torsoHeight / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.045, 0.07, torsoDepth + 0.05]} /><meshToonMaterial color="#8a5a3c" /></mesh>)}
                     {[-0.08, -0.04, 0, 0.04, 0.08].map(x => <mesh key={x} position={[x, 0.02, torsoDepth / 2 + 0.021]}><boxGeometry args={[0.004, torsoHeight - 0.14, 0.003]} /><meshToonMaterial color="#7a4d31" /></mesh>)}
                     <Hem color="#d9c9f2" width={shoulderWidth + 0.1} depth={torsoDepth + 0.12} topY={-0.1} hipY={torsoHipY} below={0.34} legLength={legH} mode={legMode} />
@@ -4462,7 +4462,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
-                    <mesh position={[0, -0.02, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.03, torsoHeight - 0.06, torsoDepth + 0.04]} /><meshToonMaterial color="#7cc35a" /></mesh>
+                    <mesh position={[0, -0.02, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.02} y0={(-0.02) - (torsoHeight - 0.06) / 2} y1={(-0.02) + (torsoHeight - 0.06) / 2} mw={0.0150} md={0.0200} /><meshToonMaterial color="#7cc35a" /></mesh>
                     {[-1, 1].map(side => <mesh key={side} position={[side * (shoulderWidth / 2 - 0.07), torsoHeight / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.05, 0.07, torsoDepth + 0.05]} /><meshToonMaterial color="#7cc35a" /></mesh>)}
                     {[-0.08, -0.04, 0, 0.04, 0.08].map(x => <mesh key={x} position={[x, 0.02, torsoDepth / 2 + 0.021]}><boxGeometry args={[0.004, torsoHeight - 0.14, 0.003]} /><meshToonMaterial color="#6aae4a" /></mesh>)}
                     <Hem color="white" map={floralTexture} width={shoulderWidth + 0.08} depth={torsoDepth + 0.1} topY={-0.1} hipY={torsoHipY} below={0.2} legLength={legH} mode={legMode} />
@@ -4472,8 +4472,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             // Heather-grey oversized hoodie with an arched "gpp" logo, ribbed hem and a hood.
             return (
                 <group position={[0, bodyCenterY, 0]}>
-                    <mesh position={[0, -0.01, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.05, torsoHeight + 0.02, torsoDepth + 0.06]} /><meshToonMaterial color="#b9bec4" /></mesh>
-                    <mesh position={[0, -torsoHeight / 2 - 0.01, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.04, 0.05, torsoDepth + 0.05]} opts={BAND_ROUND} /><meshToonMaterial color="#a6acb3" polygonOffset polygonOffsetFactor={-1} /></mesh>
+                    <mesh position={[0, -0.01, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.01} y0={(-0.01) - (torsoHeight + 0.02) / 2} y1={(-0.01) + (torsoHeight + 0.02) / 2} mw={0.0250} md={0.0300} /><meshToonMaterial color="#b9bec4" /></mesh>
+                    <mesh position={[0, -torsoHeight / 2 - 0.01, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-torsoHeight / 2 - 0.01} y0={(-torsoHeight / 2 - 0.01) - (0.05) / 2} y1={(-torsoHeight / 2 - 0.01) + (0.05) / 2} mw={0.0200} md={0.0250} /><meshToonMaterial color="#a6acb3" polygonOffset polygonOffsetFactor={-1} /></mesh>
                     {/* Hood resting on the back and the neckline */}
                     <mesh position={[0, torsoHeight / 2 - 0.01, -0.09]} rotation={[0.35, 0, 0]} scale={[1, 0.75, 0.9]}><sphereGeometry args={[0.14, 16, 12, 0, Math.PI * 2, 0, Math.PI / 1.6]} /><meshToonMaterial color="#b0b5bb" side={THREE.DoubleSide} /></mesh>
                     <mesh position={[0, torsoHeight / 2 - 0.005, 0.02]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.1, 0.022, 8, 20]} /><meshToonMaterial color="#a6acb3" /></mesh>
@@ -4486,9 +4486,9 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
-                    <mesh position={[0, -0.02, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.02, torsoHeight - 0.06, torsoDepth + 0.03]} /><meshToonMaterial map={neonGradientTexture} color="white" /></mesh>
+                    <mesh position={[0, -0.02, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.02} y0={(-0.02) - (torsoHeight - 0.06) / 2} y1={(-0.02) + (torsoHeight - 0.06) / 2} mw={0.0100} md={0.0150} /><meshToonMaterial map={neonGradientTexture} color="white" /></mesh>
                     {[-1, 1].map(side => <mesh key={side} position={[side * (shoulderWidth / 2 - 0.06), torsoHeight / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.03, 0.07, torsoDepth + 0.04]} /><meshToonMaterial color="#ff3fa4" /></mesh>)}
-                    <mesh position={[0, -0.25, 0]}><RoundTorsoGeometry args={[shoulderWidth - 0.04, 0.08, torsoDepth + 0.025]} opts={BAND_ROUND} /><meshToonMaterial color="#3bf0a0" /></mesh>
+                    <mesh position={[0, -0.25, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.25} y0={(-0.25) - (0.08) / 2} y1={(-0.25) + (0.08) / 2} mw={0.0060} md={0.0125} /><meshToonMaterial color="#3bf0a0" /></mesh>
                 </group>
             );
         case 'BLACK_SUIT':
@@ -4502,7 +4502,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color="white" /></mesh>
-                    <mesh position={[0, -0.25, 0]}><RoundTorsoGeometry args={[shoulderWidth + 0.02, 0.1, torsoDepth + 0.02]} opts={BAND_ROUND} /><meshToonMaterial color="#3498db" /></mesh>
+                    <mesh position={[0, -0.25, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.25} y0={(-0.25) - (0.1) / 2} y1={(-0.25) + (0.1) / 2} mw={0.0100} md={0.0100} /><meshToonMaterial color="#3498db" /></mesh>
                 </group>
             );
         case 'NAVY_HOODIE':

@@ -71,8 +71,10 @@ export const legModeFor = (pose: string): LegMode => pose === 'MEDITATE' ? 'cros
  *   hanging through the thighs and the seat.
  * A small polygon offset keeps it from flickering against the layers underneath.
  */
-export function Hem({ color, map, width, depth, topY, hipY, below, legLength, mode }: {
+export function Hem({ color, map, width, depth, topY, hipY, below, legLength, mode, straightTop }: {
   color: string; map?: THREE.Texture; width: number; depth: number; topY: number; hipY: number; below: number; legLength: number; mode: LegMode;
+  /** Wraps (towel, robe) that start at the chest: keep the top full width so the body never shows through. */
+  straightTop?: boolean;
 }) {
   const material = <meshToonMaterial color={color} map={map} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />;
   if (mode === 'cross') {
@@ -88,7 +90,7 @@ export function Hem({ color, map, width, depth, topY, hipY, below, legLength, mo
   if (mode !== 'seated') {
     const drop = mode === 'active' ? Math.min(below, 0.05) : below;
     const height = topY - hipY + drop;
-    return <mesh position={[0, topY - height / 2, 0]}><RoundTorsoGeometry args={[width, height, depth]} opts={SKIRT_ROUND} />{material}</mesh>;
+    return <mesh position={[0, topY - height / 2, 0]}><RoundTorsoGeometry args={[width, height, depth]} opts={straightTop ? WRAP_ROUND : SKIRT_ROUND} />{material}</mesh>;
   }
   const upper = topY - hipY;
   const forward = Math.min(below + 0.08, legLength - 0.06);
@@ -120,6 +122,7 @@ const bellyAt = (t: number, o: RoundOpts) => (o.belly ?? 0) * Math.pow(Math.sin(
 export const TUBE_ROUND: RoundOpts = { topRound: 0.12, topShrink: 0.9, botRound: 0.1, botShrink: 0.86, pear: 0.015, n: 2.6, belly: 0 };
 /** A-line skirt: straight at the waist, gently flared at the hem. */
 export const SKIRT_ROUND: RoundOpts = { topRound: 0.12, topShrink: 0.8, botRound: 0.06, botShrink: 0.94, pear: 0, n: 2.4, flare: 0.14 };
+export const WRAP_ROUND: RoundOpts = { topRound: 0.04, topShrink: 0.96, botRound: 0.06, botShrink: 0.94, pear: 0, n: 2.4, flare: 0.08 };
 export const BAND_ROUND: RoundOpts = { topRound: 0.2, topShrink: 0.94, botRound: 0.2, botShrink: 0.94, pear: 0, n: 2.6 };
 
 /** Half-width / half-depth scale at height fraction t (0 = bottom, 1 = top). */
@@ -183,6 +186,58 @@ export function CurvedPrintGeometry({ w, h, d, size, sizeY, cy, lift = 0.004 }: 
     g.computeVertexNormals();
     return g;
   }, [w, h, d, size, sizeY, cy, lift]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <primitive object={geometry} attach="geometry" />;
+}
+
+/**
+ * Clothing that follows the body: the round torso's own shape (w×h×d) between body heights y0..y1, pushed out by
+ * mw (sides) and md (front/back) so it always sits outside the skin — no skin poking through anywhere.
+ * Open edges get a small fabric lip that tucks back to the skin; edges at the very top/bottom close over the body.
+ * `at` is the mesh's own y position (the geometry is built in body coordinates and shifted by it).
+ */
+export function BodyShellGeometry({ w, h, d, y0, y1, at = 0, mw = 0.01, md = 0.012, opts = TORSO_ROUND }: { w: number; h: number; d: number; y0: number; y1: number; at?: number; mw?: number; md?: number; opts?: RoundOpts }) {
+  const geometry = useMemo(() => {
+    const lo = Math.max(y0, -h / 2), hi = Math.min(y1, h / 2);
+    const NA = 48, NV = Math.max(4, Math.round(((hi - lo) / h) * 28));
+    const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    const ring = (y: number, dw: number, dd: number, v: number) => {
+      const t = Math.min(1, Math.max(0, (y + h / 2) / h)), k = roundScale(t, opts), bl = bellyAt(t, opts);
+      const start = pos.length / 3;
+      for (let j = 0; j <= NA; j++) {
+        const th = Math.PI + (j / NA) * Math.PI * 2, c = Math.cos(th);
+        pos.push(se(Math.sin(th), opts.n) * ((w / 2) * k + dw), y - at, se(c, opts.n) * ((d / 2) * k + dd) + bl * Math.pow(Math.max(0, c), 1.5));
+        uv.push(j / NA, v);
+      }
+      return start;
+    };
+    const strip = (r0: number, r1: number) => { for (let j = 0; j < NA; j++) { const a = r0 + j, b = r1 + j; idx.push(a, a + 1, b, b, a + 1, b + 1); } };
+    const rings: number[] = [];
+    for (let i = 0; i <= NV; i++) rings.push(ring(lo + (i / NV) * (hi - lo), mw, md, i / NV));
+    for (let i = 0; i < NV; i++) strip(rings[i], rings[i + 1]);
+    const topClosed = hi >= h / 2 - 1e-4, botClosed = lo <= -h / 2 + 1e-4;
+    // Top edge
+    if (topClosed) {
+      const c = pos.length / 3; pos.push(0, h / 2 + md * 0.4 - at, 0); uv.push(0.5, 1);
+      for (let j = 0; j < NA; j++) idx.push(c, rings[NV] + j, rings[NV] + j + 1);
+    } else {
+      const edge = ring(hi, mw, md, 1), inner = ring(hi, 0.001, 0.001, 1);
+      strip(edge, inner);
+    }
+    // Bottom edge
+    if (botClosed) {
+      const c = pos.length / 3; pos.push(0, -h / 2 - md * 0.4 - at, 0); uv.push(0.5, 0);
+      for (let j = 0; j < NA; j++) idx.push(c, rings[0] + j + 1, rings[0] + j);
+    } else {
+      const edge = ring(lo, mw, md, 0), inner = ring(lo, 0.001, 0.001, 0);
+      strip(inner, edge);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  }, [w, h, d, y0, y1, at, mw, md, opts]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <primitive object={geometry} attach="geometry" />;
 }
