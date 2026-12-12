@@ -2753,6 +2753,17 @@ const SOCIAL_LINES: Record<SocialKind, string[]> = {
     photo: ['김치~ 📸', '찰칵! 인생샷 건졌다', '이건 추억 앨범에 저장!'],
 };
 
+/** Short T-shirt sleeve: a rounded cap over the shoulder that opens into a soft hem around the upper arm. */
+const SLEEVE_PROFILE = [[0.0, 0.03], [0.5, 0.026], [0.82, 0.008], [0.95, -0.03], [0.96, -0.07], [0.93, -0.105]];
+const TeeSleeve = ({ armW, color }: { armW: number; color: string }) => {
+    const geo = useMemo(() => new THREE.LatheGeometry(SLEEVE_PROFILE.map(([r, y]) => new THREE.Vector2(r * armW * 0.86, y)), 24), [armW]);
+    const hem = useMemo(() => new THREE.Color(color).multiplyScalar(0.93).getStyle(), [color]);
+    return <group position={[0, 0.005, 0]}>
+        <mesh geometry={geo}><meshToonMaterial color={color} side={THREE.DoubleSide} /></mesh>
+        <mesh position={[0, -0.105, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.93 * armW * 0.86, 0.006, 6, 24]} /><meshToonMaterial color={hem} /></mesh>
+    </group>;
+};
+
 /** A cocktail glass whose drink level drops slowly while it is being sipped. */
 const SippedGlass = ({ gradient }: { gradient: string[] }) => {
     const level = useRef<THREE.Group>(null);
@@ -4675,7 +4686,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                   <capsuleGeometry args={[armW * 0.58, taperH + armHUsed - armW * 0.9, 6, 14]} />
                   <meshToonMaterial color={getArmColor()} />
               </mesh>
-              {(avatar.outfit === 'MIX' || SWIM_OUTFITS.includes(avatar.outfit)) && avatar.top && mixSleeve(avatar.top) && <mesh position={[0, -0.045, 0]}><cylinderGeometry args={[armW * 0.72, armW * 0.78, 0.12, 14]} /><meshToonMaterial color={mixSleeve(avatar.top)!} /></mesh>}
+              {(avatar.outfit === 'MIX' || SWIM_OUTFITS.includes(avatar.outfit)) && avatar.top && mixSleeve(avatar.top) && <TeeSleeve armW={armW} color={mixSleeve(avatar.top)!} />}
               {avatar.outfit === 'BURGUNDY_SWEAT_JEAN_SKIRT' && (
                   <mesh position={[0, -(taperH + armHUsed) + 0.02, 0]}>
                       <SoftBoxGeometry args={[armW + 0.02, 0.05, armD + 0.02]} />
@@ -4705,7 +4716,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                   <capsuleGeometry args={[armW * 0.58, taperH + armHUsed - armW * 0.9, 6, 14]} />
                   <meshToonMaterial color={getArmColor()} />
               </mesh>
-              {(avatar.outfit === 'MIX' || SWIM_OUTFITS.includes(avatar.outfit)) && avatar.top && mixSleeve(avatar.top) && <mesh position={[0, -0.045, 0]}><cylinderGeometry args={[armW * 0.72, armW * 0.78, 0.12, 14]} /><meshToonMaterial color={mixSleeve(avatar.top)!} /></mesh>}
+              {(avatar.outfit === 'MIX' || SWIM_OUTFITS.includes(avatar.outfit)) && avatar.top && mixSleeve(avatar.top) && <TeeSleeve armW={armW} color={mixSleeve(avatar.top)!} />}
               {avatar.outfit === 'BURGUNDY_SWEAT_JEAN_SKIRT' && (
                   <mesh position={[0, -(taperH + armHUsed) + 0.02, 0]}>
                       <SoftBoxGeometry args={[armW + 0.02, 0.05, armD + 0.02]} />
@@ -4961,11 +4972,11 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             {!showRainHood && (
                 <group>
                     {/* Hair cap: high-res so the hairline where it meets the head is a smooth curve, not a jagged seam */}
-                    <mesh position={[0, 0.05, -0.05]}>
+                    <mesh position={[0, 0.05, -0.05]} visible={avatar.hairstyle !== 'SCURL_SOFT'}>
                         <sphereGeometry args={[0.235, 64, 40]} />
                         <meshToonMaterial color={hairColor} />
                     </mesh>
-                    <group visible={!isPixie}>
+                    <group visible={!isPixie && avatar.hairstyle !== 'SCURL_SOFT'}>
                         <mesh position={[-0.03, 0.08, 0.18]} rotation={[0.1, 0, 0.08]}>
                             <cylinderGeometry args={[0.012, 0.016, 0.16, 8]} />
                             <meshToonMaterial color={hairColor} />

@@ -2,57 +2,118 @@ import React, { useMemo } from 'react';
 import * as THREE from 'three';
 
 /**
- * Collarbone-length S-curl perm (중단발 S컬): soft strands fall around the back and sides of the head in a gentle
- * S wave and flip into a loose curl at the ends. Head-local coordinates (head radius ≈ 0.22, chin ≈ -0.22).
+ * Collarbone-length S-curl perm (중단발 S컬). Head-local coordinates (head radius ≈ 0.22).
  *
- * Each strand starts up at the crown and follows the skull (the base hair cap: centre C, radius ≈ 0.235) before
- * it falls, so there is no visible seam where the strands begin. `calm` is the sleek version: thinner strands
- * laid closer to the head, almost no wave and ends that tuck softly inward.
+ * Normal: soft strands fall around the back and sides in an S wave and flip at the ends.
+ * Calm (차분한): one smooth hair shell like a clay figure — it wraps the skull from the crown, has a
+ * side-swept fringe on the forehead, shallow strand grooves, and ends that curl softly inward.
  */
 const C = new THREE.Vector3(0, 0.05, -0.05);
+const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** Keep the hair just outside the head sphere (radius 0.22 at the origin) so it never sinks into the face. */
+const clear = (p: THREE.Vector3) => { const d = p.length(); if (p.y > -0.24 && d < 0.236) p.multiplyScalar(0.236 / Math.max(d, 1e-4)); return p; };
+
+function useCalmShell() {
+  return useMemo(() => {
+    const NA = 96, NV = 44, R = 0.247, L = 0.36;
+    const arc = R * Math.PI / 2;
+    const cols: THREE.Vector3[][] = [];
+    for (let i = 0; i <= NA; i++) {
+      // a: 0 = back of the head, ±π = the face.
+      const a = -Math.PI + (i / NA) * Math.PI * 2;
+      const hx = Math.sin(a), hz = -Math.cos(a);
+      const toFace = Math.abs(a); // π at the centre of the face
+      // Fringe: side-swept — it comes down near the brow on one side and lifts toward the part on the other.
+      const phi = a > 0 ? Math.PI - a : -(Math.PI + a); // -0.9..0.9 across the forehead
+      const fringeE = 0.24 + 0.17 * Math.max(-1, Math.min(1, phi / 0.9));
+      // Columns beside the cheeks fall full length; toward the face they end at the fringe line.
+      const k = ss(2.05, 2.55, toFace); // 0 = full length, 1 = fringe only
+      const fullLen = arc + L * (1 - 0.12 * ss(1.4, 2.05, toFace));
+      const fringeLen = R * (Math.PI / 2 - fringeE);
+      const S = fullLen * (1 - k) + fringeLen * k;
+      const groove = Math.cos(a * 16) * 0.0045;
+      const col: THREE.Vector3[] = [];
+      for (let j = 0; j <= NV; j++) {
+        const s = (j / NV) * S;
+        if (s <= arc) {
+          const e = Math.PI / 2 - s / R;
+          // A touch of volume over the crown, grooves growing toward the sides.
+          const r = R + 0.006 * Math.sin(Math.min(1, s / arc) * Math.PI) + groove * Math.min(1, s / arc);
+          // The fringe sits a little proud of the forehead.
+          const lift = k * ss(arc * 0.4, arc, s) * 0.012;
+          col.push(clear(new THREE.Vector3(hx * Math.cos(e) * (r + lift), C.y + Math.sin(e) * (r + lift), C.z + hz * Math.cos(e) * (r + lift))));
+        } else {
+          const u = (s - arc) / L;
+          // Fall straight with a slight belly, then curl the ends inward and a little up.
+          const curl = ss(0.7, 1, u);
+          const r = R + groove + 0.016 * Math.sin(Math.PI * Math.min(1, u * 1.1)) - curl * 0.05;
+          const y = C.y - u * L + curl * 0.035;
+          col.push(clear(new THREE.Vector3(hx * r, y, C.z + hz * r * 0.96)));
+        }
+      }
+      cols.push(col);
+    }
+    const pos: number[] = [], idx: number[] = [];
+    cols.forEach(col => col.forEach(p => pos.push(p.x, p.y, p.z)));
+    for (let i = 0; i < NA; i++) for (let j = 0; j < NV; j++) {
+      const a = i * (NV + 1) + j, b = (i + 1) * (NV + 1) + j;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    // Rolled edge along the curled ends (sides and back only), so the shell reads as thick hair.
+    const edge = cols.filter((_, i) => { const a = Math.abs(-Math.PI + (i / NA) * Math.PI * 2); return a < 2.1; }).map(c => c[c.length - 1]);
+    const rim = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge), 120, 0.02, 8, false);
+    return { shell: g, rim, rimEnds: [edge[0], edge[edge.length - 1]] };
+  }, []);
+}
+
+function CalmShell({ color }: { color: string }) {
+  const { shell, rim, rimEnds } = useCalmShell();
+  const mat = useMemo(() => new THREE.MeshToonMaterial({ color, side: THREE.DoubleSide }), [color]);
+  return <group>
+    <mesh geometry={shell} material={mat} />
+    <mesh geometry={rim} material={mat} />
+    {rimEnds.map((p, i) => <mesh key={i} position={p} material={mat}><sphereGeometry args={[0.02, 10, 8]} /></mesh>)}
+  </group>;
+}
 
 export function SCurlHair({ color, calm = false }: { color: string; calm?: boolean }) {
   const strands = useMemo(() => {
+    if (calm) return [];
     const list: { geo: THREE.TubeGeometry; end: THREE.Vector3; thick: number }[] = [];
-    const N = calm ? 31 : 23;
-    const Rs = calm ? 0.236 : 0.242;
+    const N = 23, Rs = 0.242;
     for (let i = 0; i < N; i++) {
-      // Fan from the left cheek, round the back, to the right cheek (never across the face).
-      const a = -2.05 + (i / (N - 1)) * 4.1; // angle around the head, 0 = straight back
+      const a = -2.05 + (i / (N - 1)) * 4.1;
       const hx = Math.sin(a), hz = -Math.cos(a);
-      const front = Math.abs(a) > 1.5; // strands beside the face sit a little shorter
-      const len = (front ? 0.36 : 0.42) - (calm ? 0.02 : 0);
+      const front = Math.abs(a) > 1.5;
+      const len = front ? 0.36 : 0.42;
       const pts: THREE.Vector3[] = [];
-      // 1) Over the skull, from near the crown down to ear level.
+      // Over the skull from near the crown, so the strands have no visible start.
       const e0 = front ? 0.75 : 1.05;
-      for (let k = 0; k <= 5; k++) {
-        const e = e0 * (1 - k / 5);
-        pts.push(new THREE.Vector3(hx * Math.cos(e) * Rs, C.y + Math.sin(e) * Rs, C.z + hz * Math.cos(e) * Rs));
-      }
-      // 2) The fall: a soft S wave, ending in a curl.
+      for (let k = 0; k <= 5; k++) { const e = e0 * (1 - k / 5); pts.push(new THREE.Vector3(hx * Math.cos(e) * Rs, C.y + Math.sin(e) * Rs, C.z + hz * Math.cos(e) * Rs)); }
       for (let k = 1; k <= 9; k++) {
-        const u = k / 9;
-        const y = C.y - u * len;
-        const amp = calm ? 0.006 : 0.026;
-        const s = Math.sin(u * Math.PI * (calm ? 1.1 : 2) + (i % 2) * 0.6) * amp * Math.min(1, u * 1.6);
-        const flip = u > 0.78 ? (u - 0.78) * (calm ? -0.12 : (i % 2 ? 0.18 : -0.12)) : 0;
-        const r = Rs + u * (calm ? 0.004 : 0.018) + s + flip;
-        pts.push(new THREE.Vector3(hx * r * (calm ? 1 : 1.02), y + (u > 0.85 ? (u - 0.85) * (calm ? 0.12 : 0.25) : 0), C.z + hz * r * (calm ? 0.95 : 0.92)));
+        const u = k / 9, y = C.y - u * len;
+        const s = Math.sin(u * Math.PI * 2 + (i % 2) * 0.6) * 0.026 * Math.min(1, u * 1.6);
+        const flip = u > 0.78 ? (u - 0.78) * (i % 2 ? 0.18 : -0.12) : 0;
+        const r = Rs + u * 0.018 + s + flip;
+        pts.push(new THREE.Vector3(hx * r * 1.02, y + (u > 0.85 ? (u - 0.85) * 0.25 : 0), C.z + hz * r * 0.92));
       }
-      const thick = (calm ? 0.034 : 0.05) - Math.abs(Math.sin(i * 2.3)) * (calm ? 0.004 : 0.008);
+      const thick = 0.05 - Math.abs(Math.sin(i * 2.3)) * 0.008;
       const curve = new THREE.CatmullRomCurve3(pts);
       list.push({ geo: new THREE.TubeGeometry(curve, 40, thick, 8, false), end: curve.getPoint(1), thick });
     }
     return list;
   }, [calm]);
   const mat = useMemo(() => new THREE.MeshToonMaterial({ color }), [color]);
+  if (calm) return <CalmShell color={color} />;
   return <group>
-    {/* Crown: the same cap the strands start from */}
-    <mesh position={[C.x, C.y + 0.01, C.z]} scale={calm ? [1.0, 0.98, 1.0] : [1.05, 0.95, 1.03]} material={mat}><sphereGeometry args={[calm ? 0.236 : 0.24, 32, 24]} /></mesh>
-    {/* Fill behind the strands so no gaps show at the nape (kept slim for the calm cut) */}
-    <mesh position={[0, -0.1, calm ? -0.12 : -0.13]} scale={calm ? [0.98, 1.05, 0.6] : [1.05, 1.05, 0.75]} material={mat}><sphereGeometry args={[0.21, 24, 18]} /></mesh>
+    <mesh position={[C.x, C.y + 0.01, C.z]} scale={[1.05, 0.95, 1.03]} material={mat}><sphereGeometry args={[0.24, 32, 24]} /></mesh>
+    <mesh position={[0, -0.1, -0.13]} scale={[1.05, 1.05, 0.75]} material={mat}><sphereGeometry args={[0.21, 24, 18]} /></mesh>
     {strands.map((s, i) => <mesh key={i} geometry={s.geo} material={mat} />)}
-    {/* Rounded ends */}
     {strands.map((s, i) => <mesh key={`e${i}`} position={s.end} material={mat}><sphereGeometry args={[s.thick * 0.95, 10, 8]} /></mesh>)}
   </group>;
 }
