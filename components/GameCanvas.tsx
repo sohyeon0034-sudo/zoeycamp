@@ -49,7 +49,7 @@ applyToonStyle();
 import { ACTIVITY_ITEMS } from '../services/retreatActivities';
 import { SoftBoxGeometry, ShellNecklace, Hem, legModeFor, FancyBoot } from './character/CharacterFit';
 import { SWIM_OUTFITS } from '../services/wardrobe';
-import { SCurlHair } from './character/HairSCurl';
+import { SCurlHair, HairShell, LONG_SHELL, Ponytail } from './character/HairSCurl';
 import WindLeaves from './WindLeaves';
 import ReefLife, { DiveWorld, dive, DIVE_Y, DIVE_RADIUS } from './ReefLife';
 import { FACE_SHAPES, type FaceSettings } from '../services/face';
@@ -4986,20 +4986,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                             <meshToonMaterial color={hairColor} />
                         </mesh>
                     </group>
-                    {isPonytail && (
-                        <group>
-                            <mesh position={[0, 0.1, -0.28]} rotation={[0.4, 0, 0]}>
-                                <capsuleGeometry args={[0.08, 0.36, 8, 16]} />
-                                <meshToonMaterial color={hairColor} />
-                            </mesh>
-                            {isPonytailPink && (
-                                <mesh position={[0, 0.14, -0.18]} rotation={[Math.PI / 2, 0, 0]}>
-                                    <torusGeometry args={[0.06, 0.02, 10, 20]} />
-                                    <meshStandardMaterial color="#ff7eb9" emissive="#ff9fd4" emissiveIntensity={0.4} />
-                                </mesh>
-                            )}
-                        </group>
-                    )}
+                    {isPonytail && <Ponytail color={hairColor} tie={isPonytailPink ? '#ff7eb9' : new THREE.Color(hairColor).multiplyScalar(0.7).getStyle()} />}
                     {isTopBun && (
                         <group>
                             <mesh position={[0, 0.29, -0.08]}>
@@ -5045,12 +5032,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                         </group>
                     )}
                     {isSCurl && <SCurlHair color={hairColor} calm={avatar.hairstyle === 'SCURL_SOFT'} />}
-                    {isLongHair && (
-                        <mesh position={[0, -0.2, -0.1]}>
-                            <SoftBoxGeometry args={[0.46, 0.5, 0.15]} />
-                            <meshToonMaterial color={hairColor} />
-                        </mesh>
-                    )}
+                    {isLongHair && <HairShell color={hairColor} opts={LONG_SHELL} />}
                     {isBob && (
                         <mesh position={[0, -0.05, -0.1]}>
                             <SoftBoxGeometry args={[0.49, 0.3, 0.2]} />

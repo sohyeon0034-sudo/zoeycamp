@@ -14,9 +14,25 @@ const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max
 /** Keep the hair just outside the head sphere (radius 0.22 at the origin) so it never sinks into the face. */
 const clear = (p: THREE.Vector3) => { const d = p.length(); if (p.y > -0.24 && d < 0.236) p.multiplyScalar(0.236 / Math.max(d, 1e-4)); return p; };
 
-function useCalmShell() {
+export interface ShellOpts {
+  /** How far the hair falls below ear level. */
+  L: number;
+  /** Forehead hairline (elevation in radians) and how much it slants to one side. */
+  fringe: number; skew: number;
+  /** How much the ends curl inward. */
+  curl: number;
+  /** Thickness of the rolled edge along the ends. */
+  rim: number;
+  /** Columns within this angle of the back fall full length (wider = hair also falls beside the cheeks). */
+  full: number;
+}
+export const CALM_SHELL: ShellOpts = { L: 0.36, fringe: 0.32, skew: 0.1, curl: 0.05, rim: 0.02, full: 2.05 };
+/** Straight long hair: falls past the shoulders, hairline matches the original cap (y ≈ 0.14). */
+export const LONG_SHELL: ShellOpts = { L: 0.58, fringe: 0.38, skew: 0, curl: 0.018, rim: 0.016, full: 1.45 };
+
+function useHairShell(o: ShellOpts) {
   return useMemo(() => {
-    const NA = 96, NV = 44, R = 0.247, L = 0.36;
+    const NA = 96, NV = 52, R = 0.247, L = o.L;
     const arc = R * Math.PI / 2;
     const cols: THREE.Vector3[][] = [];
     for (let i = 0; i <= NA; i++) {
@@ -27,9 +43,9 @@ function useCalmShell() {
       // Fringe: side-swept — it comes down near the brow on one side and lifts toward the part on the other.
       const phi = a > 0 ? Math.PI - a : -(Math.PI + a); // -0.9..0.9 across the forehead
       // Kept well above the brows so the face looks exactly as before.
-      const fringeE = 0.32 + 0.1 * Math.max(-1, Math.min(1, phi / 0.9));
+      const fringeE = o.fringe + o.skew * Math.max(-1, Math.min(1, phi / 0.9));
       // Columns beside the cheeks fall full length; toward the face they end at the fringe line.
-      const k = ss(2.05, 2.55, toFace); // 0 = full length, 1 = fringe only
+      const k = ss(o.full, Math.max(o.full + 0.5, 2.55), toFace); // 0 = full length, 1 = fringe only
       const fullLen = arc + L * (1 - 0.12 * ss(1.4, 2.05, toFace));
       const fringeLen = R * (Math.PI / 2 - fringeE);
       const S = fullLen * (1 - k) + fringeLen * k;
@@ -48,8 +64,8 @@ function useCalmShell() {
           const u = (s - arc) / L;
           // Fall straight with a slight belly, then curl the ends inward and a little up.
           const curl = ss(0.7, 1, u);
-          const r = R + groove + 0.016 * Math.sin(Math.PI * Math.min(1, u * 1.1)) - curl * 0.05;
-          const y = C.y - u * L + curl * 0.035;
+          const r = R + groove + 0.016 * Math.sin(Math.PI * Math.min(1, u * 1.1)) - curl * o.curl;
+          const y = C.y - u * L + curl * o.curl * 0.7;
           col.push(clear(new THREE.Vector3(hx * r, y, C.z + hz * r * 0.96)));
         }
       }
@@ -66,19 +82,20 @@ function useCalmShell() {
     g.setIndex(idx);
     g.computeVertexNormals();
     // Rolled edge along the curled ends (sides and back only), so the shell reads as thick hair.
-    const edge = cols.filter((_, i) => { const a = Math.abs(-Math.PI + (i / NA) * Math.PI * 2); return a < 2.1; }).map(c => c[c.length - 1]);
-    const rim = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge), 120, 0.02, 8, false);
+    const edge = cols.filter((_, i) => { const a = Math.abs(-Math.PI + (i / NA) * Math.PI * 2); return a < o.full + 0.05; }).map(c => c[c.length - 1]);
+    const rim = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge), 120, o.rim, 8, false);
     return { shell: g, rim, rimEnds: [edge[0], edge[edge.length - 1]] };
-  }, []);
+  }, [o]);
 }
 
-function CalmShell({ color }: { color: string }) {
-  const { shell, rim, rimEnds } = useCalmShell();
+/** One smooth hair shell (no seams): wraps the skull from the crown and falls to the given length. */
+export function HairShell({ color, opts }: { color: string; opts: ShellOpts }) {
+  const { shell, rim, rimEnds } = useHairShell(opts);
   const mat = useMemo(() => new THREE.MeshToonMaterial({ color, side: THREE.DoubleSide }), [color]);
   return <group>
     <mesh geometry={shell} material={mat} />
     <mesh geometry={rim} material={mat} />
-    {rimEnds.map((p, i) => <mesh key={i} position={p} material={mat}><sphereGeometry args={[0.02, 10, 8]} /></mesh>)}
+    {rimEnds.map((p, i) => <mesh key={i} position={p} material={mat}><sphereGeometry args={[opts.rim, 10, 8]} /></mesh>)}
   </group>;
 }
 
@@ -110,11 +127,47 @@ export function SCurlHair({ color, calm = false }: { color: string; calm?: boole
     return list;
   }, [calm]);
   const mat = useMemo(() => new THREE.MeshToonMaterial({ color }), [color]);
-  if (calm) return <CalmShell color={color} />;
+  if (calm) return <HairShell color={color} opts={CALM_SHELL} />;
   return <group>
     <mesh position={[C.x, C.y + 0.01, C.z]} scale={[1.05, 0.95, 1.03]} material={mat}><sphereGeometry args={[0.24, 32, 24]} /></mesh>
     <mesh position={[0, -0.1, -0.13]} scale={[1.05, 1.05, 0.75]} material={mat}><sphereGeometry args={[0.21, 24, 18]} /></mesh>
     {strands.map((s, i) => <mesh key={i} geometry={s.geo} material={mat} />)}
     {strands.map((s, i) => <mesh key={`e${i}`} position={s.end} material={mat}><sphereGeometry args={[s.thick * 0.95, 10, 8]} /></mesh>)}
+  </group>;
+}
+
+/**
+ * Ponytail: one smooth tapered tail from a hair tie at the back of the head — it swings out, falls and
+ * flicks up a little at the tip. Built as a single tube whose radius tapers, so there are no lumps or seams.
+ */
+export function Ponytail({ color, tie }: { color: string; tie: string }) {
+  const { geo, tip, root } = useMemo(() => {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.14, -0.255), new THREE.Vector3(0, 0.12, -0.33), new THREE.Vector3(0, 0.04, -0.385),
+      new THREE.Vector3(0, -0.08, -0.395), new THREE.Vector3(0, -0.2, -0.37), new THREE.Vector3(0, -0.29, -0.33), new THREE.Vector3(0, -0.32, -0.29),
+    ]);
+    const segs = 60, rad = 12, base = 0.08;
+    const geo = new THREE.TubeGeometry(curve, segs, base, rad, false);
+    const pos = geo.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3();
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      // Narrow at the tie, full just after, then tapering to a soft point.
+      const r = (0.055 + 0.03 * Math.sin(Math.min(1, t * 2.2) * Math.PI / 2)) * (1 - 0.72 * Math.pow(t, 1.4));
+      curve.getPointAt(t, c);
+      for (let j = 0; j <= rad; j++) {
+        const k = i * (rad + 1) + j;
+        v.fromBufferAttribute(pos, k).sub(c).multiplyScalar(r / base).add(c);
+        pos.setXYZ(k, v.x, v.y, v.z);
+      }
+    }
+    geo.computeVertexNormals();
+    return { geo, tip: curve.getPointAt(1), root: curve.getPointAt(0.04) };
+  }, []);
+  const mat = useMemo(() => new THREE.MeshToonMaterial({ color }), [color]);
+  return <group>
+    <mesh geometry={geo} material={mat} />
+    <mesh position={tip} material={mat}><sphereGeometry args={[0.022, 10, 8]} /></mesh>
+    <mesh position={[0, 0.14, -0.25]} material={mat}><sphereGeometry args={[0.056, 14, 10]} /></mesh>
+    <mesh position={root} rotation={[0.25, 0, 0]}><torusGeometry args={[0.056, 0.016, 10, 24]} /><meshToonMaterial color={tie} /></mesh>
   </group>;
 }
