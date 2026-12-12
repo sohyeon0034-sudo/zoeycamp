@@ -31,7 +31,9 @@ export const BOTTOMS: BottomDef[] = [
 ];
 
 /** Swimsuits you can layer a top and/or bottom over. */
-export const SWIM_OUTFITS = ['PINK_BIKINI', 'SKY_BIKINI_SKIRT', 'PURPLE_BIKINI_GRADIENT_SKIRT', 'BLACK_ONEPIECE', 'NEON_ONEPIECE', 'GREEN_ONEPIECE', 'GRASS_ONEPIECE', 'RED_ONEPIECE', 'BROWN_BIKINI'];
+export const SWIM_OUTFITS = ['PINK_BIKINI', 'SKY_BIKINI_SKIRT', 'PURPLE_BIKINI_GRADIENT_SKIRT', 'BLACK_ONEPIECE', 'NEON_ONEPIECE', 'GREEN_ONEPIECE', 'GRASS_ONEPIECE', 'RED_ONEPIECE', 'BROWN_BIKINI', 'WHITE_UNDERWEAR'];
+/** The plain layer left when every piece of clothing is taken off. */
+export const UNDERWEAR = 'WHITE_UNDERWEAR' as const;
 export const findTop = (id?: string) => TOPS.find(t => t.id === id) ?? TOPS[0];
 export const findBottom = (id?: string) => BOTTOMS.find(b => b.id === id) ?? BOTTOMS[0];
 /** Old two-piece outfits now live as separate tops and bottoms. */

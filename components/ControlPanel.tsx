@@ -1,4 +1,4 @@
-import { TOPS, BOTTOMS, LEGACY_SETS, SWIM_OUTFITS } from '../services/wardrobe';
+import { TOPS, BOTTOMS, LEGACY_SETS, SWIM_OUTFITS, UNDERWEAR } from '../services/wardrobe';
 import { isUnlocked } from '../services/entitlements';
 import UnlockSheet from './UnlockSheet';
 import { BANG_STYLES, BROW_SHAPES, EYE_SHAPES, FACE_SHAPES, IRIS_COLORS, LASH_SHAPES, MOUTH_SHAPES } from '../services/face';
@@ -472,9 +472,13 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
                 const cur = target.outfit === 'MIX' ? [target.top, target.bottom] : LEGACY_SETS[target.outfit] ?? [undefined, undefined];
                 const swim = SWIM_OUTFITS.includes(target.outfit);
                 // Over a swimsuit, tops and bottoms layer on (tap again to take off); otherwise they form a MIX outfit.
-                const pick = (top?: string, bottom?: string) => swim
-                  ? updateTarget(top ? { top: target.top === top ? undefined : top } : { bottom: target.bottom === bottom ? undefined : bottom })
-                  : updateTarget({ outfit: 'MIX', top: top ?? cur[0] ?? TOPS[0].id, bottom: bottom ?? cur[1] ?? BOTTOMS[0].id });
+                // Tapping what you already wear takes it off; with nothing left you are in the white underwear.
+                const pick = (top?: string, bottom?: string) => {
+                  if (swim) return updateTarget(top ? { top: target.top === top ? undefined : top } : { bottom: target.bottom === bottom ? undefined : bottom });
+                  if (top && cur[0] === top) return updateTarget({ outfit: UNDERWEAR, top: undefined, bottom: cur[1] });
+                  if (bottom && cur[1] === bottom) return updateTarget({ outfit: UNDERWEAR, top: cur[0], bottom: undefined });
+                  return updateTarget({ outfit: 'MIX', top: top ?? cur[0] ?? TOPS[0].id, bottom: bottom ?? cur[1] ?? BOTTOMS[0].id });
+                };
                 const row = (label: string, list: { id: string; name: string; icon: string; color: string }[], on: (id: string) => boolean, choose: (id: string) => void) => <div className="mb-3">
                   <span className="text-[10px] font-bold text-slate-400 block mb-2">{label}</span>
                   <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">{list.map(o => <button key={o.id} onClick={() => choose(o.id)} className={`min-w-[70px] py-2 rounded-xl border-2 flex flex-col items-center gap-1 transition-all ${(target.outfit === 'MIX' || SWIM_OUTFITS.includes(target.outfit)) && on(o.id) ? 'border-pink-300 bg-pink-50' : 'border-slate-100 bg-white'}`}>
@@ -482,14 +486,14 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
                     <span className="text-[9px] font-bold text-slate-500 truncate w-full text-center px-1">{o.name}</span>
                   </button>)}</div>
                 </div>;
-                return <>{swim && <p className="text-[11px] text-sky-700 mb-2">👙 수영복 위에 겹쳐 입어요 · 한 번 더 누르면 벗어요</p>}{row('상의', TOPS, id => target.top === id, id => pick(id, undefined))}{row('하의', BOTTOMS, id => target.bottom === id, id => pick(undefined, id))}</>;
+                return <>{swim ? <p className="text-[11px] text-sky-700 mb-2">{target.outfit === UNDERWEAR ? '🤍 속옷 위에 입어요' : '👙 수영복 위에 겹쳐 입어요'} · 한 번 더 누르면 벗어요</p> : <p className="text-[11px] text-slate-500 mb-2">입고 있는 옷을 한 번 더 누르면 벗어요</p>}{row('상의', TOPS, id => target.top === id, id => pick(id, undefined))}{row('하의', BOTTOMS, id => target.bottom === id, id => pick(undefined, id))}</>;
               })()}
               <span className="text-[10px] font-bold text-slate-400 block mb-2">{isMale ? '옷' : '원피스 · 수영복'}</span>
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
                 {outfits.filter(o => isMale || !LEGACY_SETS[o.id]).map(o => (
                   <button
                     key={o.id}
-                    onClick={() => updateTarget({ outfit: o.id, ...(SWIM_OUTFITS.includes(o.id) ? {} : { top: undefined, bottom: undefined }) })}
+                    onClick={() => target.outfit === o.id && o.id !== UNDERWEAR ? updateTarget({ outfit: UNDERWEAR, top: undefined, bottom: undefined }) : updateTarget({ outfit: o.id, ...(SWIM_OUTFITS.includes(o.id) ? {} : { top: undefined, bottom: undefined }) })}
                     className={`min-w-[70px] py-2 rounded-xl border-2 flex flex-col items-center gap-1 transition-all ${
                         target.outfit === o.id ? 'border-pink-300 bg-pink-50' : 'border-slate-100 bg-white'
                     }`}

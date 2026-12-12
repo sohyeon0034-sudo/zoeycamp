@@ -15,7 +15,7 @@ import IslandStories from './components/IslandStories';
 import DuckStory from './components/DuckStory';
 import GameHUD from './components/GameHUD';
 import './ui.css';
-import { decorateFriendIsland, isFriendIslandTheme, LEGACY_ISLAND_NAMES } from './services/friendIslands';
+import { decorateFriendIsland, isFriendIslandTheme, LEGACY_ISLAND_NAMES, FRIEND_ISLAND_VERSION } from './services/friendIslands';
 import { GameState, WeatherType, TimeOfDay, FloorType, WaterTheme, ItemCategory } from './types';
 import { Save, Check, Sun, Volume2, VolumeX } from 'lucide-react';
 
@@ -492,7 +492,8 @@ function App() {
     if (saved) {
       try {
         const previous = normalizeLoadedGameState(JSON.parse(saved));
-        if (isFriendIslandTheme(previous.islandTheme)) island = previous;
+        // Keep a saved visit as it was, unless the island's starter layout has been updated since.
+        if (isFriendIslandTheme(previous.islandTheme) && previous.islandLayout === FRIEND_ISLAND_VERSION) island = previous;
         else {
           // Refresh the old starter layout while preserving items the player added.
           // Starter pieces (prefix_N ids) come from the new layout; keep only what the player placed.

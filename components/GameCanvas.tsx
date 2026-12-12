@@ -53,6 +53,7 @@ import { SCurlHair, HairShell, LONG_SHELL, BOB_SHELL, SHORT_SHELL, PIXIE_SHELL, 
 import WindLeaves from './WindLeaves';
 import Bangs from './character/Bangs';
 import ReefLife, { DiveWorld, dive, DIVE_Y, DIVE_RADIUS } from './ReefLife';
+import { KaikouraCritters, RedSeaFish, SantoriniNightLights, WhiteLounger, CoconutStall, VintageStall } from './IslandFeatures';
 import { FACE_SHAPES, type FaceSettings } from '../services/face';
 import { CrabApron, mixArmColor, mixLegColor, MixOutfit, mixSleeve, MoonBackpack, ShoulderBag } from './character/Wardrobe3D';
 import OutfitDetails from './character/OutfitDetails';
@@ -4164,7 +4165,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   const getLegColor = () => {
     switch(avatar.outfit) {
         case 'MIX': return mixLegColor(avatar.bottom, skinColor);
-        case 'GRASS_ONEPIECE': case 'RED_ONEPIECE': case 'BROWN_BIKINI': case 'PINK_BIKINI': case 'BLACK_ONEPIECE': case 'NEON_ONEPIECE': case 'SKY_BIKINI_SKIRT': case 'PURPLE_BIKINI_GRADIENT_SKIRT': if (avatar.bottom) return mixLegColor(avatar.bottom, skinColor); break;
+        case 'GRASS_ONEPIECE': case 'RED_ONEPIECE': case 'BROWN_BIKINI': case 'WHITE_UNDERWEAR': case 'PINK_BIKINI': case 'BLACK_ONEPIECE': case 'NEON_ONEPIECE': case 'SKY_BIKINI_SKIRT': case 'PURPLE_BIKINI_GRADIENT_SKIRT': if (avatar.bottom) return mixLegColor(avatar.bottom, skinColor); break;
         case 'GPP_HOODIE': return '#3b5b8a';
         case 'WHITE_LONG_DRESS': case 'OFFSHOULDER_SKIRT': case 'GREEN_TANK_FLORAL': case 'LAVENDER_CARDIGAN': return skinColor;
         case 'LIME_FLORAL_TUBE': case 'BLUE_FLORAL_CROP_SET': case 'BROWN_TANK_LILAC_WRAP': return skinColor;
@@ -4222,6 +4223,17 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     <mesh position={[0, 0.1, torsoDepth / 2 + 0.022]}><sphereGeometry args={[0.016, 8, 6]} /><meshToonMaterial color="#d9b27a" /></mesh>
                     <mesh position={[0, -0.22, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.22} y0={(-0.22) - (0.12) / 2} y1={(-0.22) + (0.12) / 2} mw={0.0060} md={0.0080} /><meshToonMaterial color="#8a5a3c" /></mesh>
                     {[-1, 1].map(side => <mesh key={side} position={[side * (shoulderWidth / 2 + 0.008), -0.2, 0.02]}><sphereGeometry args={[0.014, 8, 6]} /><meshToonMaterial color="#d9b27a" /></mesh>)}
+                </group>
+            );
+        case 'WHITE_UNDERWEAR':
+            // Plain white underwear: a soft bralette and briefs, what's left when all clothes are off.
+            return (
+                <group position={[0, bodyCenterY, 0]}>
+                    <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
+                    <mesh position={[0, 0.1, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={0.1} y0={0.1 - 0.065} y1={0.1 + 0.065} mw={0.0100} md={0.0200} /><meshToonMaterial color="#fbfaf6" /></mesh>
+                    <mesh position={[0, 0.1 - 0.06, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={0.04} y0={0.04 - 0.008} y1={0.04 + 0.008} mw={0.0135} md={0.0235} /><meshToonMaterial color="#ecebe5" /></mesh>
+                    <mesh position={[0, -0.22, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.22} y0={-0.22 - 0.06} y1={-0.22 + 0.06} mw={0.0060} md={0.0080} /><meshToonMaterial color="#fbfaf6" /></mesh>
+                    <mesh position={[0, -0.165, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.165} y0={-0.165 - 0.007} y1={-0.165 + 0.007} mw={0.0095} md={0.0115} /><meshToonMaterial color="#ecebe5" /></mesh>
                 </group>
             );
         case 'WHITE_SPA_ROBE':
@@ -4470,26 +4482,39 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     <mesh position={[0, -torsoHeight / 2 + 0.06, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-torsoHeight / 2 + 0.06} y0={(-torsoHeight / 2 + 0.06) - (0.12) / 2} y1={(-torsoHeight / 2 + 0.06) + (0.12) / 2} mw={0.0200} md={0.0250} /><meshToonMaterial color="#fbfaf6" /></mesh>
                     <mesh position={[0, -torsoHeight / 2 + 0.115, torsoDepth / 2 + 0.027]}><boxGeometry args={[shoulderWidth + 0.02, 0.012, 0.004]} /><meshToonMaterial color="#e7e3da" /></mesh>
                     {[-1, 1].map(sd => <group key={sd}>
-                        <mesh position={[sd * 0.085, -torsoHeight / 2 - 0.04, 0]}><RoundTorsoGeometry args={[0.16, 0.13, torsoDepth * 0.8]} opts={BAND_ROUND} /><meshToonMaterial color="#fbfaf6" /></mesh>
-                        <mesh position={[sd * 0.085, -torsoHeight / 2 - 0.1, 0]}><RoundTorsoGeometry args={[0.165, 0.026, torsoDepth * 0.8 + 0.008]} opts={BAND_ROUND} /><meshToonMaterial color="#efece4" /></mesh>
+                        <mesh position={[sd * 0.085, -torsoHeight / 2 - 0.015, 0]}><RoundTorsoGeometry args={[0.16, 0.08, torsoDepth * 0.8]} opts={BAND_ROUND} /><meshToonMaterial color="#fbfaf6" /></mesh>
+                        <mesh position={[sd * 0.085, -torsoHeight / 2 - 0.055, 0]}><RoundTorsoGeometry args={[0.165, 0.024, torsoDepth * 0.8 + 0.008]} opts={BAND_ROUND} /><meshToonMaterial color="#efece4" /></mesh>
                     </group>)}
                 </group>
             );
-        case 'BROWN_TANK_LILAC_WRAP':
-            // Cocoa ribbed tank with a long pale-lilac sarong-style wrap skirt knotted at the hip.
+        case 'BROWN_TANK_LILAC_WRAP': {
+            // Cocoa ribbed tank top (wide straps out on the shoulders, scoop neck) with a pale-lilac sarong:
+            // a length of cloth wrapped round, its front panel overlapping across the body and knotted at the left hip.
+            const skirtW = shoulderWidth + 0.1, skirtD = torsoDepth + 0.12, skirtTop = -0.1, skirtBelow = 0.34;
+            const drape = legMode === 'standing' || legMode === 'active';
+            const panelH = skirtTop - torsoHipY + (legMode === 'active' ? 0.05 : skirtBelow);
             return (
                 <group position={[0, bodyCenterY, 0]}>
                     <mesh><RoundTorsoGeometry args={[shoulderWidth, torsoHeight, torsoDepth]} /><meshToonMaterial color={skinColor} /></mesh>
-                    <mesh position={[0, -0.02, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.02} y0={(-0.02) - (torsoHeight - 0.06) / 2} y1={(-0.02) + (torsoHeight - 0.06) / 2} mw={0.0150} md={0.0200} /><meshToonMaterial color="#8a5a3c" /></mesh>
-                    <ShoulderStraps w={shoulderWidth} h={torsoHeight} d={torsoDepth} x={shoulderWidth / 2 - 0.07} width={0.045} color="#8a5a3c" />
-                    {[-0.08, -0.04, 0, 0.04, 0.08].map(x => <mesh key={x} position={[x, 0.02, torsoDepth / 2 + 0.021]}><boxGeometry args={[0.004, torsoHeight - 0.14, 0.003]} /><meshToonMaterial color="#7a4d31" /></mesh>)}
-                    <Hem color="#d9c9f2" width={shoulderWidth + 0.1} depth={torsoDepth + 0.12} topY={-0.1} hipY={torsoHipY} below={0.34} legLength={legH} mode={legMode} />
-                    {/* Overlapping front drape and a knot at the left hip */}
-                    <mesh position={[-0.06, -0.2, torsoDepth / 2 + 0.065]} rotation={[0, 0, 0.18]}><boxGeometry args={[0.012, 0.26, 0.006]} /><meshToonMaterial color="#c4b0e6" /></mesh>
+                    <mesh position={[0, -0.01, 0]}><BodyShellGeometry w={shoulderWidth} h={torsoHeight} d={torsoDepth} at={-0.01} y0={(-0.01) - (torsoHeight - 0.03) / 2} y1={(-0.01) + (torsoHeight - 0.03) / 2} mw={0.0150} md={0.0200} /><meshToonMaterial color="#8a5a3c" /></mesh>
+                    <ShoulderStraps w={shoulderWidth} h={torsoHeight} d={torsoDepth} x={shoulderWidth / 2 - 0.085} width={0.07} color="#8a5a3c" />
+                    {[-0.08, -0.04, 0, 0.04, 0.08].map(x => <mesh key={x} position={[x, 0.0, torsoDepth / 2 + 0.021]}><boxGeometry args={[0.004, torsoHeight - 0.16, 0.003]} /><meshToonMaterial color="#7a4d31" /></mesh>)}
+                    <Hem color="#d9c9f2" width={skirtW} depth={skirtD} topY={skirtTop} hipY={torsoHipY} below={skirtBelow} legLength={legH} mode={legMode} />
+                    {drape && <>
+                        {/* Front panel of the wrap: a second layer of cloth over the front, its edge crossing the body */}
+                        <mesh position={[0, skirtTop - panelH / 2, 0]} scale={[skirtW / 2 + 0.012, 1, skirtD / 2 + 0.012]}>
+                            <cylinderGeometry args={[0.93, 1.13, panelH, 24, 1, true, -1.25, 1.75]} />
+                            <meshToonMaterial color="#d2c0ee" side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} />
+                        </mesh>
+                        {/* Soft folds gathered toward the knot */}
+                        {[0.05, 0.11, 0.17].map((dx, k) => <mesh key={k} position={[-0.12 + dx * 0.6, skirtTop - 0.08 - k * 0.04, torsoDepth / 2 + 0.07]} rotation={[0.05, 0, 0.35 + k * 0.12]}><capsuleGeometry args={[0.006, 0.13 + k * 0.05, 4, 6]} /><meshToonMaterial color="#bfaae2" /></mesh>)}
+                    </>}
+                    {/* Knot at the left hip with two short ends */}
                     <mesh position={[-0.13, -0.11, torsoDepth / 2 + 0.06]} scale={[1.2, 0.9, 0.7]}><sphereGeometry args={[0.04, 10, 8]} /><meshToonMaterial color="#cdb9ee" /></mesh>
                     {[-0.03, 0.03].map((x, i) => <mesh key={x} position={[-0.13 + x, -0.17, torsoDepth / 2 + 0.06]} rotation={[0, 0, i ? -0.25 : 0.25]}><boxGeometry args={[0.04, 0.1, 0.01]} /><meshToonMaterial color="#cdb9ee" /></mesh>)}
                 </group>
             );
+        }
         case 'GREEN_TANK_FLORAL':
             // Grass-green ribbed tank top with a yellow floral midi skirt.
             return (
@@ -4587,7 +4612,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
     }
   };
 
-  const isShorts = avatar.outfit === 'YELLOW_SHORTS' || avatar.outfit === 'BLACK_BOXERS' || avatar.outfit === 'PINK_BIKINI' || avatar.outfit === 'SKY_BIKINI_SKIRT' || avatar.outfit === 'PURPLE_BIKINI_GRADIENT_SKIRT' || avatar.outfit === 'BROWN_BIKINI';
+  const isShorts = avatar.outfit === 'WHITE_UNDERWEAR' || avatar.outfit === 'YELLOW_SHORTS' || avatar.outfit === 'BLACK_BOXERS' || avatar.outfit === 'PINK_BIKINI' || avatar.outfit === 'SKY_BIKINI_SKIRT' || avatar.outfit === 'PURPLE_BIKINI_GRADIENT_SKIRT' || avatar.outfit === 'BROWN_BIKINI';
   const torsoW = 0.36;
   const torsoH = 0.5;
   const torsoD = 0.22;
@@ -6287,7 +6312,7 @@ const GameCanvas = ({
             xmas_tree: 1.0, xmas_gifts: 0.5, xmas_wreath: 0.4, candy_cane_lights: 0.7, xmas_reindeer: 0.6, xmas_sleigh: 0.9, gingerbread_house: 0.7, snow_globe: 0.4,
             tree_twin_palm: 1.0, tree_banana: 0.8, tree_traveler: 0.8, tree_plumeria: 0.9, tree_hibiscus: 0.7, tree_monstera: 0.7, tree_bird_paradise: 0.6,
             cocktail_bar: 1.0,
-            fruit_tree: 0.9, grape_vine: 1.0, rice_paddy: 1.0, wine_barrel: 0.55,
+            white_lounger: 0.6, coconut_stall: 1.0, vintage_stall: 1.0, fruit_tree: 0.9, grape_vine: 1.0, rice_paddy: 1.0, wine_barrel: 0.55,
             rain_shelter: 1.8,
             sunbed: 0.9,
             picnic_mat: 1.0, picnic_mat_sky: 1.0, picnic_mat_orange: 1.0, picnic_mat_mint: 1.0, picnic_mat_lemon: 1.0,
@@ -6619,6 +6644,9 @@ const GameCanvas = ({
                             {item.itemId === 'pineapple_skewer' && <PineappleSkewer />}
                             {item.itemId === 'asparagus_skewer' && <AsparagusSkewer />}
                             {item.itemId === 'coconut_juice' && <CoconutJuice />}
+                            {item.itemId === 'white_lounger' && <WhiteLounger />}
+                            {item.itemId === 'coconut_stall' && <CoconutStall />}
+                            {item.itemId === 'vintage_stall' && <VintageStall />}
                             
                             {item.itemId === 'laptop' && <Laptop />}
                             {item.itemId === 'suitcase' && <Suitcase />}
@@ -6734,6 +6762,9 @@ const GameCanvas = ({
                     {!isFriendIslandTheme(gameState.islandTheme) && <DistantIslets />}
                     <Seabed topColor={groundColor} map={isSand ? sandTextures.map : undefined} bump={isSand ? sandTextures.bump : undefined} />
                     {gameState.islandTheme === KAIKOURA_THEME && <KaikouraScenery />}
+                    {gameState.islandTheme === KAIKOURA_THEME && <KaikouraCritters />}
+                    {gameState.islandTheme === REDSEA_THEME && <RedSeaFish />}
+                    {gameState.islandTheme === GREEK_THEME && isNight && <SantoriniNightLights />}
                     {gameState.islandTheme === ICELAND_THEME && <IcelandScenery night={isNight} />}
                     {gameState.islandTheme === BORA_THEME && <BoraBoraScenery />}
                     {gameState.islandTheme === PHUKET_THEME && <PhuketScenery />}
@@ -6937,7 +6968,7 @@ const GameCanvas = ({
             {flash && <div className="photo-flash" aria-hidden="true" />}
             {snorkeling && <div className="absolute left-1/2 -translate-x-1/2 top-20 z-20 flex flex-col items-center gap-2 pointer-events-none">
                 <button type="button" onClick={toggleDive} className="pointer-events-auto rounded-full bg-white/90 shadow px-3.5 py-2 text-sm font-black text-sky-800">{diving ? '🌊 수면 위로' : '🤿 바닷속으로 잠수'}</button>
-                <div className="rounded-2xl bg-sky-900/70 text-white text-[11px] font-bold px-3 py-1.5 text-center">방향키나 바다를 눌러 헤엄쳐요 · 트리거피쉬 둥지(하얀 모래 고리)는 피해 가요!</div>
+                <div className="rounded-2xl bg-sky-900/70 text-white text-[11px] font-bold px-3 py-1.5 text-center">방향키나 바다를 눌러 헤엄쳐요 · 트리거피쉬 둥지(빨간 고리) 안으로만 안 들어가면 안 물려요!</div>
             </div>}
             {reefMsg && <div className="absolute left-1/2 -translate-x-1/2 top-44 z-20 rounded-2xl bg-white/95 text-sky-900 text-xs font-black px-3 py-2 shadow pointer-events-none max-w-[85vw] text-center">{reefMsg}</div>}
             {diveFade > 0 && <div key={diveFade} className="dive-fade pointer-events-none absolute inset-0 z-10" aria-hidden="true" />}

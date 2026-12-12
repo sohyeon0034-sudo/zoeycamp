@@ -115,8 +115,9 @@ export function MixOutfit({ top, bottom, skin, legMode, w, h, d, legH, layer = f
     {B.style === 'shorts' && <>
       <mesh><BodyShellGeometry w={w} h={h} d={d} y0={hipY} y1={hipY + 0.12} mw={0.02} md={0.025} /><meshToonMaterial color={B.color} /></mesh>
       {legMode !== 'seated' && legMode !== 'cross' && [-1, 1].map(s => <group key={s}>
-        <mesh position={[s * 0.088, hipY - 0.035, 0]}><RoundTorsoGeometry args={[0.16, 0.13, d * 0.8]} opts={SHORTS_LEG_ROUND} /><meshToonMaterial color={B.color} /></mesh>
-        <mesh position={[s * 0.088, hipY - 0.1, 0]}><RoundTorsoGeometry args={[0.165, 0.026, d * 0.8 + 0.008]} opts={BAND_ROUND} /><meshToonMaterial color={B.trim ?? B.color} /></mesh>
+        {/* Mid-thigh (5부) legs */}
+        <mesh position={[s * 0.088, hipY - 0.01, 0]}><RoundTorsoGeometry args={[0.16, 0.08, d * 0.8]} opts={SHORTS_LEG_ROUND} /><meshToonMaterial color={B.color} /></mesh>
+        <mesh position={[s * 0.088, hipY - 0.05, 0]}><RoundTorsoGeometry args={[0.165, 0.024, d * 0.8 + 0.008]} opts={BAND_ROUND} /><meshToonMaterial color={B.trim ?? B.color} /></mesh>
       </group>)}
     </>}
     {B.style === 'pants' && <mesh><BodyShellGeometry w={w} h={h} d={d} y0={hipY} y1={hipY + 0.12} mw={0.0175} md={0.0225} /><meshToonMaterial color={B.color} /></mesh>}

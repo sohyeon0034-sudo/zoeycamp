@@ -76,7 +76,7 @@ export interface AvatarState {
   gender: 'MALE' | 'FEMALE'; // Added gender
   skinTone: 'TONE1' | 'TONE2' | 'TONE3' | 'TONE4';
   // Female & Male Options Combined for Type Safety
-  outfit: 'LIME_FLORAL_TUBE' | 'BLUE_FLORAL_CROP_SET' | 'BROWN_TANK_LILAC_WRAP' | 'WHITE_SPA_ROBE' | 'WHITE_TOWEL_WRAP' | 'GREEN_ONEPIECE' | 'BURGUNDY_SWEAT_JEAN_SKIRT' | 'JEANS_BLOUSE' | 'YELLOW_SHORTS' | 'BLACK_CHIC' | 'BLACK_SUIT' | 'WHITE_SHIRT_JEANS' | 'NAVY_HOODIE' | 'GREY_HOODIE' | 'YELLOW_RAINCOAT' | 'PINK_BIKINI' | 'SKY_BIKINI_SKIRT' | 'PURPLE_BIKINI_GRADIENT_SKIRT' | 'BLACK_ONEPIECE' | 'BLACK_BOXERS' | 'BLACK_RASHGUARD' | 'GPP_HOODIE' | 'NEON_ONEPIECE' | 'WHITE_LONG_DRESS' | 'OFFSHOULDER_SKIRT' | 'GREEN_TANK_FLORAL' | 'LAVENDER_CARDIGAN' | 'MIX' | 'GRASS_ONEPIECE' | 'RED_ONEPIECE' | 'BROWN_BIKINI';
+  outfit: 'WHITE_UNDERWEAR' | 'LIME_FLORAL_TUBE' | 'BLUE_FLORAL_CROP_SET' | 'BROWN_TANK_LILAC_WRAP' | 'WHITE_SPA_ROBE' | 'WHITE_TOWEL_WRAP' | 'GREEN_ONEPIECE' | 'BURGUNDY_SWEAT_JEAN_SKIRT' | 'JEANS_BLOUSE' | 'YELLOW_SHORTS' | 'BLACK_CHIC' | 'BLACK_SUIT' | 'WHITE_SHIRT_JEANS' | 'NAVY_HOODIE' | 'GREY_HOODIE' | 'YELLOW_RAINCOAT' | 'PINK_BIKINI' | 'SKY_BIKINI_SKIRT' | 'PURPLE_BIKINI_GRADIENT_SKIRT' | 'BLACK_ONEPIECE' | 'BLACK_BOXERS' | 'BLACK_RASHGUARD' | 'GPP_HOODIE' | 'NEON_ONEPIECE' | 'WHITE_LONG_DRESS' | 'OFFSHOULDER_SKIRT' | 'GREEN_TANK_FLORAL' | 'LAVENDER_CARDIGAN' | 'MIX' | 'GRASS_ONEPIECE' | 'RED_ONEPIECE' | 'BROWN_BIKINI';
   /** Mix-and-match top and bottom (outfit 'MIX'). */
   top?: string;
   bottom?: string;
@@ -155,6 +155,8 @@ export interface GameState {
   pearls?: number;
   /** What the duck MC calls the island's owner (the player). */
   ownerName?: string;
+  /** Starter-layout version of a travel island (see FRIEND_ISLAND_VERSION). */
+  islandLayout?: string;
   unlocks?: string[];
   /** Chosen nomad-work role (see NOMAD_JOBS). */
   nomadJob?: string;

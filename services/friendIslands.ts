@@ -1,7 +1,7 @@
 import { AVAILABLE_ITEMS } from '../constants';
 import { FloorType, GameState, TimeOfDay, WaterTheme, WeatherType } from '../types';
 
-export const FRIEND_ISLAND_VERSION = 'retreat-v2';
+export const FRIEND_ISLAND_VERSION = 'retreat-v3';
 /** Grey-shingle coast under snowy mountains, inspired by Kaikōura, New Zealand. */
 export const KAIKOURA_THEME = 'kaikoura-coast-v3';
 export const KAIKOURA_ISLAND = '뉴질랜드 카이코우라 해변';
@@ -30,16 +30,16 @@ export const LEGACY_ISLAND_NAMES: Record<string, string> = {
   [ICELAND_ISLAND]: '오로라의 아이슬란드 설산',
 };
 export const FRIEND_ISLAND_INFO: Record<string, { icon: string; blurb?: string }> = {
-  [KAIKOURA_ISLAND]: { icon: '🏔️', blurb: '설산 아래 초원과 자갈 해변 · 물개와 고래를 만나요' },
+  [KAIKOURA_ISLAND]: { icon: '🏔️', blurb: '설산 아래 초원과 자갈 해변 · 등 대고 떠다니는 수달과 아장아장 꼬마 펭귄들' },
   [ICELAND_ISLAND]: { icon: '🧊', blurb: '검은 모래 위 다이아몬드 얼음과 현무암 기둥 · 밤하늘 오로라와 블루라군' },
   [BORA_ISLAND]: { icon: '🏝️', blurb: '에메랄드 라군 위 수상 방갈로와 화산봉 · 하얀 모래 해변' },
   [PHUKET_ISLAND]: { icon: '🛶', blurb: '팡아만 석회암 기둥과 롱테일 보트 · 타이 마사지와 코코넛' },
-  [GILI_ISLAND]: { icon: '🐢', blurb: '자동차 없는 하얀 모래섬 · 자전거와 바다 그네, 거북이와 스노클링, 건너편 화산 노을' },
-  [OLUDENIZ_ISLAND]: { icon: '⛵', blurb: '눈 덮인 토로스 산맥 아래 지중해 비치 · 바다로 떨어지는 폭포 절벽, 나무 범선 굴렛, 하얀 파라솔' },
-  [GREEK_ISLAND]: { icon: '🏛️', blurb: '하얀 집과 파란 돔이 늘어선 절벽 마을 · 풍차와 부겐빌레아, 에게해 노을' },
+  [GILI_ISLAND]: { icon: '🐢', blurb: '자동차 없는 하얀 모래섬 · 코코넛 주스 가판대와 빈티지 소품 장터, 바다 그네' },
+  [OLUDENIZ_ISLAND]: { icon: '⛵', blurb: '토로스 산맥 아래 지중해 리조트 · 줄지어 선 하얀 선베드와 파라솔, 폭포 절벽' },
+  [GREEK_ISLAND]: { icon: '🏛️', blurb: '언덕을 덮은 하얀 집과 파란 돔 · 창마다 불이 켜지는 아름다운 야경' },
   [MALDIVES_ISLAND]: { icon: '🐬', blurb: '산호 환초 위 수상 빌라와 투명한 라군 · 수상비행기, 만타가오리와 거북이, 밤엔 야광 바다' },
   [HAWAII_ISLAND]: { icon: '🌺', blurb: '분화구 능선과 초록 산 아래 와이키키 같은 해변 · 서퍼와 무지개, 티키 횃불과 하와이안 주방' },
-  [REDSEA_ISLAND]: { icon: '🐠', blurb: '붉은 시나이 산맥과 산호초 · 다우 범선과 베두인 텐트' },
+  [REDSEA_ISLAND]: { icon: '🐠', blurb: '붉은 시나이 산맥과 산호초 · 스노클링으로 만나는 형형색색 열대어' },
 };
 export const isFriendIslandTheme = (theme?: string) => [KAIKOURA_THEME, ICELAND_THEME, BORA_THEME, PHUKET_THEME, REDSEA_THEME, GILI_THEME, OLUDENIZ_THEME, GREEK_THEME, MALDIVES_THEME, HAWAII_THEME].includes(theme ?? '');
 
@@ -157,6 +157,9 @@ function decorateBoraBora(base: GameState): GameState {
 }
 
 export function decorateFriendIsland(base: GameState, name: string): GameState {
+  return { ...decorateFriendIslandLayout(base, name), islandLayout: FRIEND_ISLAND_VERSION };
+}
+function decorateFriendIslandLayout(base: GameState, name: string): GameState {
   if (name === KAIKOURA_ISLAND) return decorateKaikoura(base);
   if (name === ICELAND_ISLAND) return decorateIceland(base);
   if (name === BORA_ISLAND) return decorateBoraBora(base);
@@ -265,6 +268,10 @@ function decorateGili(base: GameState): GameState {
   place('outrigger_canoe', -12, 17, 0.6);
   place('flower_arch', 0, 9.5, 0);
   place('pony_cart', 9, 3, -0.6);
+  // Little market: coconut juice stalls and a vintage bric-a-brac stall along the sandy lane
+  place('coconut_stall', -10, 2, 0.5); place('coconut_stall', 10.5, -4, -0.9); place('coconut_stall', -2, -10, 0.1);
+  place('vintage_stall', 3, -9.5, -0.15); place('vintage_stall', -12.5, -5, 0.9);
+  place('coconut_juice', -9, 3.4); place('coconut_juice', 9.4, -2.8);
   place('beach_beanbags', 0, 16, 0);
   place('bamboo_clump', -17, -1);
   place('tree_banana', -9, -13);
@@ -289,6 +296,8 @@ function decorateOludeniz(base: GameState): GameState {
   const { items, place } = placer('oludeniz');
   [[-15, -4], [-12, -10], [-6, -13], [1, -14], [8, -13], [13, -9], [16, -2], [-16, 4]].forEach(([x, z]) => place('tree_pine', x, z));
   [-44, -26, 26, 44].forEach(deg => { const a = deg * Math.PI / 180; place('resort_parasol', Math.round(Math.sin(a) * 17.5 * 10) / 10, Math.round(Math.cos(a) * 17.5 * 10) / 10, a); });
+  // Resort rows: white loungers in pairs facing the sea, a white parasol between each pair.
+  [-58, -50, -34, -18, 18, 34, 50, 58].forEach(deg => { const a = deg * Math.PI / 180; [-0.55, 0.55].forEach(o => { const r = 19.3; place('white_lounger', Math.round((Math.sin(a) * r + Math.cos(a) * o) * 10) / 10, Math.round((Math.cos(a) * r - Math.sin(a) * o) * 10) / 10, a + Math.PI); }); });
   // Palm promenade along the beach, like the seafront in town
   [[-12, 8], [-14, 2], [12, 8], [14, 2]].forEach(([x, z]) => place('tree_palm', x, z));
   place('coastal_bench', -10, 11, 0.6); place('coastal_bench', 10, 11, -0.6);
@@ -357,7 +366,7 @@ function decorateGreek(base: GameState): GameState {
     ...base,
     islandTheme: GREEK_THEME,
     floor: FloorType.SAND,
-    time: TimeOfDay.SUNSET,
+    time: TimeOfDay.NIGHT,
     weather: WeatherType.SUNNY,
     waterTheme: WaterTheme.BLUE,
     tents: [],

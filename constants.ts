@@ -215,6 +215,9 @@ export const AVAILABLE_ITEMS: ItemBlueprint[] = [
   { id: 'pineapple_skewer', name: '파인애플 꼬치', icon: '🍍', category: ItemCategory.FOOD },
   { id: 'asparagus_skewer', name: '아스파라거스 꼬치', icon: '🥦', category: ItemCategory.FOOD },
   { id: 'coconut_juice', name: '코코넛 주스', icon: '🥥', category: ItemCategory.FOOD },
+  { id: 'white_lounger', name: '화이트 리조트 선베드', icon: '🏖️', category: ItemCategory.FURNITURE },
+  { id: 'coconut_stall', name: '코코넛 주스 가판대', icon: '🥥', category: ItemCategory.FURNITURE },
+  { id: 'vintage_stall', name: '빈티지 소품 가판대', icon: '📻', category: ItemCategory.FURNITURE },
   { id: 'pot', name: '요리 냄비', icon: '🍲', category: ItemCategory.FOOD },
   { id: 'coffee_pot', name: '드립 커피포트', icon: '☕', category: ItemCategory.FOOD },
   { id: 'camping_burner', name: '캠핑 버너', icon: '🍳', category: ItemCategory.FOOD },
@@ -243,6 +246,7 @@ export const AVATAR_OUTFITS = [
   { id: 'GRASS_ONEPIECE', name: '풀색 원피스 수영복', icon: '💚' },
   { id: 'RED_ONEPIECE', name: '빨간 원피스 수영복', icon: '❤️' },
   { id: 'BROWN_BIKINI', name: '브라운 비키니 세트', icon: '🤎' },
+  { id: 'WHITE_UNDERWEAR', name: '기본 속옷 (흰색)', icon: '🤍' },
 ];
 
 export const AVATAR_SHOES = [
