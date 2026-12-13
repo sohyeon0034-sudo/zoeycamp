@@ -22,7 +22,7 @@ import { BeachSlope, SeabedCaustics, WATERLINE_R } from './PastelNature';
 import { DistantIslets, GradientSky, PuffyClouds, ShoreWater, StarSparkles } from './PastelNature';
 import { BeachCrabs, SwimTube, ToyFish, ToyFishVariant } from './SeaToys';
 import { PINE_COLORS, SmoothPine, SmoothRoundTree } from './SmoothNature';
-import { BigBlush, HappyEyes, HappyMouth, HeadEmotes, OutfitPoof, type EmoteKind, type FaceMood } from './FaceFX';
+import { BigBlush, HappyEyes, HappyMouth, HeadEmotes, OutfitPoof, SaunaFlush, type EmoteKind, type FaceMood } from './FaceFX';
 import { ThumbBaker } from './ItemThumbs';
 import { paintTentPattern } from './TentLooks';
 import { PICNIC_TABLE_VARIANTS, PicnicTableVariant } from './PicnicTables';
@@ -1453,6 +1453,51 @@ const Mailbox = ({ isOpen = false }: { isOpen?: boolean }) => (
         </group>
     </group>
 );
+/** A modern smartphone standing on a little stand (generic: no logo, rounded slab, square camera bump). */
+const Smartphone = () => {
+  const screen = useMemo(() => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d')!;
+    const grad = g.createLinearGradient(0, 0, 128, 256); grad.addColorStop(0, '#8ad7ff'); grad.addColorStop(0.55, '#c49bff'); grad.addColorStop(1, '#ff9ec7');
+    g.fillStyle = grad; g.fillRect(0, 0, 128, 256);
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = 'bold 34px sans-serif'; g.textAlign = 'center'; g.fillText('9:41', 64, 70);
+    [[22, 150], [64, 150], [106, 150], [22, 196], [64, 196], [106, 196]].forEach(([x, y], i) => { g.fillStyle = ['#ffd36e', '#7fe0b0', '#ff8a8a', '#8ab8ff', '#ffffff', '#ffb3e0'][i]; g.beginPath(); g.roundRect(x - 14, y - 14, 28, 28, 8); g.fill(); });
+    g.fillStyle = '#111'; g.beginPath(); g.roundRect(44, 10, 40, 12, 6); g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }, []);
+  return <group scale={1.5}>
+    {/* Stand */}
+    <mesh position={[0, 0.02, 0.02]} castShadow><boxGeometry args={[0.2, 0.04, 0.16]} /><meshStandardMaterial color="#f2efe9" /></mesh>
+    <group position={[0, 0.2, 0]} rotation={[-0.22, 0, 0]}>
+      <RoundedBox args={[0.18, 0.36, 0.022]} radius={0.03} smoothness={4} castShadow><meshStandardMaterial color="#d9d4ce" metalness={0.6} roughness={0.3} /></RoundedBox>
+      <mesh position={[0, 0, 0.0115]}><planeGeometry args={[0.162, 0.342]} /><meshBasicMaterial map={screen} toneMapped={false} /></mesh>
+      {/* Square camera bump with three lenses on the back */}
+      <RoundedBox args={[0.075, 0.075, 0.012]} radius={0.015} smoothness={3} position={[-0.04, 0.12, -0.015]}><meshStandardMaterial color="#cfc9c2" metalness={0.5} roughness={0.35} /></RoundedBox>
+      {[[-0.055, 0.135], [-0.025, 0.135], [-0.04, 0.105]].map(([x, y], i) => <mesh key={i} position={[x, y, -0.022]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.012, 0.012, 0.006, 16]} /><meshStandardMaterial color="#1b1d22" metalness={0.8} roughness={0.2} /></mesh>)}
+    </group>
+  </group>;
+};
+
+/** Phone jail: a little wooden box with metal bars and a padlock; the phone sits inside while a detox runs. */
+const PhoneJail = ({ locked }: { locked: boolean }) => {
+  const lockRef = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (lockRef.current) lockRef.current.rotation.z = locked ? Math.sin(clock.elapsedTime * 2) * 0.08 : 0; });
+  return <group scale={1.3}>
+    <mesh position={[0, 0.05, 0]} castShadow><boxGeometry args={[0.5, 0.1, 0.34]} /><meshStandardMaterial color="#b98552" /></mesh>
+    <mesh position={[0, 0.46, 0]} castShadow><boxGeometry args={[0.52, 0.06, 0.36]} /><meshStandardMaterial color="#a8743f" /></mesh>
+    {[-0.2, -0.1, 0, 0.1, 0.2].flatMap(x => [0.15, -0.15].map(z => <mesh key={`${x}${z}`} position={[x, 0.26, z]}><cylinderGeometry args={[0.012, 0.012, 0.32, 8]} /><meshStandardMaterial color="#6f7782" metalness={0.7} roughness={0.35} /></mesh>))}
+    {[-0.08, 0.08].flatMap(z => [0.23, -0.23].map(x => <mesh key={`s${x}${z}`} position={[x, 0.26, z]}><cylinderGeometry args={[0.012, 0.012, 0.32, 8]} /><meshStandardMaterial color="#6f7782" metalness={0.7} roughness={0.35} /></mesh>))}
+    {locked && <group position={[0, 0.24, 0]} rotation={[-0.15, 0.3, 0]}>
+      <RoundedBox args={[0.13, 0.26, 0.02]} radius={0.02} smoothness={3}><meshStandardMaterial color="#d9d4ce" metalness={0.6} roughness={0.3} /></RoundedBox>
+      <mesh position={[0, 0, 0.011]}><planeGeometry args={[0.115, 0.245]} /><meshBasicMaterial color="#20242c" /></mesh>
+    </group>}
+    {/* Padlock on the front */}
+    <group ref={lockRef} position={[0, 0.2, 0.19]}>
+      <mesh><boxGeometry args={[0.1, 0.08, 0.03]} /><meshStandardMaterial color={locked ? '#f2c14e' : '#c9ccd2'} metalness={0.6} roughness={0.3} emissive={locked ? '#7a5200' : '#000'} emissiveIntensity={locked ? 0.3 : 0} /></mesh>
+      <mesh position={[0, locked ? 0.06 : 0.08, 0]}><torusGeometry args={[0.032, 0.009, 8, 16, Math.PI]} /><meshStandardMaterial color="#9aa1aa" metalness={0.8} roughness={0.25} /></mesh>
+    </group>
+  </group>;
+};
+
 const Laptop = () => {
   const baseW = 0.5;
   const baseH = 0.02;
@@ -2079,6 +2124,24 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
     
     // In edit mode the player moves the view themselves; picking an item glides it into view,
     // a little above the screen centre so the catalog panel at the bottom doesn't cover it.
+    // Wardrobe panel (outside decorate mode): hold the character facing us in the upper part of the screen,
+    // above the panel, for as long as it is open.
+    if (!isEditMode && dressFocus && controlsRef.current && playerRef.current) {
+        const c = controlsRef.current;
+        const narrow = state.size.width < 800;
+        const p = playerRef.current.position;
+        const ry = playerRef.current.rotation.y;
+        const want = narrow ? 9.5 : 6.5;
+        const goalT = tmpT.set(p.x, p.y + (narrow ? -0.55 : 0.4), p.z);
+        const k = 1 - Math.exp(-dt * 3);
+        c.target.lerp(goalT, k);
+        const off = tmpC.copy(state.camera.position).sub(c.target).normalize();
+        const front = new THREE.Vector3(Math.sin(ry), 0.42, Math.cos(ry)).normalize();
+        off.lerp(front, k).normalize();
+        const dist = THREE.MathUtils.lerp(state.camera.position.distanceTo(c.target), want, k);
+        state.camera.position.copy(c.target).add(off.multiplyScalar(dist));
+        return;
+    }
     if (isEditMode) {
         const c = controlsRef.current;
         if (c && dressGlide.current && playerRef.current) {
@@ -2115,7 +2178,7 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
     
     const controls = controlsRef.current;
     const currentPos = playerRef.current.position;
-    if (import.meta.env.DEV) (window as any).__zcCam = { camera: state.camera, controls, scene: state.scene, three: THREE };
+    if (import.meta.env.DEV) (window as any).__zcCam = { camera: state.camera, controls, scene: state.scene, three: THREE, gl: state.gl };
     if (!isInitialized.current) {
       prevPos.current.copy(currentPos);
       isInitialized.current = true;
@@ -3062,7 +3125,7 @@ const ChibiMouth = ({ mood, face }: { mood: 'default' | 'sleepy' | 'excited'; fa
     return <group position={[0, -0.064, 0.014]}>{[-1, 1].map(s => <mesh key={s} position={[s * 0.011, 0, 0]} rotation={[0, 0, Math.PI]}><torusGeometry args={[0.011, 0.0028, 6, 12, Math.PI]} /><meshBasicMaterial color={ink} /></mesh>)}</group>;
 };
 
-const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarget, obstacles = [], getGroundY, cookingRecipe, mealId, socialKind, eyeMood, umbrella = false, freeSwim = false, injured = false }: { injured?: boolean; freeSwim?: boolean; umbrella?: boolean; cookingRecipe?: string; mealId?: string; socialKind?: SocialKind; eyeMood?: 'bliss' | 'sleep' | 'excited' | 'sleepy' | 'happy' | 'yummy' | 'joy'; avatar: AvatarState, playerRef: React.RefObject<THREE.Group>, isPartner?: boolean, moveTarget?: [number, number, number] | null, setMoveTarget?: (target: [number, number, number] | null) => void, obstacles?: Array<{ position: [number, number, number]; radius: number }>, getGroundY?: (x: number, z: number) => number }) => {
+const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarget, obstacles = [], getGroundY, cookingRecipe, mealId, socialKind, eyeMood, umbrella = false, freeSwim = false, injured = false, flushSpan }: { flushSpan?: [number, number]; injured?: boolean; freeSwim?: boolean; umbrella?: boolean; cookingRecipe?: string; mealId?: string; socialKind?: SocialKind; eyeMood?: 'bliss' | 'sleep' | 'excited' | 'sleepy' | 'happy' | 'yummy' | 'joy' | 'full'; avatar: AvatarState, playerRef: React.RefObject<THREE.Group>, isPartner?: boolean, moveTarget?: [number, number, number] | null, setMoveTarget?: (target: [number, number, number] | null) => void, obstacles?: Array<{ position: [number, number, number]; radius: number }>, getGroundY?: (x: number, z: number) => number }) => {
   const bikeMoving = useRef(false);
   const leftLeg = useRef<THREE.Group>(null);
   const rightLeg = useRef<THREE.Group>(null);
@@ -5072,17 +5135,17 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             <group position={[0, 0, 0.20]}> 
                {/* Eyes with Blinking */}
                <group ref={openEyesRef}>
-                 {eyeMood === 'happy' || eyeMood === 'yummy' || eyeMood === 'joy'
+                 {eyeMood === 'happy' || eyeMood === 'yummy' || eyeMood === 'joy' || eyeMood === 'full'
                    ? <HappyEyes mood={eyeMood as FaceMood} />
                    : <ChibiEyes face={avatar.face} blinking={isBlinking} mood={eyeMood === 'excited' ? 'excited' : eyeMood === 'sleepy' ? 'sleepy' : 'default'} />}
                </group>
-               {eyeMood === 'happy' || eyeMood === 'yummy' || eyeMood === 'joy'
+               {eyeMood === 'happy' || eyeMood === 'yummy' || eyeMood === 'joy' || eyeMood === 'full'
                  ? <><HappyMouth mood={eyeMood as FaceMood} /><BigBlush /></>
                  : <ChibiMouth face={avatar.face} mood={eyeMood === 'excited' ? 'excited' : eyeMood === 'sleepy' || eyeMood === 'sleep' ? 'sleepy' : 'default'} />}
-               {eyeMood === 'bliss' && <BigBlush color="#ff7a8a" />}
+               {eyeMood === 'bliss' && (flushSpan ? <SaunaFlush span={flushSpan} /> : <BigBlush color="#ff7a8a" />)}
                {/* Floating feelings above the head */}
                {!isPartner && (() => {
-                 const k: EmoteKind | null = eyeMood === 'yummy' ? 'hearts' : eyeMood === 'happy' ? 'notes' : eyeMood === 'excited' || eyeMood === 'joy' ? 'sparkles' : eyeMood === 'bliss' ? 'steam' : null;
+                 const k: EmoteKind | null = eyeMood === 'yummy' || eyeMood === 'full' ? 'hearts' : eyeMood === 'happy' ? 'notes' : eyeMood === 'excited' || eyeMood === 'joy' ? 'sparkles' : eyeMood === 'bliss' ? 'steam' : null;
                  return k ? <group position={[0, 0.05, -0.2]} scale={1.6}><HeadEmotes kind={k} /></group> : null;
                })()}
                {/* Tiny nose */}
@@ -5814,7 +5877,19 @@ const GameCanvas = ({
     const inSauna = ['LOYLY', 'TUB'].includes(pose) || job?.activityId === 'soak' || !!job?.courseId?.startsWith('bomb_');
     const inWater = ['SWIM', 'SNORKEL', 'FLOAT', 'SURF', 'SLIDE'].includes(pose);
     // Joy: a short cheer right after finishing an activity or a dish.
+    // The wardrobe panel (outside decorate mode) also needs catalog pictures baked.
+    const [thumbsWanted, setThumbsWanted] = useState(false);
+    useEffect(() => { const on = (e: Event) => setThumbsWanted(!!(e as CustomEvent).detail); window.addEventListener('zc-thumbs-wanted', on); return () => window.removeEventListener('zc-thumbs-wanted', on); }, []);
     const [joyUntil, setJoyUntil] = useState(0);
+    // After eating, a contented full-tummy face for a few seconds.
+    const [fullUntil, setFullUntil] = useState(0);
+    const wasEating = useRef(false);
+    const eatingNow = pose === 'EAT' || ['eat', 'sip', 'snack'].includes(job?.activityId ?? '');
+    useEffect(() => {
+        if (wasEating.current && !eatingNow) { setFullUntil(Date.now() + 7000); const t = setTimeout(() => setFullUntil(0), 7100); wasEating.current = false; return () => clearTimeout(t); }
+        wasEating.current = eatingNow;
+    }, [eatingNow]);
+    const flushSpan: [number, number] | undefined = inSauna ? (job ? [job.startedAt, job.finishAt] : [Date.now() - 20000, Date.now() + 20000]) : undefined;
     const comfortSettings = useComfort();
     // While an item is being dragged in decorate mode, the view stays put.
     useEffect(() => {
@@ -5871,8 +5946,9 @@ const GameCanvas = ({
         if (joyUntil > Date.now()) return { dist: 3.4 };
         return null;
     }, [gameState.cookingJob, job, gameState.placedItems, petCare, joyUntil, gameState.tableCook?.tableId]);
-    const playerMood: 'bliss' | 'sleep' | 'excited' | 'sleepy' | 'happy' | 'yummy' | 'joy' | undefined =
+    const playerMood: 'bliss' | 'sleep' | 'excited' | 'sleepy' | 'happy' | 'yummy' | 'joy' | 'full' | undefined =
         joyUntil > Date.now() && pose === 'IDLE' ? 'joy'
+        : fullUntil > Date.now() && pose === 'IDLE' ? 'full'
         : inSauna || pose === 'BURY' ? 'bliss'
         : pose === 'NAP' ? 'sleep'
         : pose === 'EAT' || ['eat', 'sip', 'snack'].includes(job?.activityId ?? '') ? 'yummy'
@@ -6640,7 +6716,7 @@ const GameCanvas = ({
         }
         const a = gameState.avatar;
         const avatar: AvatarState = { ...a, pose: 'IDLE', position: [0, 0, 0], rotation: [0, 0.35, 0],
-            ...(kind === 'outfit' ? { outfit: id as any } : kind === 'shoes' ? { shoes: id as any } : kind === 'hair' ? { hairstyle: id as any } : kind === 'acc' ? { accessories: [id as any] } : {}) };
+            ...(kind === 'outfit' ? { outfit: id as any } : kind === 'top' ? { outfit: 'MIX' as any, top: id as any, bottom: 'shorts_white' as any } : kind === 'bottom' ? { outfit: 'MIX' as any, top: 'tee_white' as any, bottom: id as any } : kind === 'shoes' ? { shoes: id as any } : kind === 'hair' ? { hairstyle: id as any } : kind === 'acc' ? { accessories: [id as any] } : {}) };
         return <Player avatar={avatar} playerRef={thumbRef} isPartner getGroundY={() => 0} />;
     };
 
@@ -6725,6 +6801,8 @@ const GameCanvas = ({
                             {item.itemId === 'vintage_stall' && <VintageStall />}
                             
                             {item.itemId === 'laptop' && <Laptop />}
+                            {item.itemId === 'smartphone' && !gameState.phoneDetox && <Smartphone />}
+                            {item.itemId === 'phone_jail' && <PhoneJail locked={!!gameState.phoneDetox} />}
                             {item.itemId === 'suitcase' && <Suitcase />}
                             
                             {item.itemId === 'tangerine' && <Tangerine />}
@@ -6923,13 +7001,14 @@ const GameCanvas = ({
                     })()}
                     <OutfitPoof targetRef={playerRef} trigger={poofCount} />
                     {gameState.avatar.pose === 'SNORKEL' && !diveOn && <SeaTurtle followRef={playerRef} orbit={{ radius: 1.7, speed: -0.32, phase: 2 }} scale={0.8} />}
+                    <group onClick={e => { if (isEditMode || gameState.activityJob || gameState.cookingJob) return; e.stopPropagation(); setMoveTarget(null); window.dispatchEvent(new CustomEvent('zc-player-tap')); }}>
                     <Player 
                         cookingRecipe={gameState.cookingJob?.recipeId}
                         socialKind={gameState.avatar.pose === 'SOCIAL' ? social?.kind : undefined}
                         umbrella={!!gameState.umbrella}
                         freeSwim={gameState.activityJob?.activityId === 'sea'}
                         injured={!!gameState.injury && gameState.injury.until > Date.now()}
-                        eyeMood={playerMood}
+                        eyeMood={playerMood} flushSpan={flushSpan}
                         mealId={gameState.tableCook ? `table:${gameState.tableCook.cooker}` : petCare && !gameState.activityJob ? (petCare.kind === 'pat' ? 'act:pet' : 'act:crouch') : gameState.activityJob?.activityId === 'volunteer' ? `act:${VOLUNTEER_TASKS.find(v => v.id === gameState.activityJob!.courseId)?.kind ?? 'crouch'}` : gameState.activityJob?.activityId === 'soda' ? `soda:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'quick' ? `act:${QUICK_ACTIONS[gameState.activityJob.courseId]?.kind ?? ''}` : gameState.activityJob?.activityId === 'paddle' ? `paddle:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'boat' ? `boat:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'beachcomb' ? (gameState.activityJob.courseId === 'treasure' ? 'act:dig' : 'act:crouch') : gameState.activityJob?.activityId === 'tidepool' ? 'act:crouch' : gameState.activityJob?.activityId === 'plankton' ? 'act:wade' : gameState.activityJob?.activityId === 'kite' ? `kite:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'paint' ? `paint:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'sandbath' ? 'act:crouch' : gameState.activityJob?.activityId === 'yoga' ? `roll:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'dance' ? `dance:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'selfcare' ? `act:${SELFCARE_KINDS[gameState.activityJob.courseId] ?? 'shower'}` : gameState.activityJob?.activityId === 'roast' ? `roast:${['tteok', 'sweet_potato', 'salmon'].includes(gameState.activityJob.courseId) ? gameState.activityJob.courseId : 'marshmallow'}` : gameState.activityJob?.activityId === 'craftshow' ? `show:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'craft' ? `craft:${CRAFT_GOODS.find(g => g.id === gameState.activityJob!.courseId)?.tag ?? 'hand'}` : gameState.activityJob?.activityId === 'uke' ? `uke:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'photo' ? `photo:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'eat' ? gameState.activityJob.courseId : gameState.activityJob?.activityId === 'sip' ? `cocktail:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'snack' ? `snack:${gameState.activityJob.courseId}` : gameState.restingTentId && gameState.avatar.pose === 'NAP' ? 'bed' : undefined}
                         avatar={dressedAvatar} 
                         playerRef={playerRef}
@@ -6938,6 +7017,7 @@ const GameCanvas = ({
                         obstacles={obstacleData}
                         getGroundY={getIslandSurfaceY}
                     />
+                    </group>
 
                     {gameState.partners.map(partner => (
                         <DraggableObject 
@@ -6966,7 +7046,7 @@ const GameCanvas = ({
                         </DraggableObject>
                     ))}
 
-                    {isEditMode && <ThumbBaker render={renderThumb} />}
+                    {(isEditMode || thumbsWanted) && <ThumbBaker render={renderThumb} />}
                     {gameState.placedItems.filter((item: GameItem) => item.id !== gameState.activeBikeId).map(item => (
                         <DraggableObject 
                             key={item.id} 

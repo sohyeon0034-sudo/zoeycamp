@@ -10,10 +10,21 @@ import { Billboard } from '@react-three/drei';
  *  - OutfitPoof: a cartoon cloud burst with stars and "뿅!" when the outfit changes automatically
  */
 
-export type FaceMood = 'happy' | 'yummy' | 'joy';
+export type FaceMood = 'happy' | 'yummy' | 'joy' | 'full';
 export type EmoteKind = 'hearts' | 'notes' | 'sparkles' | 'steam';
 
 const INK = '#2a1a12';
+
+/** Soft radial puff (warm steam rising off the head) instead of a hard ball. */
+let puffTex: THREE.Texture | null = null;
+function softPuff() {
+  if (puffTex) return puffTex;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.5, 'rgba(255,255,255,.5)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  puffTex = new THREE.CanvasTexture(c); return puffTex;
+}
 
 /** Arched "^ ^" eyes; joy squeezes them into "> <". */
 /** One eye of the ">  <" joy face: two strokes that meet in a rounded point toward the nose. */
@@ -41,6 +52,34 @@ export function HappyEyes({ mood }: { mood: FaceMood }) {
   </group>)}</group>;
 }
 
+/**
+ * Sauna flush: cheeks redden and spread the longer the sauna session runs (span = [start, end] ms),
+ * with a little sweat drop on the temple once it gets properly hot.
+ */
+export function SaunaFlush({ span }: { span: [number, number] }) {
+  const cheeks = useRef<THREE.Group>(null);
+  const drop = useRef<THREE.Group>(null);
+  const mats = useRef<THREE.MeshStandardMaterial[]>([]);
+  const pale = useMemo(() => new THREE.Color('#ffb3c0'), []), hot = useMemo(() => new THREE.Color('#ff5468'), []);
+  useFrame(({ clock }) => {
+    const [a, b] = span; const k = Math.max(0.15, Math.min(1, (Date.now() - a) / Math.max(1, b - a)));
+    if (cheeks.current) cheeks.current.scale.setScalar(0.9 + k * 0.6);
+    mats.current.forEach(m => { if (!m) return; m.color.copy(pale).lerp(hot, k); m.emissive.copy(m.color); m.opacity = 0.45 + k * 0.4; });
+    if (drop.current) { drop.current.visible = k > 0.5; const p = (clock.elapsedTime * 0.4) % 1; drop.current.position.y = 0.06 - p * 0.05; drop.current.scale.setScalar(1 - p * 0.3); }
+  });
+  return <group>
+    {[-1, 1].map(s => <group key={s} position={[s * 0.112, -0.03, -0.004]}><group ref={s < 0 ? cheeks : undefined}>
+      <mesh scale={[1.6, 0.85, 0.4]}><sphereGeometry args={[0.026, 12, 8]} /><meshStandardMaterial ref={el => { if (el) mats.current[s < 0 ? 0 : 1] = el; }} color="#ffb3c0" emissiveIntensity={0.3} transparent depthWrite={false} /></mesh>
+    </group></group>)}
+    {/* Pink across the nose bridge */}
+    <mesh position={[0, -0.025, 0.004]} scale={[2.2, 0.5, 0.3]}><sphereGeometry args={[0.016, 10, 6]} /><meshBasicMaterial color="#ff8a9a" transparent opacity={0.35} depthWrite={false} /></mesh>
+    <group ref={drop} position={[0.15, 0.06, -0.02]}>
+      <mesh><sphereGeometry args={[0.011, 10, 8]} /><meshStandardMaterial color="#bfe8ff" transparent opacity={0.85} roughness={0.1} /></mesh>
+      <mesh position={[0, 0.012, 0]}><coneGeometry args={[0.0095, 0.018, 10]} /><meshStandardMaterial color="#bfe8ff" transparent opacity={0.85} roughness={0.1} /></mesh>
+    </group>
+  </group>;
+}
+
 /** Big blush ovals (stronger than the default blush) for happy faces. */
 export function BigBlush({ color = '#ff8fa8' }: { color?: string }) {
   return <group>{[-1, 1].map(s => <mesh key={s} position={[s * 0.115, -0.03, -0.004]} scale={[1.5, 0.8, 0.4]}><sphereGeometry args={[0.024, 12, 8]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.3} transparent opacity={0.75} /></mesh>)}</group>;
@@ -56,6 +95,10 @@ export function HappyMouth({ mood }: { mood: FaceMood }) {
     {/* Puffed, chewing cheek and a crumb */}
     <mesh position={[0.07, 0.01, -0.012]} scale={[1, 0.9, 0.6]}><sphereGeometry args={[0.03, 12, 10]} /><meshBasicMaterial color="#ffc2b8" /></mesh>
     <mesh position={[-0.03, -0.015, 0.002]}><sphereGeometry args={[0.005, 6, 5]} /><meshBasicMaterial color="#e9b26a" /></mesh>
+  </group>;
+  // Full tummy: a contented closed "ω" smile.
+  if (mood === 'full') return <group position={[0, -0.062, 0.014]}>
+    {[-1, 1].map(s => <mesh key={s} position={[s * 0.012, 0, 0]} rotation={[0, 0, Math.PI]}><torusGeometry args={[0.012, 0.0032, 6, 12, Math.PI]} /><meshBasicMaterial color="#5a2a22" /></mesh>)}
   </group>;
   // Open "D" smile; joy is wider with a tongue.
   const w = mood === 'joy' ? 1.35 : 1.1;
@@ -107,7 +150,7 @@ export function HeadEmotes({ kind }: { kind: EmoteKind }) {
     {kind === 'hearts' && <HeartShape color={colors[i % 3]} />}
     {kind === 'notes' && <NoteShape color={colors[i % 3]} />}
     {kind === 'sparkles' && <StarShape color={colors[i % 3]} />}
-    {kind === 'steam' && <mesh><sphereGeometry args={[0.05, 10, 8]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.55} /></mesh>}
+    {kind === 'steam' && <sprite scale={0.16}><spriteMaterial map={softPuff()} color="#ffffff" transparent opacity={0.6} depthWrite={false} /></sprite>}
   </group>)}</group>;
 }
 

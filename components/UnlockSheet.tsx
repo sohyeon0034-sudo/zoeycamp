@@ -10,7 +10,7 @@ export default function UnlockSheet({ id, game, setGame, onClose, onUnlocked }: 
   const pearls = getPearls(game);
   const done = () => { onUnlocked?.(); onClose(); };
   return <div className="fixed inset-0 z-[70] bg-slate-900/40 flex items-center justify-center p-4" onClick={onClose}>
-    <section role="dialog" aria-label={`${lock.name} 열기`} className="bg-[#fffaf0] rounded-3xl p-6 w-full max-w-xs shadow-xl text-center" onClick={e => e.stopPropagation()}>
+    <section role="dialog" aria-label={`${lock.name} 열기`} className="bg-white rounded-3xl p-6 w-full max-w-xs shadow-xl text-center" onClick={e => e.stopPropagation()}>
       <div className="text-4xl mb-2">🔒</div>
       <h2 className="text-lg font-black text-slate-800">{lock.name}</h2>
       <p className="text-xs text-slate-500 mt-1 mb-4">{lock.note ?? '잠긴 콘텐츠예요. 한 번 열면 계속 쓸 수 있어요.'}</p>

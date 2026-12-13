@@ -29,7 +29,7 @@ interface ControlPanelProps {
   onRotateItem: (id: string, angleDelta: number) => void;
   isEditMode: boolean;
   setIsEditMode: (value: boolean) => void;
-  panelMode?: 'FULL' | 'WEATHER';
+  panelMode?: 'FULL' | 'WEATHER' | 'DRESS';
   /** Close the weather panel entirely. */
   onClose?: () => void;
 }
@@ -65,12 +65,18 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
   // Start decorating from scratch: remove every placed object (tents stay). The previous layout is kept for undo.
   /** Finer furniture groups for the decorate catalog, by item id. */
 function furnitureKind(id: string): 'SPA' | 'TABLE' | 'SEAT' | 'MAT' | null {
-  if (/onsen|sauna|pool|bath|lagoon|jacuzzi|spa|hot_tub|shower/.test(id) && id !== 'tide_pool') return 'SPA';
+  // Whole-word "spa" only: asparagus_skewer must not count as a sauna item.
+  if ((/onsen|sauna|pool|bath|lagoon|jacuzzi|hot_tub|shower/.test(id) || /(^|_)spa($|_)/.test(id)) && id !== 'tide_pool') return 'SPA';
   if (/mat|rug|blanket/.test(id)) return 'MAT';
   if (/table|desk|counter|_bar|kitchen/.test(id)) return 'TABLE';
   if (/chair|sofa|bench|stool|hammock|sunbed|daybed|swing|bed|beanbag|throne/.test(id)) return 'SEAT';
   return null;
 }
+
+/** Things to do on the beach and in the sea. */
+const BEACH_ACTIVITY_IDS = ['snorkel_spot', 'kayak_stand', 'surfboard_rack', 'swim_ring_stand', 'sea_slide', 'volleyball_court', 'kite_stand', 'tide_pool', 'plankton_cove', 'fishing_spot', 'boat_pier', 'treasure_sign', 'swim_buoys', 'outrigger_canoe', 'ocean_swing', 'sand_bath', 'bicycle', 'rocky_point', 'beach_shower', 'lifeguard_tower', 'surfboard', 'duck_float', 'sandcastle', 'sea_easel', 'beach_pool'];
+/** Places that earn shells (work, selling, harvests). */
+const EARN_IDS = ['nomad_desk', 'laptop', 'bungeoppang_cart', 'coconut_stall', 'vintage_stall', 'fishing_spot', 'volunteer_hut', 'craft_table', 'vegetable_patch', 'fruit_tree', 'grape_vine', 'rice_paddy', 'wine_barrel', 'treasure_sign', 'cocktail_bar', 'tide_pool'];
 
 const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
   const [hasClearBackup, setHasClearBackup] = useState(() => { try { return !!localStorage.getItem(CLEAR_BACKUP_KEY); } catch { return false; } });
@@ -103,7 +109,7 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
     try { localStorage.removeItem(CLEAR_BACKUP_KEY); } catch { /* ignore */ }
     setHasClearBackup(false);
   };
-  const [activeTab, setActiveTab] = useState<'ENV' | 'YOU' | 'FRIEND' | 'PETS' | 'DECOR' | 'TENT' | 'NATURE'>(panelMode === 'WEATHER' ? 'ENV' : 'DECOR');
+  const [activeTab, setActiveTab] = useState<'ENV' | 'YOU' | 'FRIEND' | 'PETS' | 'DECOR' | 'TENT' | 'NATURE'>(panelMode === 'WEATHER' ? 'ENV' : panelMode === 'DRESS' ? 'YOU' : 'DECOR');
   // While dressing the character, ask the camera to close in on them (cleared when leaving the tab or panel).
   useEffect(() => {
     window.dispatchEvent(new CustomEvent('zc-dress-focus', { detail: activeTab === 'YOU' }));
@@ -115,6 +121,9 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
   const [catalogQuery, setCatalogQuery] = useState('');
   const [catalogFilter, setCatalogFilter] = useState('ALL');
   const isWeatherOnly = panelMode === 'WEATHER';
+  // The wardrobe (outfits for me and friends) is its own panel, apart from island decorating.
+  const isDress = panelMode === 'DRESS';
+  useEffect(() => { if (!isDress) return; window.dispatchEvent(new CustomEvent('zc-thumbs-wanted', { detail: true })); return () => { window.dispatchEvent(new CustomEvent('zc-thumbs-wanted', { detail: false })); }; }, [isDress]);
 
   // If an item/pet is selected, we want to show the Edit Interface, overriding normal tabs
   const selectedItem = gameState.placedItems.find(i => i.id === selectedItemId);
@@ -129,7 +138,7 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
   const prevEditModeRef = useRef(isEditMode);
 
   useEffect(() => {
-    if (isWeatherOnly) return;
+    if (isWeatherOnly || isDress) return;
     const prev = prevEditModeRef.current;
     if (isEditMode && !prev) {
       setIsMinimized(false);
@@ -147,8 +156,13 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
       setIsMinimized(false);
       return;
     }
-    if (activeTab === 'ENV') setActiveTab('DECOR');
-  }, [isWeatherOnly, activeTab]);
+    if (isDress) {
+      if (activeTab !== 'YOU' && activeTab !== 'FRIEND') setActiveTab('YOU');
+      setIsMinimized(false);
+      return;
+    }
+    if (activeTab === 'ENV' || activeTab === 'YOU' || activeTab === 'FRIEND') setActiveTab('DECOR');
+  }, [isWeatherOnly, isDress, activeTab]);
 
   useEffect(() => {
     if (selectedTentFromSelection) {
@@ -165,7 +179,7 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
   const handleTogglePanel = () => {
     const next = !isMinimized;
     setIsMinimized(next);
-    if (!next && !isWeatherOnly) {
+    if (!next && !isWeatherOnly && !isDress) {
       setIsEditMode(true);
     }
   };
@@ -467,7 +481,7 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
       return (
         <div className="space-y-6 animate-pop">
             <div>
-              <CatalogThumbs ids={[...outfits.map(o => `outfit:${o.id}`), ...shoes.map(x => `shoes:${x.id}`), ...hairstyles.map(h => `hair:${h.id}`), ...accessories.map(a => `acc:${a.id}`)]} />
+              <CatalogThumbs ids={[...outfits.map(o => `outfit:${o.id}`), ...shoes.map(x => `shoes:${x.id}`), ...hairstyles.map(h => `hair:${h.id}`), ...accessories.map(a => `acc:${a.id}`), ...TOPS.map(t => `top:${t.id}`), ...BOTTOMS.map(b => `bottom:${b.id}`)]} />
               {!isMale && (() => {
                 const cur = target.outfit === 'MIX' ? [target.top, target.bottom] : LEGACY_SETS[target.outfit] ?? [undefined, undefined];
                 const swim = SWIM_OUTFITS.includes(target.outfit);
@@ -482,7 +496,7 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
                 const row = (label: string, list: { id: string; name: string; icon: string; color: string }[], on: (id: string) => boolean, choose: (id: string) => void) => <div className="mb-3">
                   <span className="text-[10px] font-bold text-slate-400 block mb-2">{label}</span>
                   <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">{list.map(o => <button key={o.id} onClick={() => choose(o.id)} className={`min-w-[70px] py-2 rounded-xl border-2 flex flex-col items-center gap-1 transition-all ${(target.outfit === 'MIX' || SWIM_OUTFITS.includes(target.outfit)) && on(o.id) ? 'border-pink-300 bg-pink-50' : 'border-slate-100 bg-white'}`}>
-                    <span className="w-11 h-11 rounded-full flex items-center justify-center text-xl" style={{ background: o.color }}>{o.icon}</span>
+                    <span className="w-11 h-11 rounded-full flex items-center justify-center text-xl overflow-hidden" style={{ background: o.color }}><ItemIcon id={`${label === '상의' ? 'top' : 'bottom'}:${o.id}`} icon={o.icon} size={44} /></span>
                     <span className="text-[9px] font-bold text-slate-500 truncate w-full text-center px-1">{o.name}</span>
                   </button>)}</div>
                 </div>;
@@ -627,7 +641,7 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
   // Adjusted Height Logic for Mobile: use percentage height (e.g. 55vh) instead of fixed pixel on small screens
   // to ensure the bottom navigation bar is visible.
   return (
-    <div className={`w-80 max-w-[20rem] min-w-[20rem] bg-white/80 backdrop-blur-md rounded-3xl shadow-xl flex flex-col overflow-hidden border border-white/50 transition-all duration-300 ease-in-out shrink-0 ${isMinimized ? 'h-16' : 'h-[calc(55vh-30px)] md:h-[470px]'}`}>
+    <div className={`w-80 max-w-[20rem] min-w-[20rem] bg-white/80 backdrop-blur-md rounded-3xl shadow-xl flex flex-col overflow-hidden border border-white/50 transition-all duration-300 ease-in-out shrink-0 ${isMinimized ? 'h-16' : isDress ? 'h-[calc(44vh-30px)] md:h-[420px]' : 'h-[calc(55vh-30px)] md:h-[470px]'}`}>
       
       {/* Header */}
       <div 
@@ -635,8 +649,8 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
         onClick={handleTogglePanel}
       >
         <div className="w-5" /> {/* Spacer for centering */}
-        <h2 className="text-sm font-black text-slate-700 text-center tracking-wide">{isWeatherOnly ? '날씨와 분위기' : '나의 섬 꾸미기'}</h2>
-        {isWeatherOnly && onClose
+        <h2 className="text-sm font-black text-slate-700 text-center tracking-wide">{isWeatherOnly ? '날씨와 분위기' : isDress ? '옷장' : '나의 섬 꾸미기'}</h2>
+        {(isWeatherOnly || isDress) && onClose
           ? <button type="button" aria-label="닫기" className="w-7 h-7 rounded-full text-slate-500 hover:bg-white/70 font-black" onClick={e => { e.stopPropagation(); onClose(); }}>✕</button>
           : <button className="text-slate-400 hover:text-slate-600">
           {isMinimized ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
@@ -959,6 +973,8 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
             if (catalogFilter === 'COAST' && !COASTAL_ITEM_IDS.includes(item.id)) return false;
             if (catalogFilter === 'LIGHT' && !lights.includes(item.id)) return false;
             if (catalogFilter === 'HEAL' && !healing.includes(item.id)) return false;
+            if (catalogFilter === 'ACTIVITY' && !BEACH_ACTIVITY_IDS.includes(item.id)) return false;
+            if (catalogFilter === 'EARN' && !EARN_IDS.includes(item.id)) return false;
             if (catalogFilter === 'COOK' && item.category !== ItemCategory.FOOD && item.id !== 'outdoor_kitchen') return false;
             const kind = furnitureKind(item.id);
             if (catalogFilter === 'SPA' && kind !== 'SPA') return false;
@@ -986,7 +1002,7 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
             </div>
             <label htmlFor="catalog-search" className="sr-only">아이템 검색</label>
             <input id="catalog-search" className="catalog-search" placeholder="아이템 검색 · 조명, 사우나, 커피…" value={catalogQuery} onChange={e => setCatalogQuery(e.target.value)} />
-            <div className="catalog-filters" role="group" aria-label="아이템 분류">{[['ALL','전체'],['TABLE','테이블'],['SEAT','의자·베드'],['MAT','매트·러그'],['SPA','사우나·수영장'],['FURNITURE','가구 기타'],['LIGHT','조명'],['COOK','요리'],['COAST','해변'],['HEAL','힐링'],['XMAS','크리스마스']].map(([id,label]) => <button key={id} onClick={() => setCatalogFilter(id)} className={catalogFilter === id ? 'active' : ''} aria-pressed={catalogFilter === id}>{label}</button>)}</div>
+            <div className="catalog-filters" role="group" aria-label="아이템 분류">{[['ALL','전체'],['SPA','사우나·수영장'],['ACTIVITY','해변 액티비티'],['COOK','요리'],['TABLE','테이블'],['HEAL','힐링'],['EARN','돈 벌기'],['SEAT','의자·베드'],['MAT','매트·러그'],['FURNITURE','가구 기타'],['LIGHT','조명'],['COAST','해변 소품'],['XMAS','크리스마스']].map(([id,label]) => <button key={id} onClick={() => setCatalogFilter(id)} className={catalogFilter === id ? 'active' : ''} aria-pressed={catalogFilter === id}>{label}</button>)}</div>
             <p className="text-[10px] text-slate-400 mb-3">{items.length}개 아이템 · 선택하면 섬에 추가돼요</p>
             <CatalogThumbs ids={items.map(item => item.id)} />
             <div className="grid grid-cols-3 gap-2">{items.map(item => { const locked = !isUnlocked(gameState, item.id); return <button key={item.id} onClick={() => locked ? setUnlockId(item.id) : addItem(item)} title={item.name} className="relative min-h-[88px] bg-white rounded-xl flex flex-col items-center justify-center gap-1 border border-slate-100 hover:border-emerald-400 hover:bg-emerald-50 transition-colors p-2">{locked && <span className="absolute top-1 right-1 text-sm" aria-label="잠김">🔒</span>}<ItemIcon id={item.id} icon={item.icon} size={52} /><span className="text-[10px] leading-4 text-slate-600 font-bold text-center">{item.name}</span></button>; })}</div>
@@ -1116,12 +1132,15 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
       {/* Navigation Dock */}
       {!isWeatherOnly && (
         <div className="bg-white p-2 border-t border-slate-100 flex justify-around items-center h-16 min-h-[4rem] max-w-full overflow-x-auto scrollbar-hide">
-          <NavButton label="주인공" icon={<span className="text-lg">🧑</span>} active={activeTab === 'YOU'} onClick={() => setActiveTab('YOU')} color="text-purple-500" />
+          {isDress ? <>
+          <NavButton label="나" icon={<span className="text-lg">🧑</span>} active={activeTab === 'YOU'} onClick={() => setActiveTab('YOU')} color="text-purple-500" />
+          <NavButton label="친구" icon={<span className="text-lg">👥</span>} active={activeTab === 'FRIEND'} onClick={() => setActiveTab('FRIEND')} color="text-pink-500" />
+          </> : <>
           <NavButton label="동물" icon={<span className="text-lg">🐾</span>} active={activeTab === 'PETS'} onClick={() => setActiveTab('PETS')} color="text-yellow-500" />
           <NavButton label="도구" icon={<span className="text-lg">🧰</span>} active={activeTab === 'DECOR'} onClick={() => setActiveTab('DECOR')} color="text-green-500" />
           <NavButton label="텐트" icon={<span className="text-lg">⛺️</span>} active={activeTab === 'TENT'} onClick={() => setActiveTab('TENT')} color="text-orange-500" />
           <NavButton label="식물" icon={<span className="text-lg">🌿</span>} active={activeTab === 'NATURE'} onClick={() => setActiveTab('NATURE')} color="text-emerald-600" />
-          <NavButton label="친구" icon={<span className="text-lg">👥</span>} active={activeTab === 'FRIEND'} onClick={() => setActiveTab('FRIEND')} color="text-pink-500" />
+          </>}
         </div>
       )}
     </div>

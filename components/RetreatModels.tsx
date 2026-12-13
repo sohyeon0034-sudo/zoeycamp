@@ -21,17 +21,38 @@ import { GrapeVine, RicePaddy, WineBarrel } from './FarmPlus';
 import { CUP_RECIPES, ICED_DRINKS, FRUIT_GROW_TIME, FRUIT_TREES, GROW_TIME, PATCH_CROPS, TEA_COLORS } from '../services/retreatActivities';
 import { COCKTAILS } from '../services/timedActivities';
 
+/** Soft round puff texture shared by every steam plume. */
+let steamTex: THREE.Texture | null = null;
+function getSteamTex() {
+  if (steamTex) return steamTex;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.45, 'rgba(255,255,255,.55)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  steamTex = new THREE.CanvasTexture(c); return steamTex;
+}
+
+/**
+ * Warm steam: soft wisps that curl up, swell and fade, with a faint warm tint low down
+ * (used over saunas, hot springs, baths and hot dishes).
+ */
 export function Steam({ y = 1 }: { y?: number }) {
   const group = useRef<THREE.Group>(null);
+  const N = 9;
+  const tex = getSteamTex();
+  const seeds = useMemo(() => Array.from({ length: N }, (_, i) => ({ a: i * 2.39, r: 0.08 + (i % 3) * 0.07, sp: 0.18 + (i % 4) * 0.03 })), []);
   useFrame(({ clock }) => {
     group.current?.children.forEach((child, i) => {
-      const phase = (clock.elapsedTime * 0.25 + i / 5) % 1;
-      child.position.set(Math.sin(i * 2 + phase * 3) * 0.22, y + phase * 0.7, Math.cos(i * 2) * 0.2);
-      child.scale.setScalar(0.12 + phase * 0.18);
-      ((child as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = (1 - phase) * 0.2;
+      const sd = seeds[i]; const phase = (clock.elapsedTime * sd.sp + i / N) % 1;
+      const curl = sd.a + phase * 2.6;
+      child.position.set(Math.cos(curl) * sd.r * (0.6 + phase), y + phase * 0.95, Math.sin(curl) * sd.r * (0.6 + phase));
+      child.scale.setScalar(0.22 + phase * 0.55);
+      const m = (child as THREE.Sprite).material as THREE.SpriteMaterial;
+      m.opacity = Math.sin(Math.min(1, phase * 1.4) * Math.PI) * 0.6;
+      m.rotation = curl * 0.4;
     });
   });
-  return <group ref={group}>{Array.from({ length: 5 }, (_, i) => <mesh key={i}><sphereGeometry args={[1, 10, 8]} /><meshBasicMaterial color="#fff8ec" transparent depthWrite={false} /></mesh>)}</group>;
+  return <group ref={group}>{seeds.map((_, i) => <sprite key={i}><spriteMaterial map={tex} color={i % 3 === 0 ? '#fff1e2' : '#ffffff'} transparent depthWrite={false} opacity={0} /></sprite>)}</group>;
 }
 
 

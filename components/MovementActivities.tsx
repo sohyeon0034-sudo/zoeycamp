@@ -98,7 +98,7 @@ export function MovementControls({ game, onStop }: { game: GameState; onStop: ()
   if (game.avatar.pose !== 'RIDE') return null;
   const riding = game.avatar.pose === 'RIDE';
   return <div style={{position:'absolute',bottom:'calc(104px + env(safe-area-inset-bottom, 0px))',left:'50%',transform:'translateX(-50%)',zIndex:30,pointerEvents:'auto',whiteSpace:'nowrap'}}>
-    <button type="button" className="bg-[#fffdf6] border border-white rounded-full shadow-lg px-4 py-3 text-xs font-bold text-teal-900"
+    <button type="button" className="bg-white border border-white rounded-full shadow-lg px-4 py-3 text-xs font-bold text-[#191f28]"
       onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onStop(); }}>
       {riding ? '🚲 자전거에서 내리기' : '🧘 요가 마치기'}
       <span className="block mt-1 text-[10px] font-normal text-slate-500">{riding ? '사물을 누르면 내려서 이용해요' : '천천히 숨 쉬며 스트레칭해요'}</span>

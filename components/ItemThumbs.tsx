@@ -51,6 +51,8 @@ const NECK_ACC = ['HEADPHONES_NECK', 'FLOWER_LEI', 'SHELL_NECKLACE', 'SCARF_WHIT
 function framing(key: string): { lo: number; hi: number; dir: THREE.Vector3 } | null {
   const [kind, id] = key.split(':');
   if (kind === 'outfit') return { lo: 0.04, hi: 0.6, dir: new THREE.Vector3(0.35, 0.25, 1) };
+  if (kind === 'top') return { lo: 0.3, hi: 0.62, dir: new THREE.Vector3(0.35, 0.25, 1) };
+  if (kind === 'bottom') return { lo: 0.1, hi: 0.42, dir: new THREE.Vector3(0.35, 0.25, 1) };
   if (kind === 'shoes') return { lo: 0, hi: 0.14, dir: new THREE.Vector3(0.7, 0.35, 1) };
   if (kind === 'hair') return { lo: 0.5, hi: 1, dir: new THREE.Vector3(0.6, 0.25, 1) };
   if (kind !== 'acc') return null;

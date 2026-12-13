@@ -136,6 +136,10 @@ export interface IslandMemory {
 }
 
 export interface GameState {
+  /** Digital detox: the smartphone is locked in the phone jail until this time. */
+  phoneDetox?: { start: number; until: number };
+  /** Rewarded-ad shell bonuses claimed today. */
+  adRewards?: { day: string; count: number };
   /** A triggerfish nipped a toe: swollen and bandaged until this time. */
   injury?: { kind: 'toe'; until: number };
   storyMemories?: IslandMemory[];

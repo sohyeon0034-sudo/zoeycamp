@@ -14,7 +14,7 @@ import { COOKERS, CookerId, findBroth, HUOGUO_BROTHS, EOMUK_BROTH, findFilling, 
 const STATE_LABEL: Record<PieceState, string> = { raw: '굽는 중', cooking: '익는 중', flip: '뒤집어!', ready: '다 익었어요', soft: '푹 익음', burnt: '탔어요' };
 const STATE_STYLE: Record<PieceState, string> = {
   raw: 'bg-white border-slate-200 text-slate-500',
-  cooking: 'bg-amber-50 border-amber-200 text-amber-700',
+  cooking: 'bg-amber-50 border-[#e5e8eb] text-amber-700',
   flip: 'bg-orange-100 border-orange-400 text-orange-700 animate-pulse',
   ready: 'bg-emerald-50 border-emerald-400 text-emerald-700',
   soft: 'bg-sky-50 border-sky-300 text-sky-700',
@@ -196,33 +196,33 @@ export default function TableCookPanel({ game, setGame }: { game: GameState; set
   useEffect(() => { if (session && game.avatar.pose !== 'EAT') setGame(prev => prev.tableCook ? { ...prev, tableCook: null } : prev); }, [session, game.avatar.pose, setGame]);
 
   return <>
-    {pop && <div key={pop.key} role="status" aria-live="polite" className="fixed left-1/2 -translate-x-1/2 z-40 bg-white/95 text-teal-900 font-bold text-sm px-4 py-2 rounded-full shadow-lg" style={{ bottom: session ? 'calc(min(40vh, 330px) + 14px)' : 120 }}>{pop.text}</div>}
+    {pop && <div key={pop.key} role="status" aria-live="polite" className="fixed left-1/2 -translate-x-1/2 z-40 bg-white/95 text-[#191f28] font-bold text-sm px-4 py-2 rounded-full shadow-lg" style={{ bottom: session ? 'calc(min(40vh, 330px) + 14px)' : 120 }}>{pop.text}</div>}
 
     {picker && <div className="absolute inset-0 z-30 bg-slate-900/25 flex items-center justify-center p-4" onClick={() => setPicker(null)}>
-      <section role="dialog" aria-modal="true" aria-label="테이블 요리" className="bg-[#fffaf0] rounded-3xl p-6 w-full max-w-sm shadow-xl" onClick={e => e.stopPropagation()}>
-        <div className="flex justify-between items-center mb-1"><h2 className="text-lg font-black text-teal-900">🔥 테이블 요리</h2><button type="button" className="dialog-close" aria-label="닫기" onClick={() => setPicker(null)}>✕</button></div>
+      <section role="dialog" aria-modal="true" aria-label="테이블 요리" className="bg-white rounded-3xl p-6 w-full max-w-sm shadow-xl" onClick={e => e.stopPropagation()}>
+        <div className="flex justify-between items-center mb-1"><h2 className="text-lg font-black text-[#191f28]">🔥 테이블 요리</h2><button type="button" className="dialog-close" aria-label="닫기" onClick={() => setPicker(null)}>✕</button></div>
         <div className="mb-3" />
         {(() => { const spread: string[] = game.placedItems.find(i => i.id === picker)?.itemState?.spread ?? []; if (!spread.length) return null;
           const clear = () => { setGame(prev => ({ ...prev, meals: spread.reduce((m, id) => ({ ...m, [id]: (m[id] ?? 0) + 1 }), { ...(prev.meals ?? {}) } as Record<string, number>), placedItems: prev.placedItems.map(i => i.id === picker ? { ...i, itemState: { ...i.itemState, spread: [] } } : i) })); setPicker(null); };
-          return <div className="mb-4 rounded-2xl bg-amber-50 border border-amber-200 p-3">
+          return <div className="mb-4 rounded-2xl bg-amber-50 border border-[#e5e8eb] p-3">
             <p className="font-bold text-amber-900 text-sm mb-1.5">🍽️ 한상차림 · {spread.length}가지</p>
             <p className="text-xs text-amber-900/80 mb-2">{spread.map(id => { const r = RECIPES.find(x => x.id === id); return `${r?.icon ?? '🍽️'} ${r?.name ?? id}`; }).join(' · ')}</p>
             <div className="flex gap-2">
-              <button type="button" onClick={() => { const id = picker; setPicker(null); setGame(prev => eatSpread(prev, id!)); }} className="flex-1 rounded-xl bg-teal-700 text-white font-bold py-2.5 text-sm">😋 한상 같이 먹기</button>
+              <button type="button" onClick={() => { const id = picker; setPicker(null); setGame(prev => eatSpread(prev, id!)); }} className="flex-1 rounded-xl bg-[#191f28] text-white font-bold py-2.5 text-sm">😋 한상 같이 먹기</button>
               <button type="button" onClick={clear} className="rounded-xl bg-white border border-slate-200 text-slate-600 font-bold px-3 py-2.5 text-sm">↩️ 주방으로</button>
             </div>
           </div>; })()}
-        <div className="space-y-2">{COOKERS.map(c => <button key={c.id} type="button" onClick={() => start(c.id)} className="w-full text-left rounded-2xl border border-amber-200 bg-white px-4 py-3 hover:bg-amber-50">
-          <span className="block font-bold text-teal-900">{c.icon} {c.dish} <span className="text-xs font-normal text-slate-500">· {c.name}</span></span>
+        <div className="space-y-2">{COOKERS.map(c => <button key={c.id} type="button" onClick={() => start(c.id)} className="w-full text-left rounded-2xl border border-[#e5e8eb] bg-white px-4 py-3 hover:bg-amber-50">
+          <span className="block font-bold text-[#191f28]">{c.icon} {c.dish} <span className="text-xs font-normal text-slate-500">· {c.name}</span></span>
         </button>)}
-          <button type="button" onClick={() => start('hotpot', 'eomuk')} className="w-full text-left rounded-2xl border border-amber-200 bg-white px-4 py-3 hover:bg-amber-50">
-            <span className="block font-bold text-teal-900">🍢 어묵탕 <span className="text-xs font-normal text-slate-500">· 오뎅 냄비</span></span>
+          <button type="button" onClick={() => start('hotpot', 'eomuk')} className="w-full text-left rounded-2xl border border-[#e5e8eb] bg-white px-4 py-3 hover:bg-amber-50">
+            <span className="block font-bold text-[#191f28]">🍢 어묵탕 <span className="text-xs font-normal text-slate-500">· 오뎅 냄비</span></span>
           </button>
-          <button type="button" onClick={() => start('hotpot', 'ramen')} className="w-full text-left rounded-2xl border border-amber-200 bg-white px-4 py-3 hover:bg-amber-50">
-            <span className="block font-bold text-teal-900">🍜 라면 <span className="text-xs font-normal text-slate-500">· 양은냄비</span></span>
+          <button type="button" onClick={() => start('hotpot', 'ramen')} className="w-full text-left rounded-2xl border border-[#e5e8eb] bg-white px-4 py-3 hover:bg-amber-50">
+            <span className="block font-bold text-[#191f28]">🍜 라면 <span className="text-xs font-normal text-slate-500">· 양은냄비</span></span>
           </button>
           <div className="rounded-2xl border border-red-200 bg-white px-4 py-3">
-            <span className="block font-bold text-teal-900">🫕 훠궈 <span className="text-xs font-normal text-slate-500">· 전골냄비 · 육수를 골라요</span></span>
+            <span className="block font-bold text-[#191f28]">🫕 훠궈 <span className="text-xs font-normal text-slate-500">· 전골냄비 · 육수를 골라요</span></span>
             <div className="grid grid-cols-3 gap-1.5 mt-2">{HUOGUO_BROTHS.map(b => <button key={b.id} type="button" onClick={() => start('hotpot', b.id)} className="rounded-xl border border-slate-200 px-1 py-2 text-center hover:bg-red-50">
               <span className="block text-lg leading-5">{b.icon}</span>
               <span className="block text-xs font-bold text-slate-700">{b.name}</span>
@@ -234,27 +234,27 @@ export default function TableCookPanel({ game, setGame }: { game: GameState; set
 
     {session && cooker && <section aria-label={`${cooker.dish} 테이블 요리`} className="cook-panel fixed inset-x-0 bottom-0 z-50 mx-auto max-w-xl rounded-t-3xl px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))]" style={{ background: '#fffaf0f2', boxShadow: '0 -6px 24px #173e3322' }}>
       <div className="flex items-center gap-2 mb-1.5">
-        <strong className="text-teal-900 text-sm whitespace-nowrap">{broth ? (broth.id === 'eomuk' ? '🍢 어묵탕' : `🫕 훠궈 · ${broth.icon} ${broth.name}`) : `${cooker.icon} ${cooker.dish}`}</strong>
+        <strong className="text-[#191f28] text-sm whitespace-nowrap">{broth ? (broth.id === 'eomuk' ? '🍢 어묵탕' : `🫕 훠궈 · ${broth.icon} ${broth.name}`) : `${cooker.icon} ${cooker.dish}`}</strong>
         <span className="text-[11px] text-slate-500 whitespace-nowrap overflow-hidden text-ellipsis">맛점수 <b className="text-amber-600">{session.score}</b> · {session.eaten}개{session.combo >= 2 ? ` · 콤보 x${session.combo}` : ''}</span>
         <span className="ml-auto text-[11px] text-slate-500 whitespace-nowrap">🐚 {getShells(game)}</span>
-        <button type="button" onClick={finish} className="rounded-full bg-teal-700 text-white text-[11px] font-bold px-2.5 py-1 whitespace-nowrap">다 먹었어요</button>
+        <button type="button" onClick={finish} className="rounded-full bg-[#191f28] text-white text-[11px] font-bold px-2.5 py-1 whitespace-nowrap">다 먹었어요</button>
       </div>
 
       {kb && (() => {
         const rec = kimbapRecipe(kb.stage === 'fill' ? kb.fillings : (kb.rolled ?? kb.fillings));
         return <div>
           {kb.stage === 'fill' && <>
-            <p className="text-[11px] text-slate-500 mb-1">속재료 2~{KIMBAP_MAX_FILLINGS}개 {kb.fillings.length >= 2 && <b className="text-teal-800">→ {rec.name}{rec.bonus > 1 ? ` (맛 x${rec.bonus})` : ''}</b>}</p>
+            <p className="text-[11px] text-slate-500 mb-1">속재료 2~{KIMBAP_MAX_FILLINGS}개 {kb.fillings.length >= 2 && <b className="text-[#333d4b]">→ {rec.name}{rec.bonus > 1 ? ` (맛 x${rec.bonus})` : ''}</b>}</p>
             <div className="cook-row mb-1.5">{KIMBAP_FILLINGS.map(f => { const n = kb.fillings.filter(x => x === f.id).length; return <div key={f.id} className="relative flex-none"><button type="button" aria-pressed={n > 0} onClick={() => toggleFilling(f.id)} className={`cook-chip ${n ? 'on' : ''}`}>
               <span className="cook-chip-icon">{f.icon}</span><span className="cook-chip-name">{f.name}{n > 1 ? ` ×${n}` : ''}</span><span className="cook-chip-cost">{f.cost ? `🐚${f.cost}` : '무료'}</span>
             </button>{n > 0 && <button type="button" aria-label={`${f.name} 하나 빼기`} onClick={() => removeFilling(f.id)} className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-400 text-white text-xs font-black leading-none">−</button>}</div>; })}</div>
             <button type="button" onClick={rollUp} disabled={kb.fillings.length < 2 || getShells(game) < rollCost} className="w-full rounded-2xl bg-amber-400 text-white font-black py-2 text-sm disabled:opacity-40">🍙 돌돌 말기{rollCost ? ` · 🐚 ${rollCost}` : ''}</button>
           </>}
-          {kb.stage === 'rolling' && <p className="text-sm font-bold text-teal-800 py-3 text-center animate-pulse">김발로 돌돌돌… 꾹꾹 💪</p>}
+          {kb.stage === 'rolling' && <p className="text-sm font-bold text-[#333d4b] py-3 text-center animate-pulse">김발로 돌돌돌… 꾹꾹 💪</p>}
           {kb.stage === 'sliced' && <div className="text-center py-2">
-            <p className="text-sm font-bold text-teal-900 mb-1">✨ {rec.name} · 남은 조각 {kb.slices}/{KIMBAP_SLICES}</p>
+            <p className="text-sm font-bold text-[#191f28] mb-1">✨ {rec.name} · 남은 조각 {kb.slices}/{KIMBAP_SLICES}</p>
             <p className="text-[11px] text-slate-500 mb-1.5">한 조각에 +{kimbapSlicePoints(kb.rolled ?? kb.fillings)} · 접시 위 김밥을 눌러도 먹을 수 있어요</p>
-            <button type="button" onClick={eatSlice} className="rounded-2xl bg-teal-700 text-white font-black px-6 py-2.5">🥢 한 조각 냠</button>
+            <button type="button" onClick={eatSlice} className="rounded-2xl bg-[#191f28] text-white font-black px-6 py-2.5">🥢 한 조각 냠</button>
           </div>}
         </div>;
       })()}
@@ -282,8 +282,8 @@ export default function TableCookPanel({ game, setGame }: { game: GameState; set
         {ICEBOX_DRINKS.map(d => <button key={d.id} type="button" aria-pressed={session.drink === d.id} onClick={() => setGame(prev => prev.tableCook ? { ...prev, tableCook: { ...prev.tableCook, drink: prev.tableCook.drink === d.id ? undefined : d.id } } : prev)} className={`flex-none rounded-full border px-2.5 py-1 text-[11px] font-bold ${session.drink === d.id ? 'bg-sky-100 border-sky-300 text-sky-900' : 'bg-white border-slate-200 text-slate-600'}`}>{d.icon} {d.name}</button>)}
       </div>
       {session.broth === 'ramen' && <div className="mb-1.5 flex items-center gap-2">
-        <p className="flex-1 text-xs font-bold text-teal-900">{session.emptied ? '🥣 국물까지 싹 비웠어요 · 재료를 넣으면 새로 끓여요' : !ramenNoodle ? (session.soupAt ? '🌶️ 국물 완성 · 면을 넣어주세요' : '💧 물이 끓어요 · 면과 스프를 넣어요') : ramenReady ? '✨ 다 익었어요! 먹어요' : '♨️ 보글보글 익는 중…'}</p>
-        <button type="button" disabled={!ramenReady} onClick={eatRamen} className="rounded-2xl bg-teal-700 text-white font-black px-4 py-2 text-sm disabled:opacity-40">🍜 한 번에 먹기</button>
+        <p className="flex-1 text-xs font-bold text-[#191f28]">{session.emptied ? '🥣 국물까지 싹 비웠어요 · 재료를 넣으면 새로 끓여요' : !ramenNoodle ? (session.soupAt ? '🌶️ 국물 완성 · 면을 넣어주세요' : '💧 물이 끓어요 · 면과 스프를 넣어요') : ramenReady ? '✨ 다 익었어요! 먹어요' : '♨️ 보글보글 익는 중…'}</p>
+        <button type="button" disabled={!ramenReady} onClick={eatRamen} className="rounded-2xl bg-[#191f28] text-white font-black px-4 py-2 text-sm disabled:opacity-40">🍜 한 번에 먹기</button>
       </div>}
       {tab === 'food' && <div className="cook-row">
         {ingredients.map(i => {
@@ -298,7 +298,7 @@ export default function TableCookPanel({ game, setGame }: { game: GameState; set
       </div>}
 
       {tab === 'sauce' && <div>
-        <p className="text-[11px] text-slate-500 mb-1">2~3개 섞기 · 궁합 맞으면 1.5배 {sauce && <b className="text-teal-800">→ {sauce.icon} {sauce.name}{sauce.pairs.length ? ` (${sauce.pairs.map(id => findIngredient(id)?.name).join('·')})` : ''}</b>}</p>
+        <p className="text-[11px] text-slate-500 mb-1">2~3개 섞기 · 궁합 맞으면 1.5배 {sauce && <b className="text-[#333d4b]">→ {sauce.icon} {sauce.name}{sauce.pairs.length ? ` (${sauce.pairs.map(id => findIngredient(id)?.name).join('·')})` : ''}</b>}</p>
         <div className="cook-row">
           {SAUCE_BASES.map(b => { const on = session.sauceParts.includes(b.id); return <button key={b.id} type="button" onClick={() => toggleSauce(b.id)} aria-pressed={on} className={`cook-chip ${on ? 'on' : ''}`}>
             <span className="cook-chip-icon">{b.icon}</span><span className="cook-chip-name">{b.name}</span>

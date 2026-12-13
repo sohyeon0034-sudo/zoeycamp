@@ -1,18 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, Check, Diamond, Hammer, HelpCircle, Home, Map, Save, Settings, Sun, Video, Volume2, VolumeX, X, ChevronDown, ChevronUp, Smile } from 'lucide-react';
+import { BookOpen, Check, Diamond, Hammer, HelpCircle, Home, Map, Save, Settings, Sun, Video, Volume2, VolumeX, X, ChevronDown, ChevronUp, Smile, Shirt, ShoppingBag } from 'lucide-react';
 import { BirthdayField } from './IslandJourney';
 import { GameState, TimeOfDay, WeatherType } from '../types';
 import { currentRest, DANCES, getShells, getStats, isBusy, knowledgeLevel } from '../services/timedActivities';
 
-export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn, saved, visiting, onLife, onBuild, onStory, onTravel, onHelp, onWeather, onMusic, onSave, onHome, children, musicMenu, onDance, onUmbrella, onShop }: {
+export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn, saved, visiting, onLife, onBuild, onStory, onTravel, onHelp, onWeather, onMusic, onSave, onHome, children, musicMenu, onDance, onUmbrella, onShop, onDress, dressOpen }: {
   game: GameState; editing: boolean; weatherOpen: boolean; musicOpen: boolean; musicOn: boolean; saved: boolean; visiting: string | null;
-  onLife: () => void; onBuild: () => void; onStory: () => void; onTravel: () => void; onHelp: () => void; onWeather: () => void; onMusic: () => void; onSave: () => void; onHome: () => void;
+  onLife: () => void; onBuild: () => void; onStory: () => void; onTravel: () => void; onHelp: () => void; onWeather: () => void; onMusic: () => void; onSave: () => void; onHome: () => void; onDress?: () => void; dressOpen?: boolean;
   children?: React.ReactNode; musicMenu?: React.ReactNode;
   onDance?: (id: string) => void; onUmbrella?: () => void;
   /** Opens the 웰니스 가게. Left out while the shop is hidden. */
   onShop?: () => void;
 }) {
   const [danceOpen, setDanceOpen] = useState(false);
+  useEffect(() => {
+    const onTap = () => setDanceOpen(o => !o);
+    window.addEventListener('zc-player-tap', onTap);
+    return () => window.removeEventListener('zc-player-tap', onTap);
+  }, []);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [comfort, setComfort] = useState<{ sens: number; comfort: boolean }>(() => {
     try { const v = JSON.parse(localStorage.getItem('zoey-comfort') ?? 'null'); return { sens: v?.sens ?? 0.5, comfort: !!v?.comfort }; } catch { return { sens: 0.5, comfort: false }; }
@@ -36,9 +41,10 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
   const time = ({ DAY: '낮', NIGHT: '밤', SUNSET: '노을', DAWN: '새벽', SUNRISE: '일출', PINK: '분홍 하늘' } as Record<TimeOfDay, string>)[game.time];
   const weather = ({ SUNNY: '맑음', RAINY: '비', CLOUDY: '흐림', SNOWY: '눈' } as Record<WeatherType, string>)[game.weather];
   const nav = [
-    { label: '생활', emoji: '🏠', action: onLife, active: !editing },
-    { label: '꾸미기', emoji: '🛠️', action: onBuild, active: editing },
-    { label: '이야기', emoji: '📖', action: onStory },
+    { label: '생활', emoji: <Home size={23} strokeWidth={1.9} />, action: onLife, active: !editing && !dressOpen },
+    { label: '꾸미기', emoji: <Hammer size={23} strokeWidth={1.9} />, action: onBuild, active: editing },
+    ...(onDress && !visiting ? [{ label: '옷장', emoji: <Shirt size={23} strokeWidth={1.9} />, action: onDress, active: dressOpen }] : []),
+    { label: '이야기', emoji: <BookOpen size={23} strokeWidth={1.9} />, action: onStory },
   ];
   const statsBlock = statsOpen ? <div className="island-needs" role="group" aria-label="캐릭터 상태">
       <div className="need" title="휴식: 시간이 지나면 조금씩 줄어요. 온천·사우나·요가·튜브로 채워요."><span aria-hidden="true">🌿</span><span className="need-label">휴식</span><span className="need-bar" role="progressbar" aria-label="휴식" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rest}><i style={{ width: `${rest}%`, background: rest < 25 ? '#e0896b' : '#76ab7d' }} /></span><span className="need-value">{rest}/100</span></div>
@@ -55,7 +61,7 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
           </span>
           {statsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </button>
-        <div className="res-pill" title="조개조각: 노마드 워크, 해변 줍기, 바다 놀이로 모아요." key={shells}><span aria-hidden="true">🐚</span><b>{shells}</b></div>
+        <button type="button" className="res-pill" aria-label={`조개조각 ${shells}개 · 충전하기`} onClick={() => window.dispatchEvent(new Event('zc-shell-shop'))} key={shells}><span aria-hidden="true">🐚</span><b>{shells}</b><i className="res-plus" aria-hidden="true">+</i></button>
       </div>
       {statsBlock}
       </div>
@@ -82,15 +88,16 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
     <footer className="island-bottom">
       <div className="island-player"><div className="player-gem"><Diamond size={27} fill="#a9d9ac" /></div><div><strong>{game.avatar.pose === 'RIDE' ? '자전거 타는 중' : game.avatar.pose === 'YOGA' ? '요가하는 중' : game.avatar.pose === 'COOK' ? '요리하는 중' : game.avatar.pose === 'SNORKEL' ? '스노클링 중' : game.avatar.pose === 'READ' ? '책 읽는 중' : game.avatar.pose === 'WORK' ? '노마드 워크 중' : game.avatar.pose === 'MIX' ? '칵테일 만드는 중' : game.avatar.pose === 'FLOAT' ? '튜브 타는 중' : game.avatar.pose === 'IDLE' ? '느긋한 휴가 중' : '편안히 쉬는 중'}</strong><small>{game.storyMemories?.length ?? 0}개의 추억 · {visiting ? '친구 섬' : '우리 섬'}</small></div></div>
       <nav className="island-dock" aria-label="게임 메뉴">{nav.map(({ label, emoji, action, active }) => <button key={label} className={`dock-button ${active ? 'active' : ''}`} onClick={action} aria-pressed={!!active}><i className="dock-emoji" aria-hidden="true">{emoji}</i><span>{label}</span></button>)}
-        {!editing && (onDance || onUmbrella) && <div className="dock-emote">
-          <button className={`dock-button ${danceOpen ? 'active' : ''}`} onClick={() => setDanceOpen(o => !o)} aria-expanded={danceOpen} aria-label="표현하기"><i className="dock-emoji" aria-hidden="true">😊</i><span>표현</span></button>
-          {danceOpen && <div className="emote-menu dock-emote-menu" role="menu" aria-label="표현 고르기">
-            {onUmbrella && <button role="menuitem" onClick={() => { setDanceOpen(false); onUmbrella(); }} aria-pressed={!!game.umbrella}><span aria-hidden="true">☂️</span>{game.umbrella ? '우산 접기' : '우산 쓰기'}</button>}
-            {onDance && DANCES.map(d => <button key={d.id} role="menuitem" disabled={isBusy(game)} onClick={() => { setDanceOpen(false); onDance(d.id); }}><span aria-hidden="true">{d.icon}</span>{d.name}</button>)}
-          </div>}
-        </div>}
-        {!editing && onShop && <button className="dock-button dock-shop" onClick={onShop} aria-label="웰니스 가게"><i className="dock-emoji" aria-hidden="true">🛍️</i><span>쇼핑</span></button>}
+        {!editing && onShop && <button className="dock-button dock-shop" onClick={onShop} aria-label="웰니스 가게"><i className="dock-emoji" aria-hidden="true"><ShoppingBag size={23} strokeWidth={1.9} /></i><span>쇼핑</span></button>}
       </nav>
+      {/* Emotes open when the character is tapped (no longer a dock tab) */}
+      {!editing && danceOpen && (onDance || onUmbrella) && <div className="emote-backdrop" onClick={() => setDanceOpen(false)}>
+        <div className="emote-menu player-emote-menu" role="menu" aria-label="표현 고르기" onClick={e => e.stopPropagation()}>
+          <p className="emote-title"><Smile size={16} /> 표현하기</p>
+          {onUmbrella && <button role="menuitem" onClick={() => { setDanceOpen(false); onUmbrella(); }} aria-pressed={!!game.umbrella}><span aria-hidden="true">☂️</span>{game.umbrella ? '우산 접기' : '우산 쓰기'}</button>}
+          {onDance && DANCES.map(d => <button key={d.id} role="menuitem" disabled={isBusy(game)} onClick={() => { setDanceOpen(false); onDance(d.id); }}><span aria-hidden="true">{d.icon}</span>{d.name}</button>)}
+        </div>
+      </div>}
       {visiting && <button className="return-home" onClick={onHome}><Home size={17} />내 섬으로</button>}
     </footer>
   </div>;

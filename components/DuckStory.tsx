@@ -154,7 +154,7 @@ export default function DuckStory({ game, setGame, visiting }: { game: GameState
     <div className="relative mx-auto w-full max-w-xl px-4 pb-6">
       <div className="flex items-end gap-2">
         <div className="shrink-0 -mb-2"><DuckHost talking={node.who === 'duck' && typing} size={110} /></div>
-        <section role="dialog" aria-label={scene.title} className={`flex-1 rounded-3xl p-4 shadow-xl ${narrator ? 'bg-slate-900/85 text-slate-50' : 'bg-[#fffaf0] text-slate-800'}`}>
+        <section role="dialog" aria-label={scene.title} className={`flex-1 rounded-3xl p-4 shadow-xl ${narrator ? 'bg-slate-900/85 text-slate-50' : 'bg-white text-slate-800'}`}>
           {NAMES[node.who] && <p className="text-xs font-black mb-1 text-amber-600">{NAMES[node.who]}</p>}
           <p className={`text-[15px] leading-7 min-h-[3.5rem] ${narrator ? 'italic' : ''}`}>{text.slice(0, shown)}{typing && <span className="opacity-60">▍</span>}</p>
           {!typing && node.choices && <div className="mt-3 grid gap-2" onClick={e => e.stopPropagation()}>
@@ -164,7 +164,7 @@ export default function DuckStory({ game, setGame, visiting }: { game: GameState
             <input autoFocus value={nameDraft} onChange={e => setNameDraft(e.target.value)} maxLength={12} placeholder={game.ownerName || '이름 또는 별명'} aria-label="섬 주인 이름" className="flex-1 min-w-0 rounded-2xl border-2 border-amber-300 bg-white px-3 py-2 text-sm text-slate-800" />
             <button type="submit" className="rounded-2xl bg-amber-400 text-amber-950 font-black px-4 text-sm">이걸로 할래요</button>
           </form>}
-          {!typing && !node.choices && !node.askName && <div className="mt-2 flex justify-end"><button type="button" className="rounded-full bg-teal-700 text-white px-4 py-1.5 text-xs font-bold" onClick={e => { e.stopPropagation(); advance(); }}>{node.end ? '마치기 ✓' : '다음 ▶'}</button></div>}
+          {!typing && !node.choices && !node.askName && <div className="mt-2 flex justify-end"><button type="button" className="rounded-full bg-[#191f28] text-white px-4 py-1.5 text-xs font-bold" onClick={e => { e.stopPropagation(); advance(); }}>{node.end ? '마치기 ✓' : '다음 ▶'}</button></div>}
           <p className="mt-1 text-[10px] opacity-50">스페이스바·엔터·화면 터치로 넘겨요</p>
         </section>
       </div>
@@ -176,14 +176,14 @@ export default function DuckStory({ game, setGame, visiting }: { game: GameState
 export function DuckStoryList({ game, setGame }: { game: GameState; setGame: React.Dispatch<React.SetStateAction<GameState>> }) {
   const [draft, setDraft] = useState(game.ownerName ?? '');
   const save = () => setGame(prev => ({ ...prev, ownerName: draft.trim().slice(0, 12) || undefined }));
-  return <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3">
+  return <div className="rounded-2xl bg-amber-50 border border-[#e5e8eb] p-3">
     <div className="flex items-center gap-2 mb-2"><DuckHost size={34} /><p className="text-sm font-black text-amber-900">덕덕이의 사건 파일</p></div>
     <form className="flex items-center gap-2 mb-2" onSubmit={e => { e.preventDefault(); save(); }}>
       <label className="text-xs font-bold text-amber-900 shrink-0" htmlFor="owner-name">🏝️ 섬 주인</label>
-      <input id="owner-name" value={draft} onChange={e => setDraft(e.target.value)} onBlur={save} maxLength={12} placeholder="이름 또는 별명" className="flex-1 min-w-0 rounded-xl border border-amber-200 bg-white px-2 py-1.5 text-sm" />
+      <input id="owner-name" value={draft} onChange={e => setDraft(e.target.value)} onBlur={save} maxLength={12} placeholder="이름 또는 별명" className="flex-1 min-w-0 rounded-xl border border-[#e5e8eb] bg-white px-2 py-1.5 text-sm" />
       <button type="submit" className="rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-black text-amber-950">저장</button>
     </form>
-    <div className="grid gap-1.5">{SCENES.map(s => { const done = !!game.storyEvents?.[s.doneFlag]; return <button key={s.id} type="button" data-story-open onClick={() => window.dispatchEvent(new CustomEvent('zc-duck-story', { detail: s.id }))} className="flex items-center justify-between rounded-xl bg-white border border-amber-200 px-3 py-2 text-left">
+    <div className="grid gap-1.5">{SCENES.map(s => { const done = !!game.storyEvents?.[s.doneFlag]; return <button key={s.id} type="button" data-story-open onClick={() => window.dispatchEvent(new CustomEvent('zc-duck-story', { detail: s.id }))} className="flex items-center justify-between rounded-xl bg-white border border-[#e5e8eb] px-3 py-2 text-left">
       <span className="text-sm font-bold text-slate-700">{s.icon} {s.title}</span><span className="text-[11px] text-slate-400">{done ? '다시 보기' : '새 이야기'}</span>
     </button>; })}</div>
   </div>;

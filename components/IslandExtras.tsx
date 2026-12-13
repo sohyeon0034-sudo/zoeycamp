@@ -1,7 +1,7 @@
 import { COASTAL_LIGHT_IDS } from './CoastalItems';
 import DecorLight from './DecorLight';
 import { necklacePoint } from './character/CharacterFit';
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox, Text } from '@react-three/drei';
 import * as THREE from 'three';
@@ -33,6 +33,69 @@ export const FlowerLei = ({ halfWidth = 0.215, halfDepth = 0.15, drop = 0.12 }: 
   </group>
 );
 
+/** Top-view outline of the hull: pointed bow at +z, rounded stern. */
+function hullShape(w: number, l: number) {
+  const sh = new THREE.Shape();
+  sh.moveTo(0, l / 2);
+  sh.bezierCurveTo(w * 0.45, l * 0.38, w / 2, l * 0.12, w / 2, -l * 0.18);
+  sh.bezierCurveTo(w / 2, -l * 0.42, w * 0.36, -l / 2, 0, -l / 2);
+  sh.bezierCurveTo(-w * 0.36, -l / 2, -w / 2, -l * 0.42, -w / 2, -l * 0.18);
+  sh.bezierCurveTo(-w / 2, l * 0.12, -w * 0.45, l * 0.38, 0, l / 2);
+  return sh;
+}
+
+/**
+ * The travel ferry: a little cruiser with a white hull, navy and coral stripes, a teak deck,
+ * a cabin with round portholes and a teal roof, a mast with a pennant, a life ring and a soft bow wake.
+ */
+function TravelBoat() {
+  const flag = useRef<THREE.Mesh>(null);
+  const wake = useRef<THREE.Group>(null);
+  const geo = useMemo(() => {
+    const mk = (w: number, l: number, d: number, bevel = 0.08) => { const g = new THREE.ExtrudeGeometry(hullShape(w, l), { depth: d, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 24 }); g.rotateX(-Math.PI / 2); return g; };
+    return { hull: mk(1.7, 4.4, 0.55), stripe: mk(1.74, 4.46, 0.1, 0.05), water: mk(1.6, 4.2, 0.2, 0.04), deck: mk(1.5, 4.0, 0.06, 0.02) };
+  }, []);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (flag.current) flag.current.rotation.y = Math.sin(t * 3) * 0.25;
+    wake.current?.children.forEach((c, i) => { const p = (t * 0.25 + i / 3) % 1; c.scale.setScalar(0.6 + p * 1.2); ((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = (1 - p) * 0.5; });
+  });
+  return <group>
+    {/* Hull with a coral waterline and navy stripe */}
+    <mesh geometry={geo.water} position={[0, -0.25, 0]}><meshStandardMaterial color="#ef7a6a" roughness={0.6} /></mesh>
+    <mesh geometry={geo.hull} position={[0, -0.12, 0]} castShadow><meshStandardMaterial color="#fbfaf6" roughness={0.45} /></mesh>
+    <mesh geometry={geo.stripe} position={[0, 0.22, 0]}><meshStandardMaterial color="#21406b" roughness={0.5} /></mesh>
+    <mesh geometry={geo.deck} position={[0, 0.5, 0]}><meshStandardMaterial color="#c99a68" roughness={0.8} /></mesh>
+    {/* Deck planks */}
+    {[-0.45, -0.15, 0.15, 0.45].map(x => <mesh key={x} position={[x, 0.585, 0.2]}><boxGeometry args={[0.015, 0.005, 3.2]} /><meshBasicMaterial color="#a77a4d" /></mesh>)}
+    {/* Cabin */}
+    <RoundedBox args={[1.1, 0.72, 1.4]} radius={0.12} smoothness={3} position={[0, 0.95, -0.55]} castShadow><meshStandardMaterial color="#ffffff" roughness={0.4} /></RoundedBox>
+    <RoundedBox args={[1.28, 0.12, 1.62]} radius={0.05} smoothness={3} position={[0, 1.36, -0.55]} castShadow><meshStandardMaterial color="#3fb2a8" roughness={0.5} /></RoundedBox>
+    {/* Front windscreen and round portholes */}
+    <mesh position={[0, 1.02, 0.16]} rotation={[-0.35, 0, 0]}><planeGeometry args={[0.9, 0.36]} /><meshStandardMaterial color="#9fd8ea" metalness={0.3} roughness={0.1} /></mesh>
+    {[-1, 1].flatMap(sd => [-0.95, -0.55, -0.15].map(z => <group key={`${sd}${z}`} position={[sd * 0.555, 0.98, z]} rotation={[0, sd * Math.PI / 2, 0]}>
+      <mesh><circleGeometry args={[0.11, 20]} /><meshStandardMaterial color="#9fd8ea" metalness={0.3} roughness={0.1} /></mesh>
+      <mesh position={[0, 0, -0.002]}><ringGeometry args={[0.11, 0.14, 20]} /><meshStandardMaterial color="#c9a24a" metalness={0.6} roughness={0.3} /></mesh>
+    </group>))}
+    {/* Hull portholes */}
+    {[-1, 1].flatMap(sd => [0.6, 1.1].map(z => <mesh key={`h${sd}${z}`} position={[sd * 0.86, 0.06, z]} rotation={[0, sd * Math.PI / 2, 0]}><circleGeometry args={[0.07, 16]} /><meshStandardMaterial color="#21406b" /></mesh>))}
+    {/* Railing round the bow */}
+    {[-1, 1].map(sd => <group key={`rl${sd}`}>
+      {[0.3, 0.75, 1.2, 1.6].map((z, i) => <mesh key={z} position={[sd * (0.66 - i * 0.1), 0.72, z]}><cylinderGeometry args={[0.018, 0.018, 0.32, 6]} /><meshStandardMaterial color="#d8dde2" metalness={0.7} roughness={0.25} /></mesh>)}
+      <mesh position={[sd * 0.5, 0.88, 0.95]} rotation={[Math.PI / 2, 0, sd * 0.12]}><cylinderGeometry args={[0.016, 0.016, 1.4, 6]} /><meshStandardMaterial color="#d8dde2" metalness={0.7} roughness={0.25} /></mesh>
+    </group>)}
+    {/* Mast with a wavy pennant */}
+    <mesh position={[0, 1.85, -0.75]}><cylinderGeometry args={[0.03, 0.035, 1.0, 8]} /><meshStandardMaterial color="#e8e8e8" metalness={0.5} /></mesh>
+    <mesh ref={flag} position={[0, 2.22, -0.75]} rotation={[0, 0, -Math.PI / 2]}><coneGeometry args={[0.12, 0.42, 3]} /><meshStandardMaterial color="#ffb347" side={THREE.DoubleSide} /></mesh>
+    {/* Life ring on the cabin side */}
+    <mesh position={[0.56, 0.95, -1.05]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[0.13, 0.045, 10, 20]} /><meshStandardMaterial color="#ff6b5a" /></mesh>
+    {/* Stern bench with cushions */}
+    <mesh position={[0, 0.72, -1.55]}><boxGeometry args={[1.0, 0.22, 0.35]} /><meshStandardMaterial color="#f3ead8" /></mesh>
+    {/* Soft bow wake on the water */}
+    <group ref={wake} position={[0, -0.3, 2.1]}>{[0, 1, 2].map(i => <mesh key={i} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.5, 0.62, 24, 1, Math.PI * 0.15, Math.PI * 0.7]} /><meshBasicMaterial color="#ffffff" transparent depthWrite={false} /></mesh>)}</group>
+  </group>;
+}
+
 export const IslandDock = ({ boat, onClick }: { boat: boolean; onClick: () => void }) => {
   const boatRef = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
@@ -56,11 +119,7 @@ export const IslandDock = ({ boat, onClick }: { boat: boolean; onClick: () => vo
     {[-0.95, 0.95].map(x => <mesh key={`r${x}`} position={[x, 0.5, 7.4]}><cylinderGeometry args={[0.05, 0.05, 0.6, 8]} /><meshStandardMaterial color="#6a4630" /></mesh>)}
     <mesh position={[0, 0.72, 7.4]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.02, 0.02, 1.9, 6]} /><meshStandardMaterial color="#e8d6b0" /></mesh>
     <Text position={[0, 1.1, 0.2]} fontSize={0.22} color="#fff6dd">{boat ? 'BOAT • READY' : 'DOCK • CALL BOAT'}</Text>
-    {boat && <group ref={boatRef} position={[2, -0.18, 5.2]}>
-      <mesh scale={[0.85, 0.45, 1.8]}><sphereGeometry args={[1, 16, 12]} /><meshStandardMaterial color="#f5eee0" /></mesh>
-      <mesh position={[0, 0.3, 0]}><boxGeometry args={[1.2, 0.2, 2.3]} /><meshStandardMaterial color="#b77d51" /></mesh>
-      <mesh position={[0, 0.65, -0.3]}><boxGeometry args={[0.9, 0.6, 0.9]} /><meshStandardMaterial color="#8dc9ca" /></mesh>
-    </group>}
+    {boat && <group ref={boatRef} position={[2.6, -0.18, 5.2]}><TravelBoat /></group>}
   </group>;
 };
 

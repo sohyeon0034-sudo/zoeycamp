@@ -7,6 +7,8 @@ import ControlPanel from './components/ControlPanel';
 import IslandJourney from './components/IslandJourney';
 import FriendInvite from './components/FriendInvite';
 import { decodeCard, decodeSave, extractCode, friendFromCard, islandFromCard } from './services/shareLinks';
+import PhoneDetox from './components/PhoneDetox';
+import ShellShop from './components/ShellShop';
 import RetreatActivities from './components/RetreatActivities';
 import TableCookPanel from './components/TableCookPanel';
 import { cancelActivity, findActivity, findCourse, HERE_STATION, isBusy, startActivity } from './services/timedActivities';
@@ -521,6 +523,7 @@ function App() {
   };
   // Dev only: lets a test tab jump to any island (window.__zcTravel('이집트 홍해')).
   if (import.meta.env.DEV) (window as any).__zcTravel = travelTo;
+  if (import.meta.env.DEV) (window as any).__zcDock = () => setDockOpen(true);
 
   useEffect(() => {
     return () => {
@@ -541,12 +544,17 @@ function App() {
     }, 1500);
   };
 
+  const [dressOpen, setDressOpen] = useState(false);
+  const [phoneSheet, setPhoneSheet] = useState<'phone' | 'jail' | null>(null);
+  const [shellShopOpen, setShellShopOpen] = useState(false);
+  useEffect(() => { const on = () => setShellShopOpen(true); window.addEventListener('zc-shell-shop', on); return () => window.removeEventListener('zc-shell-shop', on); }, []);
   const resetOverlayState = () => {
     setActivityItemId(null);
     setSelectedItemId(null);
     setIsEditMode(false);
     setIsWeatherPanelOpen(false);
     setIsBgmMenuOpen(false);
+    setDressOpen(false);
   };
 
   useEffect(() => {
@@ -1151,7 +1159,7 @@ function App() {
           selectedItemId={selectedItemId}
           setSelectedItemId={setSelectedItemId}
           isEditMode={isEditMode}
-          onActivityInteract={(id: string) => { setSelectedItemId(null); setActivityItemId(id); }}
+          onActivityInteract={(id: string) => { setSelectedItemId(null); const it = gameState.placedItems.find(i => i.id === id)?.itemId; if (it === 'smartphone' || it === 'phone_jail') { setPhoneSheet(it === 'smartphone' ? 'phone' : 'jail'); return; } setActivityItemId(id); }}
           boatReady={boatReady}
           onTentMusic={() => { handleBgmSelect('PEACEFUL'); setIsBgmMenuOpen(true); }}
           onDockInteract={() => setDockOpen(true)}
@@ -1163,13 +1171,16 @@ function App() {
       <DuckStory game={gameState} setGame={setGameState} visiting={visiting} />
       <RetreatActivities game={gameState} setGame={setGameState} selectedId={activityItemId} onClose={() => setActivityItemId(null)} />
       <TableCookPanel game={gameState} setGame={setGameState} />
+      <ShellShop game={gameState} setGame={setGameState} open={shellShopOpen} onClose={() => setShellShopOpen(false)} />
+      <PhoneDetox game={gameState} setGame={setGameState} kind={phoneSheet} onClose={() => setPhoneSheet(null)} />
       <IslandJourney hideTriggers tutorialRequest={helpRequest} open={dockOpen} onClose={() => setDockOpen(false)} visiting={visiting} onTravel={travelTo} onHome={returnHome} onBoatChange={setBoatReady} onInvite={() => { setDockOpen(false); setInviteOpen(true); }} />
       {shop.open && <React.Suspense fallback={null}><WellnessShop open focus={shop.focus} onClose={closeShop} visiting={visiting} onTravel={name => { closeShop(); travelTo(name); }} /></React.Suspense>}
       <FriendInvite open={inviteOpen} game={gameState} setGame={setGameState} onClose={() => setInviteOpen(false)} onOpenCode={openShared} visiting={visiting} />
       {toast && <div role="status" aria-live="polite" className="toast-bottom bg-teal-900 text-white px-4 py-3 rounded-2xl shadow-xl text-sm">{toast}</div>}
       <GameHUD game={gameState} editing={isEditMode} weatherOpen={isWeatherPanelOpen} musicOpen={isBgmMenuOpen} musicOn={isBgmOn} saved={saveStatus === 'saved'} visiting={visiting}
         onLife={resetOverlayState}
-        onBuild={() => { setActivityItemId(null); setIsBgmMenuOpen(false); if (!isEditMode) handleEditButton(); else setSelectedItemId(null); }}
+        onBuild={() => { setActivityItemId(null); setIsBgmMenuOpen(false); setDressOpen(false); if (!isEditMode) handleEditButton(); else setSelectedItemId(null); }}
+        onDress={() => { const was = dressOpen; resetOverlayState(); setDressOpen(!was); }} dressOpen={dressOpen}
         onStory={() => { resetOverlayState(); setStoryRequest(n => n + 1); }}
         onTravel={() => { resetOverlayState(); setDockOpen(true); }}
         onHelp={() => { resetOverlayState(); setHelpRequest(n => n + 1); }}
@@ -1179,12 +1190,13 @@ function App() {
         onDance={id => setGameState(prev => startActivity(prev, 'dance', id, HERE_STATION))}
         onUmbrella={() => setGameState(prev => ({ ...prev, umbrella: !prev.umbrella }))}
         onShop={shopVisible ? () => { resetOverlayState(); setShop({ open: true }); } : undefined}
-        musicMenu={<div className="absolute right-0 top-full mt-3 w-48 rounded-2xl border border-white bg-[#fffdf6] shadow-xl p-2" role="group" aria-label="배경음악 선택">
-          <p className="text-xs font-bold text-teal-900 px-3 py-2">섬의 소리</p>
-          {([['CUSTOM_1','음악 1'],['CUSTOM_2','음악 2'],['WAVE','파도 소리'],['PEACEFUL','잔잔한 음악'],['RAIN','빗소리'],['OFF','음악 끄기']] as const).map(([id,label]) => <button key={id} onClick={() => handleBgmSelect(id)} className={`w-full px-3 py-3 rounded-xl flex justify-between text-xs ${id === 'OFF' ? (!isBgmOn ? 'bg-emerald-100' : '') : isBgmOn && bgmType === id ? 'bg-emerald-100 text-teal-900 font-bold' : 'text-slate-600 hover:bg-slate-50'}`} aria-pressed={id === 'OFF' ? !isBgmOn : isBgmOn && bgmType === id}><span>{label}</span>{(id === 'OFF' ? !isBgmOn : isBgmOn && bgmType === id) && <Check size={14} />}</button>)}
+        musicMenu={<div className="absolute right-0 top-full mt-3 w-48 rounded-2xl border border-white bg-white shadow-xl p-2" role="group" aria-label="배경음악 선택">
+          <p className="text-xs font-bold text-[#191f28] px-3 py-2">섬의 소리</p>
+          {([['CUSTOM_1','음악 1'],['CUSTOM_2','음악 2'],['WAVE','파도 소리'],['PEACEFUL','잔잔한 음악'],['RAIN','빗소리'],['OFF','음악 끄기']] as const).map(([id,label]) => <button key={id} onClick={() => handleBgmSelect(id)} className={`w-full px-3 py-3 rounded-xl flex justify-between text-xs ${id === 'OFF' ? (!isBgmOn ? 'bg-emerald-100' : '') : isBgmOn && bgmType === id ? 'bg-emerald-100 text-[#191f28] font-bold' : 'text-slate-600 hover:bg-slate-50'}`} aria-pressed={id === 'OFF' ? !isBgmOn : isBgmOn && bgmType === id}><span>{label}</span>{(id === 'OFF' ? !isBgmOn : isBgmOn && bgmType === id) && <Check size={14} />}</button>)}
         </div>}
       >
-        {(isEditMode || isWeatherPanelOpen) && <ControlPanel gameState={gameState} setGameState={setGameState} selectedItemId={selectedItemId} setSelectedItemId={setSelectedItemId} onRemoveItem={handleRemoveItem} onRotateItem={handleRotateItem} isEditMode={isEditMode} setIsEditMode={setIsEditMode} panelMode={isEditMode ? 'FULL' : 'WEATHER'} onClose={() => setIsWeatherPanelOpen(false)} />}
+        {dressOpen && !isEditMode && <ControlPanel key="dress" gameState={gameState} setGameState={setGameState} selectedItemId={selectedItemId} setSelectedItemId={setSelectedItemId} onRemoveItem={handleRemoveItem} onRotateItem={handleRotateItem} isEditMode={false} setIsEditMode={setIsEditMode} panelMode="DRESS" onClose={() => setDressOpen(false)} />}
+        {!dressOpen && (isEditMode || isWeatherPanelOpen) && <ControlPanel gameState={gameState} setGameState={setGameState} selectedItemId={selectedItemId} setSelectedItemId={setSelectedItemId} onRemoveItem={handleRemoveItem} onRotateItem={handleRotateItem} isEditMode={isEditMode} setIsEditMode={setIsEditMode} panelMode={isEditMode ? 'FULL' : 'WEATHER'} onClose={() => setIsWeatherPanelOpen(false)} />}
       </GameHUD>
     </div>
   );

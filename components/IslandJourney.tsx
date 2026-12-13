@@ -34,22 +34,22 @@ export default function IslandJourney({ open, onClose, visiting, onTravel, onHom
     </div>}
     {open && <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-900/25 p-4" onClick={onClose}>
       <section role="dialog" aria-modal="true" aria-label="선착장" className="w-full max-w-sm max-h-[85dvh] overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 shadow-2xl" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }} onClick={e => e.stopPropagation()}>
-        <div className="flex justify-between items-center"><h2 className="font-black text-lg text-teal-800">⛵ 느긋한 선착장</h2><button type="button" className="dialog-close" aria-label="닫기" onClick={onClose}>✕</button></div>
+        <div className="flex justify-between items-center"><h2 className="font-black text-lg text-[#333d4b]">⛵ 느긋한 선착장</h2><button type="button" className="dialog-close" aria-label="닫기" onClick={onClose}>✕</button></div>
         <p className="text-sm text-slate-500 my-4">{visiting ? `${visiting}에서 쉬는 중이에요.` : '파도 너머, 친구의 섬으로 놀러 가요.'}</p>
         <p className="text-xs text-slate-400 mb-4">게임 속 친구의 섬 방문 · 온라인 연결 없이 즐길 수 있어요.</p>
         {onInvite && <button onClick={onInvite} className="w-full mb-3 rounded-2xl bg-pink-50 border border-pink-100 px-4 py-3 text-left"><span className="block text-sm font-bold text-pink-700">💌 진짜 친구 초대하기</span><span className="block text-[11px] text-pink-600/80">링크로 내 섬에 초대하거나, 친구 섬에 놀러 가요</span></button>}
-        {boat !== 'READY' ? <button disabled={boat === 'COMING'} onClick={callBoat} className="w-full rounded-2xl bg-teal-700 text-white py-3 font-bold disabled:opacity-60">{boat === 'COMING' ? '배가 다가오고 있어요…' : '🔔 배 부르기'}</button> : <div className="space-y-2">
-          <p role="status" className="text-sm text-teal-700 mb-3">배가 도착했어요! 어디로 갈까요?</p>
-          {FRIEND_ISLANDS.map(name => <button key={name} onClick={() => { onTravel(name); onClose(); }} className="w-full text-left rounded-2xl bg-teal-50 px-4 py-3 text-sm font-bold text-teal-800">{FRIEND_ISLAND_INFO[name]?.icon ?? '🏝️'} {name} →{FRIEND_ISLAND_INFO[name]?.blurb && <span className="desc-text block font-normal text-teal-700/80 mt-0.5">{FRIEND_ISLAND_INFO[name].blurb}</span>}</button>)}
+        {boat !== 'READY' ? <button disabled={boat === 'COMING'} onClick={callBoat} className="w-full rounded-2xl bg-[#191f28] text-white py-3 font-bold disabled:opacity-60">{boat === 'COMING' ? '배가 다가오고 있어요…' : '🔔 배 부르기'}</button> : <div className="space-y-2">
+          <p role="status" className="text-sm text-[#4e5968] mb-3">배가 도착했어요! 어디로 갈까요?</p>
+          {FRIEND_ISLANDS.map(name => <button key={name} onClick={() => { onTravel(name); onClose(); }} className="w-full text-left rounded-2xl bg-[#f2f4f6] px-4 py-3 text-sm font-bold text-[#333d4b]">{FRIEND_ISLAND_INFO[name]?.icon ?? '🏝️'} {name} →{FRIEND_ISLAND_INFO[name]?.blurb && <span className="desc-text block font-normal text-[#4e5968]/80 mt-0.5">{FRIEND_ISLAND_INFO[name].blurb}</span>}</button>)}
           {visiting && <button onClick={() => { onHome(); onClose(); }} className="w-full rounded-2xl bg-amber-50 py-3 text-sm font-bold">🏡 내 섬으로 돌아가기</button>}
         </div>}
       </section>
     </div>}
     {tutorial && <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-900/35 backdrop-blur-sm p-4">
-      <section role="dialog" aria-modal="true" aria-label="첫 섬 안내" className="w-full max-w-md bg-[#fffaf0] rounded-3xl p-7 shadow-2xl">
+      <section role="dialog" aria-modal="true" aria-label="첫 섬 안내" className="w-full max-w-md bg-white rounded-3xl p-7 shadow-2xl">
         <div className="flex justify-between text-xs text-slate-500"><span>나를 위한 작은 휴가 · {step + 1}/{STEPS.length}</span><button onClick={finish}>건너뛰기</button></div>
         <div className="text-5xl mt-7 mb-5">{STEPS[step][0]}</div>
-        <h2 className="text-xl font-black text-teal-900 mb-3">{STEPS[step][1]}</h2>
+        <h2 className="text-xl font-black text-[#191f28] mb-3">{STEPS[step][1]}</h2>
         <p className="text-sm leading-7 text-slate-600">{STEPS[step][2]}</p>
         <BirthdayField />
         <div className="flex justify-between items-center mt-7"><button disabled={step === 0} onClick={() => setStep(step - 1)} className="text-sm text-slate-500 disabled:opacity-0">이전</button><button onClick={() => step === STEPS.length - 1 ? finish() : setStep(step + 1)} className="bg-teal-800 text-white px-5 py-3 rounded-full text-sm font-bold">{step === STEPS.length - 1 ? '나의 휴가 시작하기' : '다음 →'}</button></div>
