@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ProfileIcon } from './FlowerIcon';
+import { setSfxEnabled, sfxEnabled } from '../services/sfx';
 import { sunscreenToday } from '../services/sun';
 import { questProgress } from '../services/gooseMail';
 import { BookOpen, Check, Diamond, Hammer, HelpCircle, Home, Map, Save, Settings, Sun, Video, Volume2, VolumeX, X, ChevronDown, ChevronUp, Smile, Shirt, ShoppingBag } from 'lucide-react';
@@ -22,6 +23,7 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
     return () => window.removeEventListener('zc-player-tap', onTap);
   }, []);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [sfxOn, setSfxOn] = useState(sfxEnabled);
   const [comfort, setComfort] = useState<{ sens: number; comfort: boolean }>(() => {
     try { const v = JSON.parse(localStorage.getItem('zoey-comfort') ?? 'null'); return { sens: v?.sens ?? 0.5, comfort: !!v?.comfort }; } catch { return { sens: 0.5, comfort: false }; }
   });
@@ -74,6 +76,7 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
             <button onClick={onSave}><Save size={16} /><span>게임 저장</span><em>{saved ? '저장 완료 ✓' : '지금 저장'}</em></button>
             <button onClick={() => { setSettingsOpen(false); onWeather(); }} aria-expanded={weatherOpen}><Sun size={16} /><span>날씨 · 시간</span><em>{weather} · {time}</em></button>
             <div className="settings-music"><button onClick={onMusic} aria-expanded={musicOpen}>{musicOn ? <Volume2 size={16} /> : <VolumeX size={16} />}<span>배경음악</span><em>{musicOn ? '켜짐' : '꺼짐'}</em></button>{musicOpen && musicMenu}</div>
+            <button onClick={() => { setSfxEnabled(!sfxOn); setSfxOn(!sfxOn); }} aria-pressed={sfxOn}>{sfxOn ? <Volume2 size={16} /> : <VolumeX size={16} />}<span>효과음</span><em>{sfxOn ? '켜짐' : '꺼짐'}</em></button>
             <button onClick={() => { localStorage.removeItem('zoey-cam'); window.dispatchEvent(new Event('zc-camera-reset')); }}><Video size={16} /><span>시점 초기화</span><em>기본 거리로</em></button>
             <label className="settings-slider"><span>🎥 화면 회전 감도</span><em>{Math.round(comfort.sens * 100)}%</em>
               <input type="range" min={0.2} max={1} step={0.05} value={comfort.sens} onChange={e => saveComfort({ ...comfort, sens: Number(e.target.value) })} aria-label="화면 회전 감도" />

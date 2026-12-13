@@ -28,6 +28,7 @@ import DuckStory from './components/DuckStory';
 import GameHUD from './components/GameHUD';
 import { isShopVisible, OPEN_SHOP_EVENT } from './services/wellnessShop';
 import { toyFor } from './services/wishStore';
+import SoundScape from './components/SoundScape';
 const WellnessShop = React.lazy(() => import('./components/WellnessShop'));
 import './ui.css';
 import { decorateFriendIsland, isFriendIslandTheme, LEGACY_ISLAND_NAMES, FRIEND_ISLAND_VERSION } from './services/friendIslands';
@@ -1281,6 +1282,7 @@ function App() {
       <ShellShop game={gameState} setGame={setGameState} open={shellShopOpen} onClose={() => setShellShopOpen(false)} />
       <PhoneDetox game={gameState} setGame={setGameState} kind={phoneSheet} onClose={() => setPhoneSheet(null)} />
       <IslandJourney hideTriggers tutorialRequest={helpRequest} open={dockOpen} onClose={() => setDockOpen(false)} visiting={visiting} onTravel={travelTo} onHome={returnHome} onBoatChange={setBoatReady} onInvite={() => { setDockOpen(false); setInviteOpen(true); }} />
+      <SoundScape game={gameState} visiting={visiting} />
       {tryOn && !shop.open && <div className="tryon-pill" role="status"><span>{tryOn.name} 입어보는 중</span><button type="button" onClick={() => endTryOn(false)}>원래대로</button><button type="button" className="main" onClick={() => endTryOn(true)}>숍으로</button></div>}
       {shop.open && <React.Suspense fallback={null}><WellnessShop open focus={shop.focus} onClose={closeShop} game={gameState} setGame={setGameState} onTryOn={startTryOn} visiting={visiting} onTravel={name => { closeShop(); travelTo(name); }} /></React.Suspense>}
       <FriendInvite open={inviteOpen} game={gameState} setGame={setGameState} onClose={() => setInviteOpen(false)} onOpenCode={openShared} visiting={visiting} />
