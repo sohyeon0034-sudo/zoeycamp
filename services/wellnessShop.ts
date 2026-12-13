@@ -45,10 +45,16 @@ export interface ShopProduct {
   /** The in-game item this product matches, if any. */
   gameItemId?: string;
   gameItemName?: string;
+  /** Product photo URL from 쿠팡 파트너스 (the image its link tool gives). Until then an example illustration is drawn. */
+  image?: string;
   /** 쿠팡 파트너스 link (from 링크 생성). Paste it here; empty means not connected yet. */
   link?: string;
   badge?: string;
 }
+
+const SAMPLE_PHOTOS = new Set(['felt_sauna_hat','hair_turban','mushroom_sauna_hat','birch_vihta','sauna_poncho','loyly_aroma','sauna_mat','sauna_timer','yangmeori_towel','jjimjil_set','lavender_salt','yuzu_bathbomb','hinoki_cube','silk_eyemask','cork_yoga_mat']);
+/** Example photo made with Higgsfield (no real brand), served from public/shop. A product's own `image` wins. */
+export const sampleImage = (id: string) => SAMPLE_PHOTOS.has(id) ? `${(import.meta as any).env?.BASE_URL ?? '/'}shop/${id}.jpg` : undefined;
 
 export const SHOP_PRODUCTS: ShopProduct[] = [
   { id: 'felt_sauna_hat', name: '양모 펠트 사우나 모자', blurb: '머리는 시원하게, 몸은 따뜻하게. 핀란드식 사우나 필수템.', price: 19000, category: 'sauna', emoji: '🧢', tint: ['#f6e3c8', '#e7c9a2'], gameItemId: 'nordic_sauna', gameItemName: '양모 펠트 사우나 모자', badge: '섬 주민 픽', link: '' },

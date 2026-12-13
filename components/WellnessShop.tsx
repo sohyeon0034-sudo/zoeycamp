@@ -1,6 +1,7 @@
+import ProductArt, { hasProductArt } from './ProductArt';
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Heart, ExternalLink } from 'lucide-react';
-import { formatWon, getWishlist, SHOP_CATEGORIES, SHOP_DISCLOSURE, SHOP_PRODUCTS, ShopCategory, ShopProduct, toggleWish } from '../services/wellnessShop';
+import { formatWon, getWishlist, sampleImage, SHOP_CATEGORIES, SHOP_DISCLOSURE, SHOP_PRODUCTS, ShopCategory, ShopProduct, toggleWish } from '../services/wellnessShop';
 import { spotForIsland } from '../services/travelPicks';
 import TravelPicks from './TravelPicks';
 
@@ -66,7 +67,8 @@ export default function WellnessShop({ open, focus, onClose, visiting, onTravel 
           const wished = wish.includes(p.id);
           return <article key={p.id} data-product={p.id} className={`ws-card ${focus === p.id ? 'focus' : ''}`}>
             <div className="ws-tile" style={{ background: `radial-gradient(circle at 35% 30%, ${p.tint[0]} 0%, ${p.tint[1]} 85%)` }}>
-              <span className="ws-emoji" aria-hidden="true">{p.emoji}</span>
+              {(p.image ?? sampleImage(p.id)) ? <img className="ws-photo" src={p.image ?? sampleImage(p.id)} alt="" loading="lazy" /> : hasProductArt(p.id) ? <span className="ws-art"><ProductArt id={p.id} /></span> : <span className="ws-emoji" aria-hidden="true">{p.emoji}</span>}
+              {!p.image && <span className="ws-sample">예시 이미지</span>}
               <span className="ws-ad">광고</span>
               {p.badge && <span className="ws-badge">{p.badge}</span>}
               <button type="button" className={`ws-wish ${wished ? 'on' : ''}`} aria-pressed={wished} aria-label={wished ? `${p.name} 찜 빼기` : `${p.name} 찜하기`} onClick={() => setWish(toggleWish(p.id))}>

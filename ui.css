@@ -323,6 +323,10 @@ button:focus-visible, input:focus-visible { outline:3px solid #6ca98c; outline-o
 .ws-card.focus { outline:3px solid var(--ac-yellow); }
 .ws-tile { position:relative; aspect-ratio:1/1; border-radius:18px; display:grid; place-items:center; box-shadow:inset 0 -8px 14px rgba(107,79,58,.12), inset 0 6px 10px rgba(255,255,255,.7); margin-bottom:5px; }
 .ws-emoji { font-size:46px; filter:drop-shadow(0 6px 6px rgba(107,79,58,.22)); }
+.ws-art { width:78%; height:78%; display:grid; place-items:center; }
+.ws-art svg { width:100%; height:100%; filter:drop-shadow(0 4px 4px rgba(107,79,58,.16)); }
+.ws-photo { width:100%; height:100%; object-fit:cover; border-radius:18px; }
+.ws-sample { position:absolute; right:7px; bottom:7px; font-size:9px; padding:1px 5px; border-radius:7px; background:rgba(255,255,255,.7); color:#a08a6e; }
 .ws-ad { position:absolute; left:7px; top:7px; font-size:10px; padding:2px 6px; border-radius:8px; background:rgba(255,255,255,.85); color:#8a6a45; }
 .ws-badge { position:absolute; left:7px; bottom:7px; font-size:10px; padding:2px 7px; border-radius:8px; background:var(--ac-pink); color:#fff; }
 .ws-wish { position:absolute; right:6px; top:6px; width:28px; height:28px; display:grid; place-items:center; border-radius:50%; background:rgba(255,255,255,.9); color:#e07a95; }
