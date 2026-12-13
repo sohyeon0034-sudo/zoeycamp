@@ -200,12 +200,13 @@ function Kiln({ active }: { active?: boolean }) {
   const gap = 1.0;
   return <group>
     <mesh position={[0, 0.05, 0.3]} material={M.clayDark}><cylinderGeometry args={[1.9, 1.95, 0.1, 28]} /></mesh>
-    <mesh position={[0, 0.1, 0]} scale={[1, 0.85, 1]} castShadow>
+    {/* Tall enough that a seated bather's head stays inside the dome */}
+    <mesh position={[0, 0.1, 0]} scale={[1, 1.2, 1]} castShadow>
       <sphereGeometry args={[1.45, 28, 16, Math.PI / 2 + gap, Math.PI * 2 - gap * 2, 0, Math.PI / 2]} />
       <meshStandardMaterial color="#c98c64" roughness={0.95} side={THREE.DoubleSide} />
     </mesh>
     {/* A little chimney on top */}
-    <mesh position={[0.3, 1.38, -0.3]} material={M.clayDark}><cylinderGeometry args={[0.12, 0.15, 0.35, 10]} /></mesh>
+    <mesh position={[0.3, 1.86, -0.3]} material={M.clayDark}><cylinderGeometry args={[0.12, 0.15, 0.35, 10]} /></mesh>
     {/* Burlap mats on the floor, glowing charcoal at the back */}
     {[-0.45, 0, 0.45].map(x => <mesh key={x} position={[x, 0.12, -0.1]} material={M.burlap}><boxGeometry args={[0.42, 0.04, 1.1]} /></mesh>)}
     <group position={[0, 0.12, -1.0]}>

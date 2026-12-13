@@ -5330,7 +5330,31 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   );
 };
 
+/** Iceland's tent is an igloo: a dome of snow blocks with an entrance tunnel and a warm glow inside. */
+const Igloo = ({ lit = true }: { lit?: boolean }) => {
+    const R = 1.7;
+    return <group>
+        <mesh position={[0, 0, 0]} castShadow receiveShadow><sphereGeometry args={[R, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#f4f9ff" roughness={0.9} /></mesh>
+        {/* Block courses and staggered seams */}
+        {[0.35, 0.72, 1.06, 1.36].map((y, i) => { const r = Math.sqrt(R * R - y * y) + 0.005; return <group key={y}>
+            <mesh position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[r, 0.012, 4, 48]} /><meshBasicMaterial color="#c9dbeb" /></mesh>
+            {Array.from({ length: 10 - i * 2 }, (_, k) => { const n = 10 - i * 2; const a = (k + (i % 2) * 0.5) / n * Math.PI * 2; const yc = y - 0.17; const rc = Math.sqrt(R * R - yc * yc) + 0.006; return <mesh key={k} position={[Math.sin(a) * rc, yc, Math.cos(a) * rc]} rotation={[0, a, 0]}><boxGeometry args={[0.02, 0.3, 0.01]} /><meshBasicMaterial color="#c9dbeb" /></mesh>; })}
+        </group>; })}
+        {/* Entrance tunnel facing +z */}
+        <group position={[0, 0, R - 0.15]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]} castShadow><cylinderGeometry args={[0.62, 0.62, 0.9, 20, 1, true, -Math.PI / 2, Math.PI]} /><meshStandardMaterial color="#eef5fd" roughness={0.9} side={THREE.DoubleSide} /></mesh>
+            <mesh position={[0, 0, 0.46]} rotation={[0, 0, 0]}><circleGeometry args={[0.5, 20, 0, Math.PI]} /><meshBasicMaterial color={lit ? '#ffc98a' : '#3a4a5c'} toneMapped={false} /></mesh>
+        </group>
+        {/* Ice window */}
+        <mesh position={[-0.95, 0.9, 1.05]} rotation={[0, -0.7, 0]}><circleGeometry args={[0.18, 16]} /><meshStandardMaterial color="#bfe8ff" emissive={lit ? '#ffb768' : '#000'} emissiveIntensity={lit ? 0.8 : 0} /></mesh>
+        {lit && <pointLight position={[0, 0.35, R + 0.9]} color="#ffb768" intensity={0.8} distance={2.5} />}
+        {/* Snow mounds at the foot */}
+        {[[1.5, 0.8], [-1.4, 1.1], [1.0, -1.4]].map(([x, z], i) => <mesh key={i} position={[x, 0, z]} scale={[1, 0.4, 1]}><sphereGeometry args={[0.35, 12, 8]} /><meshStandardMaterial color="#ffffff" roughness={1} /></mesh>)}
+    </group>;
+};
+
 const TentMesh = ({ tent, watching = false }: { tent: TentState; watching?: boolean }) => {
+    if (tent.id === 'iceland_tent') return <Igloo lit={tent.isLit !== false} />;
     const texture = useMemo(() => createPatternTexture(tent.pattern), [tent.pattern]);
     return <LivingTent tent={tent} texture={texture} color={getPatternBaseColor(tent.pattern)} watching={watching} />;
 };

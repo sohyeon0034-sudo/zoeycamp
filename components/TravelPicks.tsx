@@ -3,6 +3,9 @@ import { Check, ExternalLink } from 'lucide-react';
 import { formatWon } from '../services/wellnessShop';
 import { getPacked, picksFor, PickKind, togglePacked, TRAVEL_SPOTS, TravelPick, TripWhen, TRIP_WHEN } from '../services/travelPicks';
 
+/** Travel picks that have a product photo in public/shop (the Guam · Hawaii · Maldives set first). */
+const TRAVEL_PHOTOS = new Set(['pc_aloha_shirt', 'pc_crochet_cover', 'pc_rattan_bag', 'pc_snorkel_mask', 'pc_reef_sunscreen', 'pc_quickdry_towel']);
+
 const KIND_LABEL: Record<PickKind, string> = { look: '👗 휴양지 룩', pack: '🎒 챙길 것' };
 
 /**
@@ -64,8 +67,7 @@ export default function TravelPicks({ initialSpot, onTravel }: { initialSpot?: s
               const done = packed.includes(p.id);
               return <article key={p.id} className={`ws-card ${done ? 'tp-done' : ''}`}>
                 <div className="ws-tile" style={{ background: `radial-gradient(circle at 35% 30%, ${p.tint[0]} 0%, ${p.tint[1]} 85%)` }}>
-                  <span className="ws-emoji" aria-hidden="true">{p.emoji}</span>
-                  <span className="ws-ad">광고</span>
+                  {TRAVEL_PHOTOS.has(p.id) ? <img className="ws-photo" src={`${(import.meta as any).env?.BASE_URL ?? '/'}shop/${p.id}.jpg`} alt="" loading="lazy" /> : <span className="ws-emoji" aria-hidden="true">{p.emoji}</span>}
                   {p.fast && <span className="ws-badge tp-fast">🚀 빠른 배송</span>}
                   <button type="button" className={`ws-wish tp-check ${done ? 'on' : ''}`} aria-pressed={done} aria-label={done ? `${p.name} 챙김 취소` : `${p.name} 챙겼어요`} onClick={() => setPacked(togglePacked(p.id))}>
                     <Check size={15} strokeWidth={3} />
@@ -73,7 +75,7 @@ export default function TravelPicks({ initialSpot, onTravel }: { initialSpot?: s
                 </div>
                 <h3>{p.name}</h3>
                 <p className="ws-blurb">{p.blurb}</p>
-                {p.link ? <strong className="ws-price ws-price-live">가격·도착일은 쿠팡에서 확인</strong> : p.price != null && <strong className="ws-price">{formatWon(p.price)} <small>예시</small></strong>}
+                {p.link ? <strong className="ws-price ws-price-live">가격·도착일은 쿠팡에서 확인</strong> : p.price != null && <strong className="ws-price">{formatWon(p.price)}</strong>}
                 <button type="button" className="ws-visit" onClick={() => visit(p)}>쿠팡에서 보기 <ExternalLink size={13} /></button>
                 {note === p.id && <small role="status" className="ws-note">쿠팡 링크를 아직 연결하지 않았어요</small>}
               </article>;

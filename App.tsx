@@ -9,6 +9,7 @@ import FriendInvite from './components/FriendInvite';
 import { decodeCard, decodeSave, extractCode, friendFromCard, islandFromCard } from './services/shareLinks';
 import PhoneDetox from './components/PhoneDetox';
 import ShellShop from './components/ShellShop';
+import BagSheet from './components/BagSheet';
 import RetreatActivities from './components/RetreatActivities';
 import TableCookPanel from './components/TableCookPanel';
 import { cancelActivity, findActivity, findCourse, HERE_STATION, isBusy, startActivity } from './services/timedActivities';
@@ -547,6 +548,12 @@ function App() {
   const [dressOpen, setDressOpen] = useState(false);
   const [phoneSheet, setPhoneSheet] = useState<'phone' | 'jail' | null>(null);
   const [shellShopOpen, setShellShopOpen] = useState(false);
+  const [bagOpen, setBagOpen] = useState(false);
+  useEffect(() => {
+    const bag = () => setBagOpen(true), phone = () => setPhoneSheet('phone');
+    window.addEventListener('zc-bag-open', bag); window.addEventListener('zc-phone-open', phone);
+    return () => { window.removeEventListener('zc-bag-open', bag); window.removeEventListener('zc-phone-open', phone); };
+  }, []);
   useEffect(() => { const on = () => setShellShopOpen(true); window.addEventListener('zc-shell-shop', on); return () => window.removeEventListener('zc-shell-shop', on); }, []);
   const resetOverlayState = () => {
     setActivityItemId(null);
@@ -1171,6 +1178,7 @@ function App() {
       <DuckStory game={gameState} setGame={setGameState} visiting={visiting} />
       <RetreatActivities game={gameState} setGame={setGameState} selectedId={activityItemId} onClose={() => setActivityItemId(null)} />
       <TableCookPanel game={gameState} setGame={setGameState} />
+      <BagSheet game={gameState} open={bagOpen} onClose={() => setBagOpen(false)} />
       <ShellShop game={gameState} setGame={setGameState} open={shellShopOpen} onClose={() => setShellShopOpen(false)} />
       <PhoneDetox game={gameState} setGame={setGameState} kind={phoneSheet} onClose={() => setPhoneSheet(null)} />
       <IslandJourney hideTriggers tutorialRequest={helpRequest} open={dockOpen} onClose={() => setDockOpen(false)} visiting={visiting} onTravel={travelTo} onHome={returnHome} onBoatChange={setBoatReady} onInvite={() => { setDockOpen(false); setInviteOpen(true); }} />

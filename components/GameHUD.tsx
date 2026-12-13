@@ -41,10 +41,10 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
   const time = ({ DAY: '낮', NIGHT: '밤', SUNSET: '노을', DAWN: '새벽', SUNRISE: '일출', PINK: '분홍 하늘' } as Record<TimeOfDay, string>)[game.time];
   const weather = ({ SUNNY: '맑음', RAINY: '비', CLOUDY: '흐림', SNOWY: '눈' } as Record<WeatherType, string>)[game.weather];
   const nav = [
-    { label: '생활', emoji: <Home size={23} strokeWidth={1.9} />, action: onLife, active: !editing && !dressOpen },
-    { label: '꾸미기', emoji: <Hammer size={23} strokeWidth={1.9} />, action: onBuild, active: editing },
+    { label: '홈', emoji: <Home size={23} strokeWidth={1.9} />, action: onLife, active: !editing && !dressOpen },
+    { label: '섬꾸미기', emoji: <Hammer size={23} strokeWidth={1.9} />, action: onBuild, active: editing },
     ...(onDress && !visiting ? [{ label: '옷장', emoji: <Shirt size={23} strokeWidth={1.9} />, action: onDress, active: dressOpen }] : []),
-    { label: '이야기', emoji: <BookOpen size={23} strokeWidth={1.9} />, action: onStory },
+    { label: '스토리', emoji: <BookOpen size={23} strokeWidth={1.9} />, action: onStory },
   ];
   const statsBlock = statsOpen ? <div className="island-needs" role="group" aria-label="캐릭터 상태">
       <div className="need" title="휴식: 시간이 지나면 조금씩 줄어요. 온천·사우나·요가·튜브로 채워요."><span aria-hidden="true">🌿</span><span className="need-label">휴식</span><span className="need-bar" role="progressbar" aria-label="휴식" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rest}><i style={{ width: `${rest}%`, background: rest < 25 ? '#e0896b' : '#76ab7d' }} /></span><span className="need-value">{rest}/100</span></div>
@@ -54,16 +54,14 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
     <header className="island-topbar">
       <div className="island-brand-stack">
       <div className="hud-row">
-        <button className="profile-card" onClick={toggleStats} aria-expanded={statsOpen} aria-label="상태 자세히 보기" title={`v${__BUILD_STAMP__}`}>
+        <div className="profile-card" title={`v${__BUILD_STAMP__}`}>
           <span className="profile-avatar" aria-hidden="true">🏝️</span>
           <span className="profile-body"><strong>{game.ownerName?.trim() ? `${game.ownerName.trim()}의 해피 아일랜드` : '해피 아일랜드'}</strong>
             <span className="profile-gauge" role="progressbar" aria-label="휴식" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rest}><i style={{ width: `${rest}%` }} /><em>🌿 휴식 {rest}/100</em></span>
           </span>
-          {statsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-        </button>
+        </div>
         <button type="button" className="res-pill" aria-label={`조개조각 ${shells}개 · 충전하기`} onClick={() => window.dispatchEvent(new Event('zc-shell-shop'))} key={shells}><span aria-hidden="true">🐚</span><b>{shells}</b><i className="res-plus" aria-hidden="true">+</i></button>
       </div>
-      {statsBlock}
       </div>
       <div className="island-utilities relative">
         <button className={`round-button ${settingsOpen ? 'selected' : ''}`} onClick={() => setSettingsOpen(o => !o)} aria-label="설정" aria-expanded={settingsOpen}><Settings size={22} strokeWidth={2.4} /></button>
@@ -88,11 +86,15 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
     <footer className="island-bottom">
       <div className="island-player"><div className="player-gem"><Diamond size={27} fill="#a9d9ac" /></div><div><strong>{game.avatar.pose === 'RIDE' ? '자전거 타는 중' : game.avatar.pose === 'YOGA' ? '요가하는 중' : game.avatar.pose === 'COOK' ? '요리하는 중' : game.avatar.pose === 'SNORKEL' ? '스노클링 중' : game.avatar.pose === 'READ' ? '책 읽는 중' : game.avatar.pose === 'WORK' ? '노마드 워크 중' : game.avatar.pose === 'MIX' ? '칵테일 만드는 중' : game.avatar.pose === 'FLOAT' ? '튜브 타는 중' : game.avatar.pose === 'IDLE' ? '느긋한 휴가 중' : '편안히 쉬는 중'}</strong><small>{game.storyMemories?.length ?? 0}개의 추억 · {visiting ? '친구 섬' : '우리 섬'}</small></div></div>
       <nav className="island-dock" aria-label="게임 메뉴">{nav.map(({ label, emoji, action, active }) => <button key={label} className={`dock-button ${active ? 'active' : ''}`} onClick={action} aria-pressed={!!active}><i className="dock-emoji" aria-hidden="true">{emoji}</i><span>{label}</span></button>)}
-        {!editing && onShop && <button className="dock-button dock-shop" onClick={onShop} aria-label="웰니스 가게"><i className="dock-emoji" aria-hidden="true"><ShoppingBag size={23} strokeWidth={1.9} /></i><span>쇼핑</span></button>}
+        {!editing && onShop && <button className="dock-button dock-shop" onClick={onShop} aria-label="웰니스 가게"><i className="dock-emoji" aria-hidden="true"><ShoppingBag size={23} strokeWidth={1.9} /></i><span>스토어</span></button>}
       </nav>
       {/* Emotes open when the character is tapped (no longer a dock tab) */}
       {!editing && danceOpen && (onDance || onUmbrella) && <div className="emote-backdrop" onClick={() => setDanceOpen(false)}>
         <div className="emote-menu player-emote-menu" role="menu" aria-label="표현 고르기" onClick={e => e.stopPropagation()}>
+          <div className="player-quick">
+            <button type="button" onClick={() => { setDanceOpen(false); window.dispatchEvent(new Event('zc-bag-open')); }}><span aria-hidden="true">🎒</span>가방 보기</button>
+            <button type="button" onClick={() => { setDanceOpen(false); window.dispatchEvent(new Event('zc-phone-open')); }}><span aria-hidden="true">📱</span>휴대폰</button>
+          </div>
           <p className="emote-title"><Smile size={16} /> 표현하기</p>
           {onUmbrella && <button role="menuitem" onClick={() => { setDanceOpen(false); onUmbrella(); }} aria-pressed={!!game.umbrella}><span aria-hidden="true">☂️</span>{game.umbrella ? '우산 접기' : '우산 쓰기'}</button>}
           {onDance && DANCES.map(d => <button key={d.id} role="menuitem" disabled={isBusy(game)} onClick={() => { setDanceOpen(false); onDance(d.id); }}><span aria-hidden="true">{d.icon}</span>{d.name}</button>)}

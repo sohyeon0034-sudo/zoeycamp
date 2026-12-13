@@ -1,7 +1,7 @@
 import ProductArt, { hasProductArt } from './ProductArt';
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Heart, ExternalLink } from 'lucide-react';
-import { formatWon, getWishlist, sampleImage, SHOP_CATEGORIES, SHOP_DISCLOSURE, SHOP_PRODUCTS, ShopCategory, ShopProduct, toggleWish } from '../services/wellnessShop';
+import { formatWon, getWishlist, sampleImage, SHOP_CATEGORIES, SHOP_DISCLOSURE, SHOP_PRODUCTS, SHOP_SUBS, ShopCategory, ShopProduct, ShopSort, shopLikes, shopViews, toggleWish } from '../services/wellnessShop';
 import { spotForIsland } from '../services/travelPicks';
 import TravelPicks from './TravelPicks';
 
@@ -17,7 +17,9 @@ export default function WellnessShop({ open, focus, onClose, visiting, onTravel 
   onTravel?: (island: string) => void;
 }) {
   const visitSpot = spotForIsland(visiting);
-  const [tab, setTab] = useState<'wellness' | 'travel'>(visitSpot && !focus ? 'travel' : 'wellness');
+  const [sub, setSub] = useState<string | null>(null);
+  const [sort, setSort] = useState<ShopSort>('new');
+  const [tab, setTab] = useState<'wellness' | 'travel' | 'wish'>(visitSpot && !focus ? 'travel' : 'wellness');
   const [cat, setCat] = useState<ShopCategory | 'all'>('all');
   const [wish, setWish] = useState<string[]>(getWishlist);
   const [note, setNote] = useState<string | null>(null);
@@ -37,7 +39,11 @@ export default function WellnessShop({ open, focus, onClose, visiting, onTravel 
   }, [open, focus, onClose]);
 
   if (!open) return null;
-  const shown = cat === 'all' ? SHOP_PRODUCTS : SHOP_PRODUCTS.filter(p => p.category === cat);
+  const subs = cat === 'all' ? [] : SHOP_SUBS[cat] ?? [];
+  const subIds = subs.find(x => x.label === sub)?.ids;
+  const base = tab === 'wish' ? SHOP_PRODUCTS.filter(p => wish.includes(p.id)) : SHOP_PRODUCTS.filter(p => (cat === 'all' || p.category === cat) && (!subIds || subIds.includes(p.id)));
+  const likes = (p: ShopProduct) => shopLikes(p.id) + (wish.includes(p.id) ? 1 : 0);
+  const shown = sort === 'new' ? [...base].reverse() : sort === 'popular' ? [...base].sort((a, b) => shopViews(b.id) - shopViews(a.id)) : [...base].sort((a, b) => likes(b) - likes(a));
 
   const visit = (p: ShopProduct) => {
     if (p.link) { window.open(p.link, '_blank', 'noopener,noreferrer'); return; }
@@ -57,27 +63,35 @@ export default function WellnessShop({ open, focus, onClose, visiting, onTravel 
       <div className="ws-tabs" role="tablist" aria-label="가게 코너">
         <button type="button" role="tab" aria-selected={tab === 'wellness'} className={tab === 'wellness' ? 'on' : ''} onClick={() => setTab('wellness')}>🧖 웰니스</button>
         <button type="button" role="tab" aria-selected={tab === 'travel'} className={tab === 'travel' ? 'on' : ''} onClick={() => setTab('travel')}>✈️ 여행 추천템</button>
+        <button type="button" role="tab" aria-selected={tab === 'wish'} className={tab === 'wish' ? 'on' : ''} onClick={() => setTab('wish')}>♡ 찜 {wish.length > 0 ? wish.length : ''}</button>
       </div>
       {tab === 'travel' ? <TravelPicks initialSpot={visitSpot?.id} onTravel={onTravel} /> : <>
-      <div className="ws-chips" role="tablist" aria-label="상품 종류">
-        {SHOP_CATEGORIES.map(c => <button key={c.id} type="button" role="tab" aria-selected={cat === c.id} className={cat === c.id ? 'on' : ''} onClick={() => setCat(c.id)}>{c.label}</button>)}
+      {tab === 'wellness' && <div className="ws-chips" role="tablist" aria-label="상품 종류">
+        {SHOP_CATEGORIES.map(c => <button key={c.id} type="button" role="tab" aria-selected={cat === c.id} className={cat === c.id ? 'on' : ''} onClick={() => { setCat(c.id); setSub(null); }}>{c.label}</button>)}
+      </div>}
+      {tab === 'wellness' && subs.length > 1 && <div className="ws-subs" role="group" aria-label="세부 종류">
+        {[null, ...subs.map(x => x.label)].map(l => <button key={l ?? 'all'} type="button" aria-pressed={sub === l} className={sub === l ? 'on' : ''} onClick={() => setSub(l)}>{l ?? '모두'}</button>)}
+      </div>}
+      <div className="ws-sort" role="group" aria-label="정렬">
+        <span>{shown.length}개</span>
+        {([['new', '최신순'], ['popular', '인기순'], ['liked', '좋아요순']] as const).map(([id, l]) => <button key={id} type="button" aria-pressed={sort === id} className={sort === id ? 'on' : ''} onClick={() => setSort(id)}>{l}</button>)}
       </div>
+      {tab === 'wish' && shown.length === 0 && <p className="ws-empty">마음에 드는 상품의 ♡를 누르면 여기 모여요.</p>}
       <div className="ws-grid" ref={listRef}>
         {shown.map(p => {
           const wished = wish.includes(p.id);
           return <article key={p.id} data-product={p.id} className={`ws-card ${focus === p.id ? 'focus' : ''}`}>
             <div className="ws-tile" style={{ background: `radial-gradient(circle at 35% 30%, ${p.tint[0]} 0%, ${p.tint[1]} 85%)` }}>
               {(p.image ?? sampleImage(p.id)) ? <img className="ws-photo" src={p.image ?? sampleImage(p.id)} alt="" loading="lazy" /> : hasProductArt(p.id) ? <span className="ws-art"><ProductArt id={p.id} /></span> : <span className="ws-emoji" aria-hidden="true">{p.emoji}</span>}
-              {!p.image && <span className="ws-sample">예시 이미지</span>}
-              <span className="ws-ad">광고</span>
               {p.badge && <span className="ws-badge">{p.badge}</span>}
               <button type="button" className={`ws-wish ${wished ? 'on' : ''}`} aria-pressed={wished} aria-label={wished ? `${p.name} 찜 빼기` : `${p.name} 찜하기`} onClick={() => setWish(toggleWish(p.id))}>
                 <Heart size={15} fill={wished ? '#f28aa5' : 'none'} />
               </button>
+              <span className="ws-likes" aria-label={`좋아요 ${likes(p)}개`}>♥ {likes(p).toLocaleString()}</span>
             </div>
             <h3>{p.name}</h3>
             <p className="ws-blurb">{p.blurb}</p>
-            {p.link ? <strong className="ws-price ws-price-live">가격은 쿠팡에서 확인</strong> : p.price != null && <strong className="ws-price">{formatWon(p.price)} <small>예시</small></strong>}
+            {p.link ? <strong className="ws-price ws-price-live">가격은 쿠팡에서 확인</strong> : p.price != null && <strong className="ws-price">{formatWon(p.price)} </strong>}
             {p.gameItemName && <small className="ws-pair">🏝️ 섬 속 짝꿍: {p.gameItemName}</small>}
             <button type="button" className="ws-visit" onClick={() => visit(p)}>쿠팡에서 보기 <ExternalLink size={13} /></button>
             {note === p.id && <small role="status" className="ws-note">쿠팡 링크를 아직 연결하지 않았어요</small>}

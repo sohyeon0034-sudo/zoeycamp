@@ -32,6 +32,28 @@ export const SHOP_CATEGORIES: { id: ShopCategory | 'all'; label: string }[] = [
   { id: 'move', label: '움직임' },
 ];
 
+/** Finer groups inside each category (sauna hats, sauna wear, ...), by product id. */
+export const SHOP_SUBS: Record<string, { label: string; ids: string[] }[]> = {
+  sauna: [
+    { label: '사우나 모자', ids: ['felt_sauna_hat', 'mushroom_sauna_hat', 'yangmeori_towel'] },
+    { label: '찜질복·타월', ids: ['jjimjil_set', 'sauna_poncho', 'hair_turban'] },
+    { label: '사우나 도구', ids: ['birch_vihta', 'loyly_aroma', 'sauna_mat', 'sauna_timer'] },
+  ],
+  bath: [
+    { label: '입욕 소금', ids: ['lavender_salt'] },
+    { label: '배스밤', ids: ['yuzu_bathbomb'] },
+    { label: '향·우드', ids: ['hinoki_cube'] },
+  ],
+  sleep: [{ label: '안대', ids: ['silk_eyemask'] }],
+  move: [{ label: '요가 매트', ids: ['cork_yoga_mat'] }],
+};
+
+export type ShopSort = 'new' | 'popular' | 'liked';
+/** Stand-in popularity and like counts until real numbers come from a server (stable per product). */
+const seed = (id: string, k: number) => { let h = k; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+export const shopViews = (id: string) => 300 + (seed(id, 7) % 4700);
+export const shopLikes = (id: string) => 20 + (seed(id, 13) % 680);
+
 export interface ShopProduct {
   id: string;
   name: string;
