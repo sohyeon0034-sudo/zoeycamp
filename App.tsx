@@ -18,6 +18,9 @@ import { addRest, cancelActivity, findActivity, findCourse, getShells, HERE_STAT
 import { RUN_REWARD, RUN_SECONDS, runSession } from './services/running';
 import { applySunscreen, rollSunDays } from './services/sun';
 import { rollGooseMail } from './services/gooseMail';
+import { syncMyMedia } from './services/myMedia';
+import MyTasteSheet, { type TasteTab } from './components/MyTasteSheet';
+import MemoryBoardSheet from './components/MemoryBoardSheet';
 import GooseLetterSheet from './components/GooseLetterSheet';
 import { createActivitySpots, createChristmasDecor, createHealingSpots, createHealingCorner, createOrchardItems, createPalmGroves, createTropicalPlaza, CHRISTMAS_PROP_IDS, missingEssentials, createScentedBaths, STARTER_PANTRY, tidyHomeIsland } from './services/retreatActivities';
 import IslandStories from './components/IslandStories';
@@ -28,7 +31,7 @@ const WellnessShop = React.lazy(() => import('./components/WellnessShop'));
 import './ui.css';
 import { decorateFriendIsland, isFriendIslandTheme, LEGACY_ISLAND_NAMES, FRIEND_ISLAND_VERSION } from './services/friendIslands';
 import { GameState, WeatherType, TimeOfDay, FloorType, WaterTheme, ItemCategory } from './types';
-import { Save, Check, Sun, Volume2, VolumeX } from 'lucide-react';
+import { Save, Check, Sun, Volume2, VolumeX, X } from 'lucide-react';
 
 type BgmType = 'WAVE' | 'PEACEFUL' | 'RAIN' | 'JAZZ' | 'NEWAGE' | 'CUSTOM_1' | 'CUSTOM_2';
 
@@ -440,6 +443,15 @@ function App() {
   const closeShop = useCallback(() => setShop({ open: false }), []);
   const [toast, setToast] = useState<string | null>(null);
   const [letterOpen, setLetterOpen] = useState(false);
+  const [taste, setTaste] = useState<{ open: boolean; tab: TasteTab }>({ open: false, tab: 'books' });
+  const [boardOpen, setBoardOpen] = useState(false);
+  // My books and albums join the reading / listening lists.
+  useEffect(() => { syncMyMedia(gameState); }, [gameState.myBooks, gameState.myAlbums]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const open = (e: Event) => setTaste({ open: true, tab: ((e as CustomEvent).detail as TasteTab) ?? 'books' });
+    window.addEventListener('zc-taste-open', open);
+    return () => window.removeEventListener('zc-taste-open', open);
+  }, []);
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 4000); return () => window.clearTimeout(t); }, [toast]);
 
   const openShared = async (text: string) => {
@@ -1226,7 +1238,7 @@ function App() {
           selectedItemId={selectedItemId}
           setSelectedItemId={setSelectedItemId}
           isEditMode={isEditMode}
-          onActivityInteract={(id: string) => { setSelectedItemId(null); const it = gameState.placedItems.find(i => i.id === id)?.itemId; if (it === 'smartphone' || it === 'phone_jail') { setPhoneSheet(it === 'smartphone' ? 'phone' : 'jail'); return; } setActivityItemId(id); }}
+          onActivityInteract={(id: string) => { setSelectedItemId(null); const it = gameState.placedItems.find(i => i.id === id)?.itemId; if (it === 'smartphone' || it === 'phone_jail') { setPhoneSheet(it === 'smartphone' ? 'phone' : 'jail'); return; } if (it === 'music_desk') { setTaste({ open: true, tab: 'albums' }); return; } if (it === 'memory_board') { setBoardOpen(true); return; } setActivityItemId(id); }}
           boatReady={boatReady}
           onTentMusic={() => { handleBgmSelect('PEACEFUL'); setIsBgmMenuOpen(true); }}
           onDockInteract={() => setDockOpen(true)}
@@ -1239,6 +1251,14 @@ function App() {
       <RetreatActivities game={gameState} setGame={setGameState} selectedId={activityItemId} onClose={() => setActivityItemId(null)} />
       <TableCookPanel game={gameState} setGame={setGameState} />
       <BagSheet game={gameState} open={bagOpen} onClose={() => setBagOpen(false)} />
+      <MyTasteSheet game={gameState} setGame={setGameState} open={taste.open} tab={taste.tab} setTab={t => setTaste({ open: true, tab: t })} onClose={() => setTaste(s => ({ ...s, open: false }))} onToast={setToast} />
+      <MemoryBoardSheet game={gameState} setGame={setGameState} open={boardOpen} onClose={() => setBoardOpen(false)} onToast={setToast} />
+      {gameState.nowPlaying && !visiting && <div className="np-pill" role="status" aria-label={`지금 듣는 곡 ${gameState.nowPlaying.title}`}>
+        <span className="np-art" style={gameState.nowPlaying.cover ? { backgroundImage: `url(${gameState.nowPlaying.cover})` } : undefined} aria-hidden="true" />
+        <button type="button" className="np-text" onClick={() => setTaste({ open: true, tab: 'playlist' })}><b>{gameState.nowPlaying.title}</b>{gameState.nowPlaying.artist && <small>{gameState.nowPlaying.artist}</small>}</button>
+        <span className="np-eq" aria-hidden="true"><i /><i /><i /></span>
+        <button type="button" className="np-x" aria-label="음악 끄기" onClick={() => setGameState(prev => ({ ...prev, nowPlaying: null }))}><X size={13} /></button>
+      </div>}
       <RunSheet game={gameState} open={runSheet.open} latest={runSheet.latest} onStart={beginRun} onClose={() => setRunSheet({ open: false, latest: null })} />
       <GooseLetterSheet game={gameState} setGame={setGameState} open={letterOpen} onClose={() => { setLetterOpen(false); setGameState(prev => prev.gooseMail?.unread ? { ...prev, gooseMail: { ...prev.gooseMail, unread: false } } : prev); }} onToast={setToast} />
       <ProfileSheet game={gameState} setGame={setGameState} open={profileOpen} onClose={() => setProfileOpen(false)} />

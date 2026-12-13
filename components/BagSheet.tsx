@@ -20,6 +20,10 @@ export default function BagSheet({ game, open, onClose }: { game: GameState; ope
     <section className="pd-sheet" role="dialog" aria-modal="true" aria-label="가방" onClick={e => e.stopPropagation()}>
       <header className="pd-head"><h2>🎒 가방</h2><button type="button" className="pd-close" aria-label="닫기" onClick={onClose}><X size={18} /></button></header>
       <p className="pd-sub">🐚 조개조각 <b>{getShells(game)}</b>개 · 📷 사진 <b>{game.photos?.length ?? 0}</b>장</p>
+      <button type="button" className="bag-pod" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent('zc-taste-open', { detail: 'playlist' })); }}>
+        <span className="pod-body" aria-hidden="true"><i style={game.nowPlaying?.cover ? { backgroundImage: `url(${game.nowPlaying.cover})` } : undefined} /><b /></span>
+        <span><strong>🎵 조개팟 MP3</strong><small>{game.nowPlaying ? `♪ ${game.nowPlaying.title}${game.nowPlaying.artist ? ` · ${game.nowPlaying.artist}` : ''}` : `내 플레이리스트 ${game.myPlaylist?.length ?? 0}곡 · 눌러서 열기`}</small></span>
+      </button>
       <div className="bag-tabs" role="tablist" aria-label="가방 칸">
         {([['food', '재료'], ['meals', '요리'], ['finds', '수집품']] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
       </div>

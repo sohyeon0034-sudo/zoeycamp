@@ -173,6 +173,13 @@ export interface GameState {
   gooseMail?: import('./services/gooseMail').GooseMail;
   /** Completion counters the letters read: act:<id>, act:<id>:<course>, tag:<tag>. */
   questCounts?: Record<string, number>;
+  /** My taste: books, records/CDs and a phone playlist with my own covers (services/myMedia). */
+  myBooks?: import('./services/myMedia').MyBook[];
+  myAlbums?: import('./services/myMedia').MyAlbum[];
+  myPlaylist?: import('./services/myMedia').MySong[];
+  nowPlaying?: import('./services/myMedia').NowPlaying | null;
+  /** Memory board: my photos and notes. */
+  memories?: import('./services/myMedia').Memory[];
   /** Starter-layout version of a travel island (see FRIEND_ISLAND_VERSION). */
   islandLayout?: string;
   unlocks?: string[];

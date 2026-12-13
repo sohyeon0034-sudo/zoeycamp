@@ -24,6 +24,8 @@ import { BeachCrabs, SwimTube, ToyFish, ToyFishVariant } from './SeaToys';
 import { PINE_COLORS, SmoothPine, SmoothRoundTree } from './SmoothNature';
 import { HappyEyes, HappyMouth, HeadEmotes, OutfitPoof, SaunaFlush, type EmoteKind, type FaceMood } from './FaceFX';
 import { tannedSkin } from '../services/sun';
+import { findMyAlbum, findMyBook, mediaNow } from '../services/myMedia';
+import { CDPlayer, MemoryBoard, MusicDesk, Turntable, useCoverTexture } from './MyTasteModels';
 import { ThumbBaker } from './ItemThumbs';
 import { paintTentPattern } from './TentLooks';
 import { PICNIC_TABLE_VARIANTS, PicnicTableVariant } from './PicnicTables';
@@ -2214,8 +2216,8 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
         // kept inside the tent by a short distance range around the bed.
         if (inside.current.settled) {
             controls.enabled = true;
-            controls.minDistance = 0.25 * sc;
-            controls.maxDistance = 1.6 * sc;
+            controls.minDistance = 0.3 * sc;
+            controls.maxDistance = 2.7 * sc;
             if (Math.abs(cam.fov - 74) > 0.05) { cam.fov = THREE.MathUtils.lerp(cam.fov, 74, k); cam.updateProjectionMatrix(); }
             prevPos.current.copy(currentPos);
             return;
@@ -3086,6 +3088,7 @@ const READ_ARM_ROLL = 0.15;
 /** Open book held between both hands; one page flips every few seconds. */
 const ReadingBook = ({ position, halfWidth = 0.2 }: { position: [number, number, number]; halfWidth?: number }) => {
     const page = useRef<THREE.Group>(null);
+    const coverTex = useCoverTexture(mediaNow.bookCover);
     useFrame(({ clock }) => {
         if (!page.current) return;
         const cycle = (clock.elapsedTime % 4) / 4;
@@ -3095,6 +3098,7 @@ const ReadingBook = ({ position, halfWidth = 0.2 }: { position: [number, number,
         {[-1, 1].map(side => <group key={side} rotation={[0, side * -0.2, 0]}>
             <mesh position={[side * halfWidth / 2, 0, -0.005]}><boxGeometry args={[halfWidth, 0.26, 0.012]} /><meshStandardMaterial color="#c0614a" /></mesh>
             <mesh position={[side * (halfWidth / 2 - 0.006), 0, 0.004]}><boxGeometry args={[halfWidth - 0.02, 0.24, 0.012]} /><meshStandardMaterial color="#fffaf0" /></mesh>
+            {coverTex && side === -1 && <mesh position={[side * halfWidth / 2, 0, -0.0115]} rotation={[0, Math.PI, 0]}><planeGeometry args={[halfWidth - 0.004, 0.255]} /><meshBasicMaterial map={coverTex} toneMapped={false} /></mesh>}
         </group>)}
         <group ref={page} position={[0, 0, 0.012]} rotation={[0, 0, 0]}>
             <mesh position={[halfWidth / 2 - 0.006, 0, 0]}><boxGeometry args={[halfWidth - 0.02, 0.24, 0.004]} /><meshStandardMaterial color="#fff4dc" side={THREE.DoubleSide} /></mesh>
@@ -6048,6 +6052,7 @@ const GameCanvas = ({
     const [gooseLoad, setGooseLoad] = useState<'cake' | 'letter'>('cake');
     const gooseMailUnread = useRef(false);
     gooseMailUnread.current = !!gameState.gooseMail?.unread && !isBusy(gameState);
+    mediaNow.bookCover = gameState.activityJob?.activityId === 'read' ? findMyBook(gameState, gameState.activityJob.courseId)?.cover : undefined;
     const [birthdayCheer, setBirthdayCheer] = useState<{ pos: [number, number, number]; text: string } | null>(null);
     useEffect(() => {
         const check = () => {
@@ -6944,6 +6949,8 @@ const GameCanvas = ({
                             {item.itemId === 'vintage_stall' && <VintageStall />}
                             
                             {item.itemId === 'laptop' && <Laptop />}
+                            {item.itemId === 'music_desk' && <MusicDesk albums={gameState.myAlbums} podCover={gameState.nowPlaying?.cover ?? gameState.myAlbums?.[0]?.cover} />}
+                            {item.itemId === 'memory_board' && <MemoryBoard memories={gameState.memories} />}
                             {item.itemId === 'smartphone' && !gameState.phoneDetox && <Smartphone />}
                             {item.itemId === 'phone_jail' && <PhoneJail locked={!!gameState.phoneDetox} />}
                             {item.itemId === 'suitcase' && <Suitcase />}
@@ -7125,6 +7132,14 @@ const GameCanvas = ({
                                 return <group key={i} position={[(c - (inRow - 1) / 2) * 0.36, 0, (r - (rows - 1) / 2) * 0.32 + (eating ? 0.12 : 0)]} scale={0.82}><FoodModel meal={d} /></group>; })}
                         </group>;
                     })}
+                    {gameState.activityJob?.activityId === 'listen' && (() => {
+                        // The record player sits on the ground in front of her while she listens.
+                        const j = gameState.activityJob!, a = gameState.avatar.rotation[1], [ax, , az] = gameState.avatar.position;
+                        const mine = findMyAlbum(gameState, j.courseId), kind = mine?.kind ?? (j.courseId.includes('cd') ? 'CD' : 'LP');
+                        return <group position={[ax + Math.sin(a) * 0.62, 0, az + Math.cos(a) * 0.62]} rotation={[0, a + Math.PI, 0]} scale={1.3}>
+                            {kind === 'LP' ? <Turntable cover={mine?.cover} playing /> : <CDPlayer cover={mine?.cover} playing />}
+                        </group>;
+                    })()}
                     {gameState.activityJob?.activityId === 'tea' && (() => {
                         const j = gameState.activityJob!;
                         teaSession.start = j.startedAt; teaSession.end = j.finishAt;

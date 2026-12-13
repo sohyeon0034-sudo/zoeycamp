@@ -1069,6 +1069,22 @@ TIMED_ACTIVITIES.push({
   },
 });
 
+/** Listening to a record or CD right where she stands (my albums are added by services/myMedia). tag = 'LP' | 'CD'. */
+export const LISTEN_COURSES: ActivityCourse[] = [
+  { id: 'album_island_radio', tag: 'LP', name: '섬 라디오 LP', icon: '💿', seconds: 30, motion: '♪ 파도 소리와 어쿠스틱 기타', description: '바늘을 올리면 지지직, 노래가 시작돼요 · 휴식 +10' },
+  { id: 'album_summer_cd', tag: 'CD', name: '여름밤 믹스 CD', icon: '📀', seconds: 30, motion: '♪ 여름밤에 듣기 좋은 노래들', description: '직접 구운 믹스 CD · 휴식 +10' },
+];
+TIMED_ACTIVITIES.push({
+  id: 'listen',
+  stationItemIds: [],
+  pose: 'MEDITATE',
+  verb: '음악 감상',
+  courses: LISTEN_COURSES,
+  placeAvatar: station => ({ position: [station.position[0], 0, station.position[2]], rotation: [0, station.rotation[1], 0] }),
+  returnAvatar: station => [station.position[0], 0, station.position[2]],
+  complete: (prev, course, _s, _r, now) => ({ patch: { stats: addRest(prev, 10, now) }, message: `🎶 『${course.name}』 한 장을 끝까지 들었어요 · 휴식 +10` }),
+});
+
 /** Sand bath: dig a shallow pit, lie down and get buried up to the shoulders in warm sand. */
 TIMED_ACTIVITIES.push({
   id: 'sandbath',

@@ -2,6 +2,27 @@ import React, { useEffect, useState } from 'react';
 import { GameState, TimeOfDay, WeatherType } from '../types';
 import { AVAILABLE_ITEMS } from '../constants';
 import { DuckStoryList } from './DuckStory';
+import { GOOSE_QUESTS, questProgress } from '../services/gooseMail';
+
+/** Letters the goose has brought so far (oldest first). */
+const receivedLetters = (game: GameState) => game.gooseMail ? GOOSE_QUESTS.slice(0, game.gooseMail.qi + 1) : [];
+
+/** Story tab: every goose letter received, newest on top; the current one opens the letter sheet. */
+function GooseLetterBox({ game, onOpen }: { game: GameState; onOpen: () => void }) {
+  const list = receivedLetters(game);
+  const cur = game.gooseMail?.qi ?? -1, { done } = questProgress(game);
+  if (!list.length) return <p className="text-sm text-slate-500 py-6">흰 기러기가 곧 첫 편지를 가져올 거예요.</p>;
+  return <div className="space-y-3">{[...list].reverse().map((q, ri) => { const i = list.length - 1 - ri; const now = i === cur && !game.gooseMail?.claimed;
+    return <article key={q.id} className={`rounded-2xl p-4 ${now ? 'bg-[#fffaf0] ring-1 ring-[#f1e6cf]' : 'bg-[#f7f8fa]'}`}>
+      <div className="flex items-start gap-3"><span className="text-2xl" aria-hidden="true">{q.stamp}</span><div className="flex-1 min-w-0">
+        <p className="text-[11px] font-bold text-slate-400">{i + 1}번째 편지 · {q.from}</p>
+        <h4 className="font-black text-[15px] text-[#191f28] mt-0.5">{q.title}</h4>
+        <p className="text-[13px] leading-6 text-slate-600 mt-1">{q.body}</p>
+        <p className="text-xs mt-2 font-bold" style={{ color: now ? '#2f9e6b' : '#8b95a1' }}>{now ? (done ? '🎁 선물을 받을 수 있어요' : `진행 중 · ${q.goal.label}`) : '✓ 부탁 완료 · 선물 받음'}</p>
+      </div></div>
+      {now && <button type="button" onClick={onOpen} className="w-full mt-3 rounded-xl bg-teal-800 text-white text-sm font-bold py-2.5">편지 열기</button>}
+    </article>; })}</div>;
+}
 
 const CHAPTERS = [
   { title: '오늘은 퇴근했습니다', icon: '🧳', letter: '메일 알림은 잠시 꺼두었어. 여긴 네가 빨리 답장하지 않아도 괜찮은 곳이야. 좋아하는 자리에 앉아 숨을 한번 골라봐.', task: '편집을 마치고 돗자리·오두막·사우나 등에서 앉거나 누워 쉬기', event: 'rested', reward: 'books', rewardName: '쉬는 날의 책', note: '아무것도 하지 않아도 되는 시간을 처음 허락했다.' },
@@ -16,6 +37,8 @@ const CHAPTERS = [
 export default function IslandStories({ game, setGame, visiting, openRequest = 0, hideTrigger = false, onHelp }: { onHelp?: () => void; openRequest?: number; hideTrigger?: boolean; game: GameState; setGame: React.Dispatch<React.SetStateAction<GameState>>; visiting: string | null }) {
   const [open, setOpen] = useState(false);
   const [album, setAlbum] = useState(false);
+  const [mail, setMail] = useState(false);
+  const gooseLetters = receivedLetters(game);
   useEffect(() => { if (openRequest) { setOpen(true); setAlbum(false); } }, [openRequest]);
   useEffect(() => { const dismiss = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); }; window.addEventListener('keydown', dismiss); return () => window.removeEventListener('keydown', dismiss); }, []);
   const memories = game.storyMemories ?? [];
@@ -56,13 +79,14 @@ export default function IslandStories({ game, setGame, visiting, openRequest = 0
       <section role="dialog" aria-modal="true" aria-label="나를 위한 작은 휴가" onClick={e => e.stopPropagation()} className="w-full max-w-md max-h-[82vh] overflow-auto bg-white rounded-3xl shadow-2xl p-6">
         <div className="flex justify-between items-center"><h2 className="font-black text-[#191f28]">나를 위한 작은 휴가</h2><span className="flex-1" />{onHelp && <button type="button" className="story-help" onClick={() => { setOpen(false); onHelp(); }}>💡 도움말</button>}<button type="button" className="dialog-close" aria-label="이야기 닫기" onClick={() => setOpen(false)}>✕</button></div>
         <div className="mt-3" onClick={e => { if ((e.target as HTMLElement).closest('[data-story-open]')) setOpen(false); }}><DuckStoryList game={game} setGame={setGame} /></div>
-        <div className="flex gap-2 my-4"><button onClick={() => setAlbum(false)} className={`px-4 py-2 rounded-full text-sm ${!album ? 'bg-teal-800 text-white' : 'bg-white'}`}>✉️ 오늘의 편지</button><button onClick={() => setAlbum(true)} className={`px-4 py-2 rounded-full text-sm ${album ? 'bg-teal-800 text-white' : 'bg-white'}`}>📔 추억 앨범 · {memories.length}</button></div>
-        {album ? <div className="space-y-3">{memories.length === 0 && <p className="text-sm text-slate-500 py-6">작은 휴식을 즐기면 여기에 추억 카드가 쌓여요.</p>}{memories.map(m => <article key={m.chapter} className="bg-white rounded-2xl p-4 border border-amber-100"><span className="text-2xl">{CHAPTERS[m.chapter - 1]?.icon}</span><h3 className="font-bold text-[#191f28] my-2">{m.chapter}. {m.title}</h3><p className="text-sm text-slate-600 leading-6">{m.note}</p><p className="text-xs text-slate-400 mt-3">{new Date(m.createdAt).toLocaleDateString('ko-KR')} · {m.weather} · {m.time}</p></article>)}</div> : chapter ? <>
+        <div className="flex gap-2 my-4"><button onClick={() => { setAlbum(false); setMail(false); }} className={`px-4 py-2 rounded-full text-sm ${!album && !mail ? 'bg-teal-800 text-white' : 'bg-white'}`}>✉️ 오늘의 편지</button><button onClick={() => { setAlbum(true); setMail(false); }} className={`px-4 py-2 rounded-full text-sm ${album && !mail ? 'bg-teal-800 text-white' : 'bg-white'}`}>📔 추억 앨범 · {memories.length}</button><button onClick={() => setMail(true)} className={`px-4 py-2 rounded-full text-sm ${mail ? 'bg-teal-800 text-white' : 'bg-white'}`}>🪿 기러기 편지함 · {gooseLetters.length}</button></div>
+        {mail && <GooseLetterBox game={game} onOpen={() => { setOpen(false); window.dispatchEvent(new Event('zc-letter-open')); }} />}
+        {!mail && (album ? <div className="space-y-3">{memories.length === 0 && <p className="text-sm text-slate-500 py-6">작은 휴식을 즐기면 여기에 추억 카드가 쌓여요.</p>}{memories.map(m => <article key={m.chapter} className="bg-white rounded-2xl p-4 border border-amber-100"><span className="text-2xl">{CHAPTERS[m.chapter - 1]?.icon}</span><h3 className="font-bold text-[#191f28] my-2">{m.chapter}. {m.title}</h3><p className="text-sm text-slate-600 leading-6">{m.note}</p><p className="text-xs text-slate-400 mt-3">{new Date(m.createdAt).toLocaleDateString('ko-KR')} · {m.weather} · {m.time}</p></article>)}</div> : chapter ? <>
           <span className="text-4xl block my-5">{chapter.icon}</span><p className="text-xs text-teal-600 font-bold">{index + 1}번째 이야기</p><h3 className="font-black text-xl mt-2 mb-4 text-[#191f28]">{chapter.title}</h3><p className="text-sm leading-7 text-slate-600">{chapter.letter}</p>
           <div className="bg-white rounded-2xl p-4 mt-5"><p className="text-xs font-bold text-[#4e5968] mb-2">오늘의 작은 경험</p><p className="text-sm text-slate-600">{chapter.task}</p><p className="text-xs text-amber-700 mt-3">선물: {chapter.rewardName} · 내 섬에 배치돼요</p></div>
           <button disabled={!ready || !!visiting} onClick={claim} className="w-full bg-teal-800 disabled:bg-slate-200 disabled:text-slate-500 text-white font-bold text-sm rounded-2xl py-3 mt-4">{visiting ? '내 섬으로 돌아와 추억 남기기' : ready ? '추억 남기고 선물 받기' : '섬에서 천천히 즐겨보세요'}</button>
           <p className="text-xs text-slate-400 text-center mt-3">출석 기한도, 연속 접속 숙제도 없어요. 언제든 이어갈 수 있어요.</p>
-        </> : <div className="py-8"><h3 className="text-xl font-black text-[#191f28] mb-3">내 속도로 쉬는 법</h3><p className="text-sm text-slate-600 leading-7">일곱 장의 추억을 모았어요. 이제 섬은 언제든 돌아와 쉬어갈 수 있는 당신의 자리예요. 추억 앨범을 펼쳐 그 시간을 다시 만나보세요.</p></div>}
+        </> : <div className="py-8"><h3 className="text-xl font-black text-[#191f28] mb-3">내 속도로 쉬는 법</h3><p className="text-sm text-slate-600 leading-7">일곱 장의 추억을 모았어요. 이제 섬은 언제든 돌아와 쉬어갈 수 있는 당신의 자리예요. 추억 앨범을 펼쳐 그 시간을 다시 만나보세요.</p></div>)}
       </section>
     </div>}
   </>;

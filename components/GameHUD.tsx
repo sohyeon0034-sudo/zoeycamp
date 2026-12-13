@@ -99,6 +99,8 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
             <button type="button" onClick={() => { setDanceOpen(false); window.dispatchEvent(new Event('zc-phone-open')); }}><span aria-hidden="true">📱</span>휴대폰</button>
             <button type="button" disabled={isBusy(game)} onClick={() => { setDanceOpen(false); window.dispatchEvent(new Event('zc-run-start')); }}><span aria-hidden="true">🏃</span>러닝</button>
             <button type="button" onClick={() => { setDanceOpen(false); window.dispatchEvent(new Event('zc-sunscreen')); }}><span aria-hidden="true">🧴</span>{sunscreenToday(game) ? '발랐어요' : '썬크림'}</button>
+            <button type="button" onClick={() => { setDanceOpen(false); window.dispatchEvent(new CustomEvent('zc-taste-open', { detail: 'albums' })); }}><span aria-hidden="true">🎧</span>음악</button>
+            <button type="button" onClick={() => { setDanceOpen(false); window.dispatchEvent(new CustomEvent('zc-taste-open', { detail: 'books' })); }}><span aria-hidden="true">📚</span>내 책장</button>
             <button type="button" onClick={() => { setDanceOpen(false); window.dispatchEvent(new Event('zc-letter-open')); }}><span aria-hidden="true">💌</span>편지{(game.gooseMail?.unread || (questProgress(game).done && !game.gooseMail?.claimed)) && <i className="gl-dot" aria-label="새 소식" />}</button>
           </div>
           <p className="emote-title"><Smile size={16} /> 표현하기</p>

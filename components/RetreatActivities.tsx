@@ -357,6 +357,7 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
               {station.id === 'read' && <span className="flex items-center gap-1 mt-2" aria-label={`${reads}/${READS_PER_BOOK} 읽음`}>{Array.from({ length: READS_PER_BOOK }, (_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < reads ? 'bg-amber-400' : 'bg-slate-200'}`} />)}<span className="text-[10px] text-slate-500 ml-1">{reads >= READS_PER_BOOK ? '완독 ✓' : `${reads}/${READS_PER_BOOK}`}</span></span>}
             </button>;
           })}
+          {station.id === 'read' && <button type="button" className="mt-add" style={{ marginTop: 4 }} onClick={() => window.dispatchEvent(new CustomEvent('zc-taste-open', { detail: 'books' }))}>📚 내 책 꽂기 (표지 사진 올리기)</button>}
           {busy && <p className="text-xs text-amber-700">지금 하고 있는 일을 마치거나 취소한 뒤 시작할 수 있어요.</p>}
           {station.id === 'mix' && <div className="border-t pt-3"><p className="font-bold text-sm mb-2">완성한 칵테일</p>{station.courses.map(c => <button key={c.id} disabled={busy || !(game.drinks?.[c.id])} onClick={() => { setGame(prev => startActivity(prev, 'sip', c.id, item.id)); onClose(); }} className="flex items-center gap-2 text-sm py-1 disabled:opacity-30"><span className="inline-block w-3 h-5 rounded-sm" style={{ background: `linear-gradient(180deg, ${(c.gradient ?? []).join(', ')})` }} />{c.name} × {game.drinks?.[c.id] ?? 0} · 바에 앉아 마시기</button>)}</div>}
           {station.collection && <div className="border-t pt-3">

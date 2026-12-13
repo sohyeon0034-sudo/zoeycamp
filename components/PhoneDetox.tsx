@@ -63,6 +63,7 @@ export default function PhoneDetox({ game, setGame, kind, onClose }: { game: Gam
           <button type="button" className="pd-ghost" onClick={release}>일찍 꺼내기 (보상 없음)</button>
         </> : <>
           {kind === 'phone' && <button type="button" className="pd-primary" onClick={() => setReels(true)}>▶ 릴스 보기</button>}
+          {kind === 'phone' && <button type="button" className="pd-ghost" style={{ marginTop: 8 }} onClick={() => { onClose(); window.dispatchEvent(new CustomEvent('zc-taste-open', { detail: 'playlist' })); }}>🎧 내 플레이리스트 {game.myPlaylist?.length ? `· ${game.myPlaylist.length}곡` : '만들기'}</button>}
           <p className="pd-sub">{kind === 'phone' ? '아니면 잠깐 스마트폰 감옥에 가두고 디지털 디톡스 해볼까요?' : '스마트폰을 가둬 두고 쉬면 끝날 때 휴식과 조개조각을 받아요.'}</p>
           <div className="pd-options">{DETOX_OPTIONS.map(o => <button key={o.min} type="button" onClick={() => jail(o.min)}><Lock size={14} /> {o.label}<small>휴식 +{o.rest} · 🐚 +{o.shells}</small></button>)}</div>
         </>}

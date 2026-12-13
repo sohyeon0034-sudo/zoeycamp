@@ -210,6 +210,8 @@ export const AVAILABLE_ITEMS: ItemBlueprint[] = [
   { id: 'game_console', name: '게임기', icon: '🎮', category: ItemCategory.DECORATION },
   { id: 'laptop', name: '노트북', icon: '💻', category: ItemCategory.DECORATION },
   { id: 'smartphone', name: '스마트폰', icon: '📱', category: ItemCategory.DECORATION },
+  { id: 'music_desk', name: '음악 책상', icon: '🎶', category: ItemCategory.FURNITURE },
+  { id: 'memory_board', name: '추억 기록판', icon: '📌', category: ItemCategory.DECORATION },
   { id: 'phone_jail', name: '스마트폰 감옥', icon: '🔒', category: ItemCategory.DECORATION },
   { id: 'suitcase', name: '분홍 캐리어', icon: '🧳', category: ItemCategory.DECORATION },
   { id: 'first_aid', name: '구급 상자', icon: '⛑️', category: ItemCategory.DECORATION },
