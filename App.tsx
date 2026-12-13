@@ -1238,7 +1238,7 @@ function App() {
           selectedItemId={selectedItemId}
           setSelectedItemId={setSelectedItemId}
           isEditMode={isEditMode}
-          onActivityInteract={(id: string) => { setSelectedItemId(null); const it = gameState.placedItems.find(i => i.id === id)?.itemId; if (it === 'smartphone' || it === 'phone_jail') { setPhoneSheet(it === 'smartphone' ? 'phone' : 'jail'); return; } if (it === 'music_desk') { setTaste({ open: true, tab: 'albums' }); return; } if (it === 'memory_board') { setBoardOpen(true); return; } setActivityItemId(id); }}
+          onActivityInteract={(id: string) => { setSelectedItemId(null); const it = gameState.placedItems.find(i => i.id === id)?.itemId; if (it === 'smartphone' || it === 'phone_jail') { setPhoneSheet(it === 'smartphone' ? 'phone' : 'jail'); return; } if (it === 'books' || it === 'cover_bookshelf') { setTaste({ open: true, tab: 'books' }); return; } if (it === 'music_desk') { setTaste({ open: true, tab: 'albums' }); return; } if (it === 'memory_board') { setBoardOpen(true); return; } setActivityItemId(id); }}
           boatReady={boatReady}
           onTentMusic={() => { handleBgmSelect('PEACEFUL'); setIsBgmMenuOpen(true); }}
           onDockInteract={() => setDockOpen(true)}
@@ -1253,7 +1253,7 @@ function App() {
       <BagSheet game={gameState} open={bagOpen} onClose={() => setBagOpen(false)} />
       <MyTasteSheet game={gameState} setGame={setGameState} open={taste.open} tab={taste.tab} setTab={t => setTaste({ open: true, tab: t })} onClose={() => setTaste(s => ({ ...s, open: false }))} onToast={setToast} />
       <MemoryBoardSheet game={gameState} setGame={setGameState} open={boardOpen} onClose={() => setBoardOpen(false)} onToast={setToast} />
-      {gameState.nowPlaying && !visiting && <div className="np-pill" role="status" aria-label={`지금 듣는 곡 ${gameState.nowPlaying.title}`}>
+      {gameState.nowPlaying && !visiting && !taste.open && !boardOpen && !letterOpen && !bagOpen && !phoneSheet && !profileOpen && !runSheet.open && <div className="np-pill" role="status" aria-label={`지금 듣는 곡 ${gameState.nowPlaying.title}`}>
         <span className="np-art" style={gameState.nowPlaying.cover ? { backgroundImage: `url(${gameState.nowPlaying.cover})` } : undefined} aria-hidden="true" />
         <button type="button" className="np-text" onClick={() => setTaste({ open: true, tab: 'playlist' })}><b>{gameState.nowPlaying.title}</b>{gameState.nowPlaying.artist && <small>{gameState.nowPlaying.artist}</small>}</button>
         <span className="np-eq" aria-hidden="true"><i /><i /><i /></span>

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { X, Plus, Trash2, Play, ChevronUp } from 'lucide-react';
 import { GameState } from '../types';
 import { HERE_STATION, isBusy, LISTEN_COURSES, startActivity } from '../services/timedActivities';
-import { MAX_ALBUMS, MAX_BOOKS, MAX_SONGS, MyAlbum, myAlbumCourseId, newId, photoToCover } from '../services/myMedia';
+import BookLog from './BookLog';
+import { BOOK_STATUS, MAX_ALBUMS, MAX_BOOKS, MAX_SONGS, MyAlbum, myAlbumCourseId, newId, photoToCover } from '../services/myMedia';
 
 export type TasteTab = 'books' | 'albums' | 'playlist';
 
@@ -12,6 +13,7 @@ export default function MyTasteSheet({ game, setGame, open, tab, setTab, onClose
 }) {
   const [title, setTitle] = useState(''), [who, setWho] = useState(''), [cover, setCover] = useState<string | undefined>(), [kind, setKind] = useState<'LP' | 'CD'>('LP');
   const [adding, setAdding] = useState(false);
+  const [bookId, setBookId] = useState<string | null>(null);
   if (!open) return null;
   const reset = () => { setTitle(''); setWho(''); setCover(undefined); setAdding(false); };
   const pick = async (f: File | undefined, w: number, h: number) => { if (!f) return; try { setCover(await photoToCover(f, w, h)); } catch { onToast('사진을 읽지 못했어요. 다른 사진으로 해 볼까요?'); } };
@@ -44,17 +46,18 @@ export default function MyTasteSheet({ game, setGame, open, tab, setTab, onClose
     <section className="pd-sheet mt-sheet" role="dialog" aria-modal="true" aria-label="내 취향" onClick={e => e.stopPropagation()}>
       <header className="pd-head"><h2>🌿 내 취향 보관함</h2><button type="button" className="pd-close" aria-label="닫기" onClick={onClose}><X size={18} /></button></header>
       <div className="gl-tabs" role="tablist">
-        {([['books', '📚 책장'], ['albums', '💿 LP · CD'], ['playlist', '🎧 플레이리스트']] as const).map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => { setTab(id); reset(); }}>{l}</button>)}
+        {([['books', '📚 책장'], ['albums', '💿 LP · CD'], ['playlist', '🎧 플레이리스트']] as const).map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => { setTab(id); reset(); setBookId(null); }}>{l}</button>)}
       </div>
 
-      {tab === 'books' && <div className="mt-shelf">
+      {tab === 'books' && bookId && books.find(b => b.id === bookId) && <BookLog book={books.find(b => b.id === bookId)!} setGame={setGame} onBack={() => setBookId(null)} onToast={onToast} />}
+      {tab === 'books' && !(bookId && books.find(b => b.id === bookId)) && <div className="mt-shelf">
         {books.length === 0 && !adding && <p className="mt-empty">좋아하는 책 표지를 찍거나 캡쳐해서 올리면<br />섬에서 그 책을 펼쳐 읽어요.</p>}
         <div className="mt-books">{books.map(b => <figure key={b.id} className="mt-book">
-          <div className="mt-cover" style={b.cover ? { backgroundImage: `url(${b.cover})` } : undefined}>{!b.cover && <span>{b.title}</span>}</div>
-          <figcaption><b>{b.title}</b>{b.author && <small>{b.author}</small>}</figcaption>
+          <button type="button" className="mt-cover" style={b.cover ? { backgroundImage: `url(${b.cover})` } : undefined} onClick={() => setBookId(b.id)} aria-label={`${b.title} 독서 기록 열기`}>{!b.cover && <span>{b.title}</span>}{b.status && <i className={`mt-badge ${b.status}`}>{BOOK_STATUS[b.status]}</i>}</button>
+          <figcaption><b>{b.title}</b><small>{b.rating ? '★'.repeat(b.rating) : b.author ?? ''}{b.notes?.length ? ` · 기록 ${b.notes.length}` : ''}</small></figcaption>
           <button type="button" className="mt-del" aria-label={`${b.title} 빼기`} onClick={() => removeBook(b.id)}><Trash2 size={13} /></button>
         </figure>)}</div>
-        {books.length > 0 && <p className="mt-hint">독서 공간(책 읽는 의자)을 누르면 내 책이 목록에 있어요.</p>}
+        {books.length > 0 && <p className="mt-hint">책을 누르면 독서 기록을 남길 수 있어요 · 독서 공간에서 그 책을 펼쳐 읽어요</p>}
       </div>}
 
       {tab === 'albums' && <div>
@@ -83,7 +86,7 @@ export default function MyTasteSheet({ game, setGame, open, tab, setTab, onClose
         </li>)}</ol>
       </div>}
 
-      {adding ? <div className="mt-form">
+      {tab === 'books' && bookId && books.some(b => b.id === bookId) ? null : adding ? <div className="mt-form">
         {tab !== 'playlist' && <label className={`mt-pick ${tab === 'books' ? 'book' : 'sq'}`} style={cover ? { backgroundImage: `url(${cover})` } : undefined} aria-label={tab === 'books' ? '책 표지 사진 올리기' : '앨범 커버 사진 올리기'}>
           {!cover && <span>📷<small>{tab === 'books' ? '표지 사진' : '커버 사진'}</small></span>}
           <input type="file" accept="image/*" onChange={e => { pick(e.target.files?.[0], aspect[0], aspect[1]); e.target.value = ''; }} />

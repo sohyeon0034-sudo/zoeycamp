@@ -189,3 +189,44 @@ export function MemoryBoard({ memories = [] }: { memories?: Memory[] }) {
     </group>
   </group>;
 }
+
+const SPINES = ['#e8a798', '#9cc5bd', '#f0cf7e', '#b7a6d9', '#a9c6e8', '#e9b3c9'];
+
+/**
+ * Display bookshelf: a warm wooden case with three ledges where my books stand face-out (their covers showing),
+ * a few spines tucked at the ends, a trailing plant and a little lamp on top.
+ */
+export function CoverBookshelf({ books = [] }: { books?: import('../services/myMedia').MyBook[] }) {
+  const wood = <meshStandardMaterial color="#d2a678" roughness={0.6} />;
+  const shown = books.slice(-9);
+  const W = 1.3, H = 1.65, D = 0.34;
+  return <group>
+    {/* case */}
+    <mesh position={[0, H / 2, -D / 2 + 0.01]} castShadow><boxGeometry args={[W, H, 0.02]} /><meshStandardMaterial color="#f3e6d3" /></mesh>
+    {[-1, 1].map(s => <mesh key={s} position={[s * (W / 2 - 0.02), H / 2, 0]} castShadow><boxGeometry args={[0.04, H, D]} />{wood}</mesh>)}
+    <mesh position={[0, H, 0]} castShadow><boxGeometry args={[W + 0.04, 0.04, D + 0.02]} />{wood}</mesh>
+    {[0.04, 0.58, 1.12].map((y, row) => <group key={y}>
+      <mesh position={[0, y, 0]} receiveShadow><boxGeometry args={[W - 0.04, 0.035, D]} />{wood}</mesh>
+      {/* front lip that keeps face-out books from sliding */}
+      <mesh position={[0, y + 0.04, D / 2 - 0.02]}><boxGeometry args={[W - 0.04, 0.05, 0.015]} />{wood}</mesh>
+      {[0, 1, 2].map(col => {
+        const b = shown[row * 3 + col];
+        const x = -0.38 + col * 0.38;
+        if (!b) return col === 2 ? <group key={col} position={[x + 0.06, y + 0.02, 0]}>{[0, 1, 2, 3].map(k => <mesh key={k} position={[k * 0.045 - 0.07, 0.17 - (k % 2) * 0.02, 0]}><boxGeometry args={[0.04, 0.34 - (k % 2) * 0.04, 0.24]} /><meshStandardMaterial color={SPINES[(row + k) % SPINES.length]} /></mesh>)}</group> : null;
+        return <group key={col} position={[x, y + 0.02, 0.03]} rotation={[-0.16, 0, 0]}>
+          <mesh position={[0, 0.215, -0.012]}><boxGeometry args={[0.3, 0.42, 0.025]} /><meshStandardMaterial color={SPINES[(row * 3 + col) % SPINES.length]} /></mesh>
+          <group position={[0, 0.215, 0.002]}><Picture url={b.cover} w={0.29} h={0.41} fallback={SPINES[(row * 3 + col) % SPINES.length]} /></group>
+        </group>;
+      })}
+    </group>)}
+    {/* trailing plant and lamp on top */}
+    <group position={[-0.42, H + 0.02, 0]}>
+      <mesh position={[0, 0.07, 0]}><cylinderGeometry args={[0.08, 0.065, 0.14, 16]} /><meshStandardMaterial color="#f4f1ea" /></mesh>
+      {Array.from({ length: 7 }, (_, i) => <mesh key={i} position={[Math.cos(i) * 0.07, 0.15 - (i % 3) * 0.09, 0.05 + Math.sin(i) * 0.05]} scale={[1, 0.6, 0.6]}><sphereGeometry args={[0.04, 8, 6]} /><meshStandardMaterial color={i % 2 ? '#7fae6e' : '#6a9a5c'} /></mesh>)}
+    </group>
+    <group position={[0.4, H + 0.02, 0]}>
+      <mesh position={[0, 0.12, 0]}><cylinderGeometry args={[0.012, 0.03, 0.24, 10]} /><meshStandardMaterial color="#c9a46a" metalness={0.4} roughness={0.4} /></mesh>
+      <mesh position={[0, 0.28, 0]}><coneGeometry args={[0.1, 0.12, 20, 1, true]} /><meshStandardMaterial color="#fff4dc" side={2} emissive="#ffe3a8" emissiveIntensity={0.35} /></mesh>
+    </group>
+  </group>;
+}

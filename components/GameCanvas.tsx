@@ -25,7 +25,7 @@ import { PINE_COLORS, SmoothPine, SmoothRoundTree } from './SmoothNature';
 import { HappyEyes, HappyMouth, HeadEmotes, OutfitPoof, SaunaFlush, type EmoteKind, type FaceMood } from './FaceFX';
 import { tannedSkin } from '../services/sun';
 import { findMyAlbum, findMyBook, mediaNow } from '../services/myMedia';
-import { CDPlayer, MemoryBoard, MusicDesk, Turntable, useCoverTexture } from './MyTasteModels';
+import { CDPlayer, CoverBookshelf, MemoryBoard, MusicDesk, Turntable, useCoverTexture } from './MyTasteModels';
 import { ThumbBaker } from './ItemThumbs';
 import { paintTentPattern } from './TentLooks';
 import { PICNIC_TABLE_VARIANTS, PicnicTableVariant } from './PicnicTables';
@@ -6951,6 +6951,7 @@ const GameCanvas = ({
                             {item.itemId === 'laptop' && <Laptop />}
                             {item.itemId === 'music_desk' && <MusicDesk albums={gameState.myAlbums} podCover={gameState.nowPlaying?.cover ?? gameState.myAlbums?.[0]?.cover} />}
                             {item.itemId === 'memory_board' && <MemoryBoard memories={gameState.memories} />}
+                            {item.itemId === 'cover_bookshelf' && <CoverBookshelf books={gameState.myBooks} />}
                             {item.itemId === 'smartphone' && !gameState.phoneDetox && <Smartphone />}
                             {item.itemId === 'phone_jail' && <PhoneJail locked={!!gameState.phoneDetox} />}
                             {item.itemId === 'suitcase' && <Suitcase />}

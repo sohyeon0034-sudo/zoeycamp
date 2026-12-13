@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { GameState } from '../types';
+import { IngredientImg, ingredientSrc } from './IngredientImg';
 import { INGREDIENT_ICONS, INGREDIENT_NAMES, RECIPES, STARTER_PANTRY } from '../services/retreatActivities';
 import { getShells, TIMED_ACTIVITIES } from '../services/timedActivities';
 
@@ -27,7 +28,7 @@ export default function BagSheet({ game, open, onClose }: { game: GameState; ope
       <div className="bag-tabs" role="tablist" aria-label="가방 칸">
         {([['food', '재료'], ['meals', '요리'], ['finds', '수집품']] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
       </div>
-      {list.length ? <div className="bag-grid">{list.map(x => <div key={x.id} className="bag-cell" title={x.name}><span aria-hidden="true">{x.icon}</span><small>{x.name}</small><b>×{x.n}</b></div>)}</div>
+      {list.length ? <div className="bag-grid">{list.map(x => <div key={x.id} className="bag-cell" title={x.name}>{tab === 'food' && ingredientSrc(x.id) ? <IngredientImg id={x.id} size={40} /> : <span aria-hidden="true">{x.icon}</span>}<small>{x.name}</small><b>×{x.n}</b></div>)}</div>
         : <p className="bag-empty">{tab === 'meals' ? '아직 만든 요리가 없어요. 주방에서 요리해 보세요!' : tab === 'finds' ? '해변이나 바다에서 찾은 것들이 여기 모여요.' : '재료가 비었어요.'}</p>}
     </section>
   </div>;

@@ -5,7 +5,10 @@ import { BOOKS, LISTEN_COURSES } from './timedActivities';
  * "My taste": books, records/CDs and a phone playlist the player adds themself, with their own cover photos.
  * Books join the reading nook's list and albums the listening activity (ids prefixed my_ / album_my_).
  */
-export interface MyBook { id: string; title: string; author?: string; cover?: string }
+export type BookStatus = 'want' | 'reading' | 'done';
+export interface BookNote { id: string; at: number; text: string; page?: string }
+export interface MyBook { id: string; title: string; author?: string; cover?: string; status?: BookStatus; rating?: number; startedAt?: number; doneAt?: number; notes?: BookNote[] }
+export const BOOK_STATUS: Record<BookStatus, string> = { want: '읽고 싶어요', reading: '읽는 중', done: '다 읽었어요' };
 export interface MyAlbum { id: string; title: string; artist?: string; cover?: string; kind: 'LP' | 'CD' }
 export interface MySong { id: string; title: string; artist?: string }
 export interface Memory { id: string; photo?: string; memo: string; at: number }
