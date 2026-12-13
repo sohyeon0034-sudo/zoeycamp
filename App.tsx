@@ -323,10 +323,47 @@ const applyGiliLayout = (state: GameState, strict: boolean): GameState => {
 };
 
 /** A brand-new player's island: the Gili layout in bright daylight. */
-const freshIsland = (): GameState => ({ ...applyGiliLayout(seedOrchard(createDefaultGameState()), true), time: TimeOfDay.DAY });
+/** Every one-time seeding step (seedOrchard): a minimal island marks them all done so nothing is added on later loads. */
+const SEED_FLAGS = ['orchardSeeded', 'activitySpotsSeeded', 'healingSpotsSeeded', 'christmasSeeded', 'photoZoneSeeded', 'palmGrovesV1', 'healingCornerV1', 'volunteerSeeded', 'ukuleleSeeded', 'tidyV1', 'xmasPackedV1', 'tropicalPlazaV1', 'palmThinV1', 'essentialsV1', 'essentialsV2', 'essentialsV3', 'essentialsV4', 'essentialsV5', 'essentialsV6', 'scentedBathsV1', 'giliLayoutV1', 'oceanPlayV1'];
+const MINIMAL_TABLE = (): GameState['placedItems'][number] => {
+  const bp = AVAILABLE_ITEMS.find(b => b.id === 'picnic_table_small')!;
+  return { ...bp, id: 'start_table', itemId: bp.id, position: [1.6, 0, -1.2], rotation: [0, 0.4, 0], itemState: { isLit: true } };
+};
+/** The quiet starting island: sunset, soft rain, a tent and one table. Everything else is placed by the player. */
+const minimalIsland = (base: GameState): GameState => ({
+  ...base, weather: WeatherType.RAINY, time: TimeOfDay.SUNSET,
+  placedItems: [MINIMAL_TABLE()],
+  tents: base.tents.length ? [base.tents[0]] : createDefaultGameState().tents,
+  storyEvents: { ...base.storyEvents, ...Object.fromEntries(SEED_FLAGS.map(f => [f, true])), shellGift300: true, minimalStartV1: true },
+  shells: Math.max(base.shells ?? 0, 300),
+});
+const freshIsland = (): GameState => minimalIsland(createDefaultGameState());
+
+/**
+ * One-off links for this device: ?fresh=1 resets my island to the minimal one (the old island is backed up),
+ * ?fresh=undo puts the backup back. The address is cleaned afterwards so a reload doesn't repeat it.
+ */
+const FRESH_PARAM = (() => {
+  try {
+    const url = new URL(window.location.href), q = url.searchParams.get('fresh');
+    if (q) { url.searchParams.delete('fresh'); window.history.replaceState(null, '', url.toString()); }
+    return q;
+  } catch { return null; }
+})();
+let freshResult: GameState | null = null;
+const applyFreshLink = (state: GameState): GameState => {
+  if (!FRESH_PARAM) return state;
+  if (freshResult) return freshResult; // start-up code can run twice: do the reset (and the backup) once
+  try {
+    if (FRESH_PARAM === 'undo') { const b = localStorage.getItem('zoey-before-minimal'); freshResult = b ? seedOrchard(normalizeLoadedGameState(JSON.parse(b))) : state; }
+    else { localStorage.setItem('zoey-before-minimal', JSON.stringify(state)); freshResult = minimalIsland(state); }
+    saveGameStateForUser(DEFAULT_PROFILE_ID, freshResult);
+    return freshResult;
+  } catch { return state; }
+};
 
 const loadGameStateForUser = (username: string): GameState => {
-  if (!canUseStorage()) return createDefaultGameState();
+  if (!canUseStorage()) return freshIsland();
   const saved = localStorage.getItem(getUserSaveKey(username));
   if (!saved) return freshIsland();
 
@@ -334,7 +371,7 @@ const loadGameStateForUser = (username: string): GameState => {
     return seedOrchard(normalizeLoadedGameState(JSON.parse(saved)));
   } catch (error) {
     console.error('Failed to load user save', error);
-    return createDefaultGameState();
+    return freshIsland();
   }
 };
 
@@ -344,9 +381,9 @@ const saveGameStateForUser = (username: string, gameState: GameState) => {
 };
 
 const loadInitialGameState = (): GameState => {
-  if (!canUseStorage()) return createDefaultGameState();
+  if (!canUseStorage()) return freshIsland();
   if (localStorage.getItem(getUserSaveKey(DEFAULT_PROFILE_ID))) {
-    return loadGameStateForUser(DEFAULT_PROFILE_ID);
+    return applyFreshLink(loadGameStateForUser(DEFAULT_PROFILE_ID));
   }
 
   const legacy = localStorage.getItem(LEGACY_SAVE_STORAGE_KEY);
@@ -358,7 +395,7 @@ const loadInitialGameState = (): GameState => {
     return migratedState;
   } catch (error) {
     console.error('Failed to migrate legacy save', error);
-    return createDefaultGameState();
+    return freshIsland();
   }
 };
 
