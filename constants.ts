@@ -8,10 +8,11 @@ export const ISLAND_THEMES = [
 ];
 
 export const FLOOR_OPTIONS = [
-    { id: FloorType.GRASS, name: 'Fresh Grass', color: '#57b864', icon: '🌿' },
-    { id: FloorType.SNOW, name: 'Snowy Ground', color: '#f1f2f6', icon: '❄️' },
-    { id: FloorType.SAND, name: 'Sandy Beach', color: '#f7d794', icon: '🏖️' },
-    { id: FloorType.DIRT, name: 'Dirt Path', color: '#cd6133', icon: '🟤' },
+    { id: FloorType.CORAL_SAND, name: '길리 흰 모래', color: '#f8f1de', icon: '🐚' },
+    { id: FloorType.SAND, name: '노란 모래', color: '#f7d794', icon: '🏖️' },
+    { id: FloorType.GRASS, name: '풀밭', color: '#57b864', icon: '🌿' },
+    { id: FloorType.SNOW, name: '눈밭', color: '#f1f2f6', icon: '❄️' },
+    { id: FloorType.DIRT, name: '흙길', color: '#cd6133', icon: '🟤' },
 ];
 
 export const AVAILABLE_ITEMS: ItemBlueprint[] = [
@@ -266,6 +267,11 @@ export const AVATAR_SHOES = [
   { id: 'PURPLE_FLIPFLOPS', name: '보라 쪼리', icon: '💜' },
   { id: 'BLUE_SNEAKERS_SOCKS', name: '흰 양말 + 파란 스니커즈', icon: '👟' },
   { id: 'BAREFOOT', name: 'Barefoot', icon: '🦶' },
+  { id: 'RUN_TRAIL', name: '트레일 러닝화 (회색·라임)', icon: '👟' },
+  { id: 'RUN_BOOST', name: '쿠션 러닝화 (화이트·블랙)', icon: '👟' },
+  { id: 'RUN_KNIT', name: '니트 러닝화 (핑크·볼트)', icon: '👟' },
+  { id: 'RUN_CLOUD', name: '구름창 러닝화 (하늘·화이트)', icon: '👟' },
+  { id: 'RUN_GEL', name: '젤 러닝화 (네이비·코랄)', icon: '👟' },
 ];
 
 export const AVATAR_HAIRSTYLES = [
@@ -284,6 +290,7 @@ export const AVATAR_ACCESSORIES = [
   { id: 'RIBBON_BOW', name: '크림 리본 핀', icon: '🎀' },
   { id: 'ALOHA_PIN', name: '화이트 알로하 삔', icon: '🌼' },
   { id: 'HAIR_TIE', name: '꽃 머리끈', icon: '🤍' },
+  { id: 'RUN_HEADBAND', name: '러닝 헤어밴드', icon: '🏃' },
   { id: 'HEADPHONES_NECK', name: '목에 건 헤드폰', icon: '🎧' },
   { id: 'FLOWER_LEI', name: '하와이 꽃 목걸이', icon: '🌺' },
   { id: 'HAT', name: 'Cap', icon: '🧢' },

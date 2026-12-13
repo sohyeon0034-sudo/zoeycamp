@@ -12,7 +12,8 @@ import ShellShop from './components/ShellShop';
 import BagSheet from './components/BagSheet';
 import RetreatActivities from './components/RetreatActivities';
 import TableCookPanel from './components/TableCookPanel';
-import { cancelActivity, findActivity, findCourse, HERE_STATION, isBusy, startActivity } from './services/timedActivities';
+import { addRest, cancelActivity, findActivity, findCourse, getShells, HERE_STATION, isBusy, startActivity } from './services/timedActivities';
+import { RUN_REWARD, RUN_SECONDS, runSession } from './services/running';
 import { createActivitySpots, createChristmasDecor, createHealingSpots, createHealingCorner, createOrchardItems, createPalmGroves, createTropicalPlaza, CHRISTMAS_PROP_IDS, missingEssentials, createScentedBaths, STARTER_PANTRY, tidyHomeIsland } from './services/retreatActivities';
 import IslandStories from './components/IslandStories';
 import DuckStory from './components/DuckStory';
@@ -59,7 +60,7 @@ const normalizeHairstyle = (hairstyle: any) => {
 const createDefaultGameState = (): GameState => decorateBaliRetreat({
   weather: WeatherType.RAINY,
   time: TimeOfDay.SUNSET,
-  floor: FloorType.GRASS,
+  floor: FloorType.CORAL_SAND,
   waterTheme: WaterTheme.BLUE,
   islandTheme: 'forest',
   cameraMode: 'ISLAND',
@@ -137,7 +138,12 @@ const normalizeLoadedGameState = (parsed: any): GameState => {
   next.cameraMode = 'ISLAND';
   next.activeBikeId = null;
   next.waterTheme = next.waterTheme ?? WaterTheme.BLUE;
-  next.floor = next.floor ?? FloorType.GRASS;
+  next.floor = next.floor ?? FloorType.CORAL_SAND;
+  // Once: the home island's default ground becomes the Gili white coral sand (still changeable under 지면).
+  if (!next.storyEvents?.coralSandV1) {
+    if (next.floor === FloorType.SAND || next.floor === FloorType.GRASS) next.floor = FloorType.CORAL_SAND;
+    next.storyEvents = { ...next.storyEvents, coralSandV1: true };
+  }
 
   const rawAvatar = next.avatar ?? {};
   next.avatar = {
@@ -303,7 +309,7 @@ const applyGiliLayout = (state: GameState, strict: boolean): GameState => {
   });
   const inLayout = new Set(GILI_LAYOUT.map(r => r[0]));
   const others = strict ? [] : state.placedItems.filter(i => !inLayout.has(i.id));
-  return { ...state, placedItems: [...placed, ...others], floor: FloorType.SAND, waterTheme: WaterTheme.EMERALD, tents: state.tents.map((t, i) => i === 0 ? { ...t, position: GILI_TENT_POSITION } : t) };
+  return { ...state, placedItems: [...placed, ...others], floor: FloorType.CORAL_SAND, waterTheme: WaterTheme.EMERALD, tents: state.tents.map((t, i) => i === 0 ? { ...t, position: GILI_TENT_POSITION } : t) };
 };
 
 /** A brand-new player's island: the Gili layout in bright daylight. */
@@ -525,6 +531,7 @@ function App() {
   // Dev only: lets a test tab jump to any island (window.__zcTravel('이집트 홍해')).
   if (import.meta.env.DEV) (window as any).__zcTravel = travelTo;
   if (import.meta.env.DEV) (window as any).__zcDock = () => setDockOpen(true);
+  if (import.meta.env.DEV) (window as any).__zcAvatar = (a: Partial<GameState['avatar']>) => setGameState(p => ({ ...p, avatar: { ...p.avatar, ...a } }));
 
   useEffect(() => {
     return () => {
@@ -549,6 +556,32 @@ function App() {
   const [phoneSheet, setPhoneSheet] = useState<'phone' | 'jail' | null>(null);
   const [shellShopOpen, setShellShopOpen] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
+  // Running: a one-minute jog loop (services/running.ts); the pill shows time left and ends it early.
+  const [runLeft, setRunLeft] = useState(0);
+  const endRun = useCallback((finished: boolean) => {
+    if (!runSession.active) return;
+    runSession.active = false;
+    setRunLeft(0);
+    if (finished) {
+      setGameState(prev => ({ ...prev, stats: addRest(prev, RUN_REWARD.rest, Date.now()), shells: getShells(prev) + RUN_REWARD.shells }));
+      setToast(`🏃 러닝 완료! ${Math.round(runSession.meters * 3)}m · 휴식 +${RUN_REWARD.rest} · 🐚 +${RUN_REWARD.shells}`);
+    }
+  }, []);
+  useEffect(() => {
+    const start = () => {
+      if (runSession.active) return;
+      Object.assign(runSession, { active: true, start: Date.now(), until: Date.now() + RUN_SECONDS * 1000, meters: 0 });
+      setRunLeft(RUN_SECONDS);
+      setGameState(prev => prev.avatar.shoes.startsWith('RUN_') ? prev : { ...prev });
+    };
+    window.addEventListener('zc-run-start', start);
+    const tick = window.setInterval(() => {
+      if (!runSession.active) return;
+      const left = Math.ceil((runSession.until - Date.now()) / 1000);
+      if (left <= 0) endRun(true); else setRunLeft(left);
+    }, 500);
+    return () => { window.removeEventListener('zc-run-start', start); window.clearInterval(tick); };
+  }, [endRun]);
   useEffect(() => {
     const bag = () => setBagOpen(true), phone = () => setPhoneSheet('phone');
     window.addEventListener('zc-bag-open', bag); window.addEventListener('zc-phone-open', phone);
@@ -1184,6 +1217,7 @@ function App() {
       <IslandJourney hideTriggers tutorialRequest={helpRequest} open={dockOpen} onClose={() => setDockOpen(false)} visiting={visiting} onTravel={travelTo} onHome={returnHome} onBoatChange={setBoatReady} onInvite={() => { setDockOpen(false); setInviteOpen(true); }} />
       {shop.open && <React.Suspense fallback={null}><WellnessShop open focus={shop.focus} onClose={closeShop} visiting={visiting} onTravel={name => { closeShop(); travelTo(name); }} /></React.Suspense>}
       <FriendInvite open={inviteOpen} game={gameState} setGame={setGameState} onClose={() => setInviteOpen(false)} onOpenCode={openShared} visiting={visiting} />
+      {runLeft > 0 && <div className="run-pill" role="status"><span>🏃 러닝 중</span><b>{Math.floor(runLeft / 60)}:{String(runLeft % 60).padStart(2, '0')}</b><button type="button" onClick={() => endRun(false)}>그만</button></div>}
       {toast && <div role="status" aria-live="polite" className="toast-bottom bg-teal-900 text-white px-4 py-3 rounded-2xl shadow-xl text-sm">{toast}</div>}
       <GameHUD game={gameState} editing={isEditMode} weatherOpen={isWeatherPanelOpen} musicOpen={isBgmMenuOpen} musicOn={isBgmOn} saved={saveStatus === 'saved'} visiting={visiting}
         onLife={resetOverlayState}

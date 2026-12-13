@@ -55,8 +55,8 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
       <div className="island-brand-stack">
       <div className="hud-row">
         <div className="profile-card" title={`v${__BUILD_STAMP__}`}>
-          <span className="profile-avatar" aria-hidden="true">🏝️</span>
-          <span className="profile-body"><strong>{game.ownerName?.trim() ? `${game.ownerName.trim()}의 해피 아일랜드` : '해피 아일랜드'}</strong>
+          <span className="profile-avatar" aria-hidden="true"><img src={`${import.meta.env.BASE_URL}icons/logo-160.jpg`} alt="" /></span>
+          <span className="profile-body"><strong>{game.ownerName?.trim() ? `${game.ownerName.trim()}의 길리기라섬` : '나의 길리기라섬'}</strong>
             <span className="profile-gauge" role="progressbar" aria-label="휴식" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rest}><i style={{ width: `${rest}%` }} /><em>🌿 휴식 {rest}/100</em></span>
           </span>
         </div>
@@ -94,6 +94,7 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
           <div className="player-quick">
             <button type="button" onClick={() => { setDanceOpen(false); window.dispatchEvent(new Event('zc-bag-open')); }}><span aria-hidden="true">🎒</span>가방 보기</button>
             <button type="button" onClick={() => { setDanceOpen(false); window.dispatchEvent(new Event('zc-phone-open')); }}><span aria-hidden="true">📱</span>휴대폰</button>
+            <button type="button" disabled={isBusy(game)} onClick={() => { setDanceOpen(false); window.dispatchEvent(new Event('zc-run-start')); }}><span aria-hidden="true">🏃</span>러닝</button>
           </div>
           <p className="emote-title"><Smile size={16} /> 표현하기</p>
           {onUmbrella && <button role="menuitem" onClick={() => { setDanceOpen(false); onUmbrella(); }} aria-pressed={!!game.umbrella}><span aria-hidden="true">☂️</span>{game.umbrella ? '우산 접기' : '우산 쓰기'}</button>}

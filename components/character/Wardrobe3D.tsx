@@ -100,9 +100,20 @@ export function MixOutfit({ top, bottom, skin, legMode, w, h, d, legH, layer = f
       : <mesh><BodyShellGeometry w={w} h={h} d={d} y0={-h / 2 + 0.012} y1={h / 2} mw={0.015} md={0.02} /><meshToonMaterial color={topMap ? '#ffffff' : T.color} map={topMap} /></mesh>}
     {/* Rounded shoulder line: a soft yoke across the top so the torso flows into the sleeves instead of a boxy corner */}
     {T.style === 'cardigan' && <mesh position={[0, h / 2 - 0.05, T.style === 'cardigan' ? -0.02 : 0]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, (d + 0.04) / 0.11]}><capsuleGeometry args={[0.055, w - 0.07, 6, 16]} /><meshToonMaterial color={topMap ? (T.print === 'stripe' ? '#ffffff' : T.color) : T.color} /></mesh>}
+    {T.style === 'runvest' && <>
+      {/* Hydration-style running vest: wide shoulder straps, chest pockets with soft flasks, a sternum strap */}
+      {[-1, 1].map(s => <mesh key={s} position={[s * (w / 2 - 0.075), h / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.075, 0.07, d + 0.05]} /><meshToonMaterial color={T.color} /></mesh>)}
+      {[-1, 1].map(s => <group key={s} position={[s * 0.085, 0.03, d / 2 + 0.02]}>
+        <mesh><SoftBoxGeometry args={[0.085, 0.15, 0.035]} /><meshToonMaterial color={T.color} /></mesh>
+        <mesh position={[0, 0.06, 0.012]}><cylinderGeometry args={[0.022, 0.024, 0.07, 12]} /><meshToonMaterial color="#eef7ff" transparent opacity={0.9} /></mesh>
+        <mesh position={[0, 0.1, 0.012]}><cylinderGeometry args={[0.012, 0.012, 0.02, 10]} /><meshToonMaterial color={T.trim ?? '#ffffff'} /></mesh>
+      </group>)}
+      <mesh position={[0, 0.05, d / 2 + 0.04]}><boxGeometry args={[0.12, 0.012, 0.008]} /><meshToonMaterial color={T.trim ?? '#ffffff'} /></mesh>
+      <mesh position={[0, -0.02, -d / 2 - 0.02]}><SoftBoxGeometry args={[w - 0.04, h * 0.6, 0.04]} /><meshToonMaterial color={T.color} /></mesh>
+    </>}
     {T.style === 'tank' && [-1, 1].map(s => <mesh key={s} position={[s * (w / 2 - 0.07), h / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.05, 0.07, d + 0.05]} /><meshToonMaterial color={T.color} /></mesh>)}
     {T.style === 'tank' && [-0.08, -0.04, 0, 0.04, 0.08].map(x => <mesh key={x} position={[x, 0.02, d / 2 + 0.021]}><boxGeometry args={[0.004, h - 0.14, 0.003]} /><meshToonMaterial color={new THREE.Color(T.color).multiplyScalar(0.88).getStyle()} /></mesh>)}
-    {(T.style === 'tee' || T.style === 'crop') && <TeeCollar h={h} rim={T.print === 'stripe' ? '#2b4a8a' : new THREE.Color(T.color).multiplyScalar(0.92).getStyle()} />}
+    {(T.style === 'tee' || T.style === 'crop' || T.style === 'runvest') && <TeeCollar h={h} rim={T.print === 'stripe' ? '#2b4a8a' : new THREE.Color(T.color).multiplyScalar(0.92).getStyle()} />}
     {T.style === 'blouse' && <>
       <mesh position={[0, h / 2 - 0.09, 0]}><SoftBoxGeometry args={[w + 0.09, 0.08, d + 0.09]} /><meshToonMaterial color={T.color} /></mesh>
       {Array.from({ length: 7 }, (_, i) => <mesh key={i} position={[-w / 2 + 0.02 + i * (w - 0.04) / 6, h / 2 - 0.135, d / 2 + 0.047]}><sphereGeometry args={[0.018, 8, 6]} /><meshToonMaterial color={T.color} /></mesh>)}
@@ -118,6 +129,14 @@ export function MixOutfit({ top, bottom, skin, legMode, w, h, d, legH, layer = f
         {/* Mid-thigh (5부) legs */}
         <mesh position={[s * 0.088, hipY - 0.01, 0]}><RoundTorsoGeometry args={[0.16, 0.08, d * 0.8]} opts={SHORTS_LEG_ROUND} /><meshToonMaterial color={B.color} /></mesh>
         <mesh position={[s * 0.088, hipY - 0.05, 0]}><RoundTorsoGeometry args={[0.165, 0.024, d * 0.8 + 0.008]} opts={BAND_ROUND} /><meshToonMaterial color={B.trim ?? B.color} /></mesh>
+      </group>)}
+    </>}
+    {B.style === 'leggings5' && <>
+      <mesh><BodyShellGeometry w={w} h={h} d={d} y0={hipY} y1={hipY + 0.1} mw={0.012} md={0.016} /><meshToonMaterial color={B.color} /></mesh>
+      {legMode !== 'seated' && legMode !== 'cross' && [-1, 1].map(s => <group key={s}>
+        {/* Tight 5부 legs reaching just above the knee */}
+        <mesh position={[s * 0.088, hipY - 0.04, 0]}><RoundTorsoGeometry args={[0.15, 0.15, d * 0.74]} opts={SHORTS_LEG_ROUND} /><meshToonMaterial color={B.color} /></mesh>
+        <mesh position={[s * 0.088, hipY - 0.112, 0]}><RoundTorsoGeometry args={[0.152, 0.014, d * 0.74 + 0.004]} opts={BAND_ROUND} /><meshToonMaterial color={B.trim ?? B.color} /></mesh>
       </group>)}
     </>}
     {B.style === 'pants' && <mesh><BodyShellGeometry w={w} h={h} d={d} y0={hipY} y1={hipY + 0.12} mw={0.0175} md={0.0225} /><meshToonMaterial color={B.color} /></mesh>}

@@ -18,7 +18,9 @@ export enum FloorType {
   GRASS = 'GRASS',
   SNOW = 'SNOW',
   SAND = 'SAND',
-  DIRT = 'DIRT'
+  DIRT = 'DIRT',
+  /** Bright white coral sand, the same as the Gili travel island. */
+  CORAL_SAND = 'CORAL_SAND'
 }
 
 export enum WaterTheme {
@@ -80,7 +82,7 @@ export interface AvatarState {
   /** Mix-and-match top and bottom (outfit 'MIX'). */
   top?: string;
   bottom?: string;
-  shoes: 'RED_CANVAS' | 'BLACK_BOOTS' | 'COGNAC_KNEE_BOOTS' | 'CREAM_FLUFFY_BOOTS' | 'GREEN_SNEAKERS' | 'BLACK_SANDALS' | 'GREY_FLIPFLOPS' | 'PURPLE_FLIPFLOPS' | 'BLUE_SNEAKERS_SOCKS' | 'GREY_SNEAKERS' | 'BLACK_SNEAKERS_M' | 'BAREFOOT';
+  shoes: 'RED_CANVAS' | 'BLACK_BOOTS' | 'COGNAC_KNEE_BOOTS' | 'CREAM_FLUFFY_BOOTS' | 'GREEN_SNEAKERS' | 'BLACK_SANDALS' | 'GREY_FLIPFLOPS' | 'PURPLE_FLIPFLOPS' | 'BLUE_SNEAKERS_SOCKS' | 'GREY_SNEAKERS' | 'BLACK_SNEAKERS_M' | 'BAREFOOT' | 'RUN_TRAIL' | 'RUN_BOOST' | 'RUN_KNIT' | 'RUN_CLOUD' | 'RUN_GEL';
   hairstyle: 'LONG' | 'SHORT' | 'PONYTAIL' | 'PONYTAIL_PINK' | 'BUN_GREEN' | 'HIPPIE' | 'PIXIE_BLACK' | 'SCURL_MEDIUM' | 'SCURL_SOFT';
   blush: 'NONE' | 'SOFT_PINK' | 'HOT_PINK' | 'ORANGE' | 'PEACH' | 'CORAL' | 'ROSE' | 'LILAC' | 'SUNBURN';
   accessories: string[]; 

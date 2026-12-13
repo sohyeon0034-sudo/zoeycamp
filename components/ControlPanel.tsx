@@ -724,7 +724,7 @@ const CLEAR_BACKUP_KEY = 'zoey-before-clear-island';
 
               <div className="bg-emerald-50/80 p-3 rounded-2xl">
                 <span className="text-xs font-bold text-emerald-500 block mb-2">지면</span>
-                <div className="grid grid-cols-4 gap-1">
+                <div className="grid grid-cols-5 gap-1">
                   {FLOOR_OPTIONS.map(f => (
                     <button
                       key={f.id}

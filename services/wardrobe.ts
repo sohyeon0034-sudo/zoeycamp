@@ -1,6 +1,6 @@
 /** Mix-and-match tops and bottoms (outfit 'MIX'). One-piece dresses and swimsuits stay whole outfits. */
-export type TopStyle = 'tee' | 'tank' | 'crop' | 'cardigan' | 'blouse';
-export type BottomStyle = 'shorts' | 'mini' | 'midi' | 'long' | 'pants';
+export type TopStyle = 'tee' | 'tank' | 'crop' | 'cardigan' | 'blouse' | 'runvest';
+export type BottomStyle = 'shorts' | 'mini' | 'midi' | 'long' | 'pants' | 'leggings5';
 export interface TopDef { id: string; name: string; icon: string; color: string; style: TopStyle; print?: 'hafa' | 'blue_floral' | 'stripe'; trim?: string }
 export interface BottomDef { id: string; name: string; icon: string; color: string; style: BottomStyle; print?: 'yellow_floral' | 'denim'; trim?: string }
 
@@ -18,6 +18,10 @@ export const TOPS: TopDef[] = [
   { id: 'tee_jjimjil_orange', name: '찜질방 주황 반팔', icon: '🧡', color: '#f6a25b', style: 'tee' },
   { id: 'tee_jjimjil_pink', name: '찜질방 분홍 반팔', icon: '🩷', color: '#f5b3c4', style: 'tee' },
   { id: 'tee_sauna_navy', name: '사우나 남색 반팔', icon: '💙', color: '#3c4f7a', style: 'tee' },
+  { id: 'tee_run_lime', name: '라임 러닝 반팔티', icon: '🏃', color: '#c8ef5a', style: 'tee', trim: '#ffffff' },
+  { id: 'tee_run_coral', name: '코랄 러닝 반팔티', icon: '🏃', color: '#ff8a7a', style: 'tee', trim: '#ffffff' },
+  { id: 'vest_run_black', name: '블랙 러닝 조끼', icon: '🎽', color: '#2b2d33', style: 'runvest', trim: '#c8ef5a' },
+  { id: 'vest_run_sky', name: '하늘 러닝 조끼', icon: '🎽', color: '#8fc7ef', style: 'runvest', trim: '#ffffff' },
 ];
 
 export const BOTTOMS: BottomDef[] = [
@@ -34,6 +38,9 @@ export const BOTTOMS: BottomDef[] = [
   { id: 'shorts_jjimjil_orange', name: '찜질방 주황 반바지', icon: '🧡', color: '#f6a25b', style: 'shorts', trim: '#e88f47' },
   { id: 'shorts_jjimjil_pink', name: '찜질방 분홍 반바지', icon: '🩷', color: '#f5b3c4', style: 'shorts', trim: '#eb9db1' },
   { id: 'skirt_sauna_kilt', name: '수건 사우나 킬트', icon: '🧖', color: '#f6f2ea', style: 'mini', trim: '#e3ddd0' },
+  { id: 'pants_run_black', name: '블랙 러닝 바지', icon: '🏃', color: '#2b2d33', style: 'pants', trim: '#c8ef5a' },
+  { id: 'leggings5_black', name: '블랙 5부 레깅스', icon: '🩱', color: '#26272c', style: 'leggings5', trim: '#3a3c44' },
+  { id: 'leggings5_navy', name: '네이비 5부 레깅스', icon: '🩱', color: '#2c3a63', style: 'leggings5', trim: '#ff8a7a' },
 ];
 
 /** Swimsuits you can layer a top and/or bottom over. */

@@ -70,6 +70,7 @@ import { DoorOpen } from 'lucide-react';
 
 // --- Constants ---
 const MOVEMENT_SPEED = 5.2;
+import { runSession } from '../services/running';
 const ISLAND_RADIUS = 22;
 // Walk all the way down the beach to the wet sand, just short of the waterline (ISLAND_RADIUS + 1.9).
 const WALK_LIMIT = ISLAND_RADIUS + 1.4;
@@ -2667,9 +2668,9 @@ const PhotoCapture = ({ job, booth, onCapture, onFlash }: { job: { startedAt: nu
             const sw = winW / scale, sh = winH / scale;
             ctx.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, pad, pad, winW, winH);
             ctx.fillStyle = '#c0392b'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText(booth.itemId === 'photo_zone' ? 'Merry Christmas' : '해피 아일랜드', W / 2, H - 38);
+            ctx.fillText(booth.itemId === 'photo_zone' ? 'Merry Christmas' : '길리기라섬', W / 2, H - 38);
             ctx.fillStyle = '#7f8c8d'; ctx.font = '13px sans-serif';
-            ctx.fillText(`해피 아일랜드 · ${new Date().toLocaleDateString('ko-KR')}`, W / 2, H - 16);
+            ctx.fillText(`길리기라섬 · ${new Date().toLocaleDateString('ko-KR')}`, W / 2, H - 16);
             onCapture(out.toDataURL('image/jpeg', 0.82));
         } catch (error) { console.error('Photo capture failed', error); }
         onFlash();
@@ -2959,6 +2960,39 @@ const RoundSneaker = ({ color, legH, footW, footH, footD }: { color: string; leg
     <mesh position={[0, 0.03, footD * 0.3]} scale={[footW * 0.36, footH * 0.42, footD * 0.2]}><sphereGeometry args={[1, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshToonMaterial color={new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.25).getStyle()} /></mesh>
 </group>;
 
+/**
+ * Running shoes in five generic looks (no logos): a lugged trail shoe, a white cushioned one, a knit racer,
+ * one with a segmented "cloud" sole and one with a coloured heel window. Thin socks show at the ankle.
+ */
+const RUN_SHOES: Record<string, { upper: string; sole: string; accent: string; sock: string }> = {
+  RUN_TRAIL: { upper: '#8b9198', sole: '#3a3d42', accent: '#c8ef5a', sock: '#e9ecef' },
+  RUN_BOOST: { upper: '#f7f7f4', sole: '#fbfaf5', accent: '#26272c', sock: '#ffffff' },
+  RUN_KNIT: { upper: '#ff8fb6', sole: '#f4f4ef', accent: '#dcff4a', sock: '#ffffff' },
+  RUN_CLOUD: { upper: '#a9d6f2', sole: '#ffffff', accent: '#5d8fb8', sock: '#ffffff' },
+  RUN_GEL: { upper: '#2c3a63', sole: '#f6f2ea', accent: '#ff8a7a', sock: '#f6f2ea' },
+};
+function RunShoe({ kind, legH, legW, footW, footH, footD }: { kind: string; legH: number; legW: number; footW: number; footH: number; footD: number }) {
+  const c = RUN_SHOES[kind] ?? RUN_SHOES.RUN_BOOST;
+  return <group>
+    <mesh position={[0, -legH + footH + 0.02, 0]}><cylinderGeometry args={[legW * 0.5 + 0.007, legW * 0.5 + 0.009, 0.04, 18]} /><meshToonMaterial color={c.sock} /></mesh>
+    <group position={[0, -legH, 0.025]}>
+      {/* sole: thicker and two-tone */}
+      <mesh position={[0, 0.016, 0]} scale={[footW * 0.56, 0.016, footD * 0.56]}><cylinderGeometry args={[1, 1, 2, 24]} /><meshToonMaterial color={c.sole} /></mesh>
+      {kind === 'RUN_CLOUD' && [-0.32, -0.1, 0.12, 0.34].map(z => <mesh key={z} position={[0, 0.008, z * footD]} scale={[footW * 0.57, 0.012, footD * 0.1]}><sphereGeometry args={[1, 14, 8]} /><meshToonMaterial color={c.accent} /></mesh>)}
+      {kind === 'RUN_TRAIL' && [-0.3, -0.1, 0.1, 0.3].map(z => <mesh key={z} position={[0, 0.003, z * footD]}><boxGeometry args={[footW * 1.08, 0.008, 0.014]} /><meshToonMaterial color="#26282c" /></mesh>)}
+      <mesh position={[0, 0.034, 0.004]} scale={[footW * 0.5, footH * 0.86, footD * 0.5]}><sphereGeometry args={[1, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshToonMaterial color={c.upper} /></mesh>
+      {/* toe cap and a side accent band (plain shapes only) */}
+      <mesh position={[0, 0.036, footD * 0.3]} scale={[footW * 0.36, footH * 0.4, footD * 0.2]}><sphereGeometry args={[1, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshToonMaterial color={new THREE.Color(c.upper).lerp(new THREE.Color('#ffffff'), 0.2).getStyle()} /></mesh>
+      <mesh position={[0, 0.036, -footD * 0.02]} scale={[footW * 0.505, 0.012, footD * 0.36]}><cylinderGeometry args={[1, 1, 1, 24, 1, true]} /><meshToonMaterial color={c.accent} side={THREE.DoubleSide} /></mesh>
+      {kind === 'RUN_GEL' && [-1, 1].map(s => <mesh key={s} position={[s * footW * 0.5, 0.02, -footD * 0.3]}><boxGeometry args={[0.004, 0.012, 0.03]} /><meshToonMaterial color={c.accent} /></mesh>)}
+      {kind === 'RUN_BOOST' && <mesh position={[0, 0.05, -footD * 0.5]}><boxGeometry args={[0.03, 0.04, 0.012]} /><meshToonMaterial color={c.accent} /></mesh>}
+      {kind === 'RUN_TRAIL' && <mesh position={[0, 0.06, footD * 0.12]}><sphereGeometry args={[0.012, 8, 6]} /><meshToonMaterial color={c.accent} /></mesh>}
+      {/* laces */}
+      {[0.02, 0.07, 0.12].map(z => <mesh key={z} position={[0, 0.03 + footH * 0.84, z * footD * 4 - footD * 0.15]}><boxGeometry args={[footW * 0.4, 0.005, 0.008]} /><meshToonMaterial color="#ffffff" /></mesh>)}
+    </group>
+  </group>;
+}
+
 /** A cocktail glass whose drink level drops slowly while it is being sipped. */
 const SippedGlass = ({ gradient }: { gradient: string[] }) => {
     const level = useRef<THREE.Group>(null);
@@ -3214,7 +3248,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         const applySteeredMove = (dir: THREE.Vector3) => {
             if (dir.lengthSq() === 0) return { moved: false, moveVec: tempVec.set(0, 0, 0) };
             const desiredDir = dir.clone().normalize();
-            const stepSize = MOVEMENT_SPEED * (avatar.pose === 'RIDE' ? 1.65 : 1) * delta;
+            const stepSize = MOVEMENT_SPEED * (avatar.pose === 'RIDE' ? 1.65 : !isPartner && runSession.active ? 0.62 : 1) * delta;
             const currentX = groupRef.current!.position.x;
             const currentZ = groupRef.current!.position.z;
             nextPos.set(currentX, 0, currentZ).addScaledVector(desiredDir, stepSize);
@@ -3291,6 +3325,19 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     const normalizedDiff = Math.atan2(Math.sin(angleDiff), Math.cos(angleDiff));
                     groupRef.current.rotation.y += normalizedDiff * 0.15;
                 }
+            }
+        } else if (!isPartner && runSession.active && !moveTarget && avatar.pose === 'IDLE') {
+            // Jogging loop: aim a little ahead along a ring just inside the beach, counter-clockwise.
+            const p = groupRef.current.position;
+            const a = Math.atan2(p.x, p.z) + 0.3;
+            const ring = ISLAND_RADIUS - 5;
+            const toTarget = tempVec.set(Math.sin(a) * ring - p.x, 0, Math.cos(a) * ring - p.z).clone();
+            const { moved, moveVec } = applySteeredMove(toTarget);
+            isMoving = moved;
+            if (moved) {
+                runSession.meters += moveVec.length();
+                const diff = Math.atan2(moveVec.x, moveVec.z) - groupRef.current.rotation.y;
+                groupRef.current.rotation.y += Math.atan2(Math.sin(diff), Math.cos(diff)) * 0.12;
             }
         } else if (moveTarget) {
             const target = new THREE.Vector3(moveTarget[0], 0, moveTarget[2]);
@@ -4151,12 +4198,15 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
 
     // Walking Animation
     if (isMoving && !isJumping.current && leftLeg.current && rightLeg.current && leftArm.current && rightArm.current) {
-        const tLeg = state.clock.elapsedTime * 6;
-        const tArm = state.clock.elapsedTime * 2;
-        leftLeg.current.rotation.x = Math.sin(tLeg) * 0.6;
-        rightLeg.current.rotation.x = Math.sin(tLeg + Math.PI) * 0.6;
-        leftArm.current.rotation.x = Math.sin(tArm + Math.PI) * 0.25;
-        rightArm.current.rotation.x = Math.sin(tArm) * 0.25;
+        const jog = !isPartner && runSession.active;
+        const tLeg = state.clock.elapsedTime * (jog ? 9 : 6);
+        const tArm = jog ? tLeg : state.clock.elapsedTime * 2;
+        leftLeg.current.rotation.x = Math.sin(tLeg) * (jog ? 0.75 : 0.6);
+        rightLeg.current.rotation.x = Math.sin(tLeg + Math.PI) * (jog ? 0.75 : 0.6);
+        // Jogging: arms swing opposite the legs, bent forward a little.
+        leftArm.current.rotation.x = (jog ? -0.35 : 0) + Math.sin(tArm + (jog ? 0 : Math.PI)) * (jog ? 0.55 : 0.25);
+        rightArm.current.rotation.x = (jog ? -0.35 : 0) + Math.sin(tArm + (jog ? Math.PI : 0)) * (jog ? 0.55 : 0.25);
+        if (jog && groupRef.current) groupRef.current.position.y = (getGroundY ? getGroundY(groupRef.current.position.x, groupRef.current.position.z) : 0) + Math.abs(Math.sin(tLeg)) * 0.05;
     } else if (isJumping.current && leftLeg.current && rightLeg.current && leftArm.current && rightArm.current) {
         leftLeg.current.rotation.x = 0.5;
         rightLeg.current.rotation.x = -0.5;
@@ -5275,6 +5325,10 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                  </group>
               )}
               {!showRainHood && !avatar.accessories.includes('HAT') && <SaunaHats accessories={avatar.accessories} />}
+              {avatar.accessories.includes('RUN_HEADBAND') && <group position={[0, 0.07, -0.02]} rotation={[-0.32, 0, 0]} scale={[1, 1, 0.94]}>
+                <mesh><cylinderGeometry args={[0.272, 0.286, 0.06, 32, 1, true]} /><meshToonMaterial color="#26272c" side={THREE.DoubleSide} /></mesh>
+                <mesh><cylinderGeometry args={[0.281, 0.283, 0.012, 32, 1, true]} /><meshToonMaterial color="#c8ef5a" side={THREE.DoubleSide} /></mesh>
+              </group>}
               {(avatar.accessories.includes('HEADSET') || avatar.accessories.includes('HEADSET_WHITE')) && (
                  <group position={[0, -0.05, 0.05]}>
                     {[-1, 1].map(side => <group key={side} position={[side * 0.26, -0.015, 0]}>
@@ -5370,6 +5424,7 @@ function ExtraShoe({ kind, legH, legW, legD, footW, footH, footD, bareFootH, ski
       <mesh position={[0, -legH + 0.02 + bareFootH + 0.006, 0.03 + footD * 0.2]}><sphereGeometry args={[0.014, 8, 6]} /><meshToonMaterial color={strap} /></mesh>
     </group>;
   }
+  if (kind.startsWith('RUN_')) return <RunShoe kind={kind} legH={legH} legW={legW} footW={footW} footH={footH} footD={footD} />;
   if (kind === 'BLUE_SNEAKERS_SOCKS') return <group>
     {/* White crew sock showing above the shoe, then a round blue sneaker */}
     <mesh position={[0, -legH + footH + 0.035, 0]}><cylinderGeometry args={[legW * 0.5 + 0.008, legW * 0.5 + 0.01, 0.09, 20]} /><meshToonMaterial color="#fbfbf8" /></mesh>
@@ -6413,6 +6468,7 @@ const GameCanvas = ({
             case FloorType.GRASS: return isSunset || isPink ? "#f3d98a" : "#8edb83";
             case FloorType.SNOW: return "#e5edf2";
             case FloorType.SAND: return "#f7e2b0";
+            case FloorType.CORAL_SAND: return "#f8f1de";
             case FloorType.DIRT: return "#b87650";
             default: return "#8edb83";
         }
@@ -6420,7 +6476,7 @@ const GameCanvas = ({
 
     const bgColor = getSkyColor();
     const groundColor = getGroundColor();
-    const isSand = gameState.floor === FloorType.SAND;
+    const isSand = gameState.floor === FloorType.SAND || gameState.floor === FloorType.CORAL_SAND;
     // Each travel island has its own sea colour (see design/refs/islands_concept.png).
     const ISLAND_WATER: Record<string, string> = {
         [HAWAII_THEME]: '#1fc8de', [MALDIVES_THEME]: '#72f2e4', [GILI_THEME]: '#5fe2cf', [OLUDENIZ_THEME]: '#2fa6dc',

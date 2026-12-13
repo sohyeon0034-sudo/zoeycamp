@@ -92,7 +92,6 @@ export default function WellnessShop({ open, focus, onClose, visiting, onTravel 
             <h3>{p.name}</h3>
             <p className="ws-blurb">{p.blurb}</p>
             {p.link ? <strong className="ws-price ws-price-live">가격은 쿠팡에서 확인</strong> : p.price != null && <strong className="ws-price">{formatWon(p.price)} </strong>}
-            {p.gameItemName && <small className="ws-pair">🏝️ 섬 속 짝꿍: {p.gameItemName}</small>}
             <button type="button" className="ws-visit" onClick={() => visit(p)}>쿠팡에서 보기 <ExternalLink size={13} /></button>
             {note === p.id && <small role="status" className="ws-note">쿠팡 링크를 아직 연결하지 않았어요</small>}
           </article>;
