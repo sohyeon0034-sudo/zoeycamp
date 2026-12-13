@@ -6306,7 +6306,7 @@ const GameCanvas = ({
         if (gameState.islandTheme === MALDIVES_THEME) return '#fdf8ec';  // almost white sandbar
         if (gameState.islandTheme === HAWAII_THEME) return '#6db65a';    // lush green inland (golden beach drawn as a shore band)
         if (gameState.islandTheme === OLUDENIZ_THEME) return '#d9d3c6';  // pale pebble beach
-        if (gameState.islandTheme === GREEK_THEME) return '#e7dccb';     // whitewashed stone
+        if (gameState.islandTheme === GREEK_THEME) return '#f7f2ea';     // whitewashed stone
         // Red Sea: warm golden desert sand.
         if (gameState.islandTheme === REDSEA_THEME) return '#f4dfb2';   // pale golden coral sand
         switch (gameState.floor) {

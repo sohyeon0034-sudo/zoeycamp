@@ -581,17 +581,21 @@ function CliffVillage() {
     const a = -2.35 + (i / 33) * 1.5 + ((i * 7) % 5) * 0.01;
     const r = 72 + ((i * 13) % 6);
     const tier = i % 3;
-    return { x: Math.cos(a) * r, z: Math.sin(a) * r, y: 4.6 + tier * 1.5 + ((i * 5) % 3) * 0.4, w: 3 + ((i * 3) % 3), h: 2.4 + (i % 2) * 1.2, dome: i % 5 === 2, rot: -a };
+    return { x: Math.cos(a) * r, z: Math.sin(a) * r, y: 4.6 + tier * 1.5 + ((i * 5) % 3) * 0.4, w: 3 + ((i * 3) % 3), h: 2.4 + (i % 2) * 1.2, dome: i % 3 === 1, bloom: i % 4 === 0, rot: -a };
   }), []);
   return <group>
     {/* Dark layered caldera cliffs */}
     {Array.from({ length: 9 }, (_, i) => { const a = -2.4 + i * 0.2; const r = 76; return <mesh key={i} position={[Math.cos(a) * r, 1.4, Math.sin(a) * r]} rotation={[0, -a, 0]}><boxGeometry args={[9, 4.4 + (i % 3) * 0.8, 24]} /><meshStandardMaterial color={i % 2 ? '#8a6a5a' : '#7a5d50'} roughness={1} flatShading /></mesh>; })}
     {houses.map((h, i) => <group key={i} position={[h.x, h.y, h.z]} rotation={[0, h.rot, 0]}>
-      <mesh position={[0, -(h.y - h.h / 2) / 2 - h.h / 2, 0]}><boxGeometry args={[h.w + 2.2, h.y - h.h / 2 + 0.05, h.w + 2.6]} /><meshStandardMaterial color={i % 2 ? '#8a6a5a' : '#94735f'} roughness={1} flatShading /></mesh>
+      <mesh position={[0, -(h.y - h.h / 2) / 2 - h.h / 2, 0]}><boxGeometry args={[h.w + 2.2, h.y - h.h / 2 + 0.05, h.w + 2.6]} /><meshStandardMaterial color={i % 2 ? '#e9e1d4' : '#ddd3c4'} roughness={1} flatShading /></mesh>
       <mesh><boxGeometry args={[h.w, h.h, h.w]} /><meshStandardMaterial color="#ffffff" emissive="#fff4e6" emissiveIntensity={0.35} roughness={0.9} /></mesh>
       {h.dome && <mesh position={[0, h.h / 2, 0]}><sphereGeometry args={[h.w * 0.42, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#2f6fd0" roughness={0.5} /></mesh>}
+      {/* Magenta bougainvillea spilling over the wall */}
+      {h.bloom && [[-0.45, 0.2], [0, 0.45], [0.45, 0.15]].map(([x, y], k) => <mesh key={k} position={[x * h.w, h.h / 2 - 0.2 + y * 0.6, h.w / 2 + 0.25]} scale={[1, 0.8, 0.6]}><sphereGeometry args={[0.75, 10, 8]} /><meshStandardMaterial color={k % 2 ? '#d23c93' : '#e8509f'} emissive="#7a1f55" emissiveIntensity={0.25} roughness={1} /></mesh>)}
       <mesh position={[0, -0.3, h.w / 2 + 0.01]}><planeGeometry args={[0.7, 1.1]} /><meshStandardMaterial color={i % 3 ? '#2f6fd0' : '#4fa3e0'} /></mesh>
     </group>)}
+    {/* Cypresses standing between the houses */}
+    {Array.from({ length: 9 }, (_, i) => { const a = -2.3 + i * 0.17; const r = 70; return <mesh key={`cy${i}`} position={[Math.cos(a) * r, 6 + (i % 3) * 1.4, Math.sin(a) * r]}><coneGeometry args={[0.9, 6, 8]} /><meshStandardMaterial color="#2f5a3a" roughness={1} /></mesh>; })}
     {/* Windmill on the ridge */}
     <group position={[-38, 5.5, -68]}>
       <mesh position={[0, -2.75, 0]}><boxGeometry args={[6, 5.6, 6]} /><meshStandardMaterial color="#8a6a5a" roughness={1} flatShading /></mesh>
@@ -602,10 +606,42 @@ function CliffVillage() {
   </group>;
 }
 
+/** Bougainvillea bushes, terracotta pots and warm lanterns round the island (the glow of the concept art at dusk). */
+function SantoriniGarden() {
+  const ring = useMemo(() => Array.from({ length: 18 }, (_, i) => {
+    const deg = 50 + i * 15.5; // sides and back; the dock side stays open
+    const a = deg * Math.PI / 180, r = ISLAND_RADIUS - 5.2 - (i % 2) * 0.8;
+    return { p: [Math.sin(a) * r, 0, Math.cos(a) * r] as [number, number, number], kind: i % 3 };
+  }), []);
+  const lamps = useMemo(() => Array.from({ length: 16 }, (_, i) => {
+    const deg = 22 + i * 21; const a = deg * Math.PI / 180, r = ISLAND_RADIUS - 3.6;
+    return [Math.sin(a) * r, 0, Math.cos(a) * r] as [number, number, number];
+  }), []);
+  return <group>
+    {ring.map((b, i) => <group key={i} position={b.p}>
+      {b.kind !== 2 ? <>
+        {[[0, 0.55, 0, 0.62], [0.45, 0.4, 0.15, 0.45], [-0.42, 0.45, -0.1, 0.48]].map(([x, y, z, r], k) => <mesh key={k} position={[x, y, z]} castShadow><sphereGeometry args={[r, 12, 10]} /><meshToonMaterial color={k === 1 ? '#3f7a3d' : (k ? '#e8509f' : '#d23c93')} /></mesh>)}
+      </> : <>
+        {/* Terracotta pot */}
+        <mesh position={[0, 0.3, 0]} castShadow><cylinderGeometry args={[0.32, 0.22, 0.6, 14]} /><meshToonMaterial color="#c8714a" /></mesh>
+        <mesh position={[0, 0.72, 0]}><sphereGeometry args={[0.36, 10, 8]} /><meshToonMaterial color="#d84c9a" /></mesh>
+      </>}
+    </group>)}
+    {/* Little lanterns on the paving, glowing warm after dark */}
+    {lamps.map((p, i) => <group key={`l${i}`} position={p}>
+      {/* Dark base and cap with the glowing glass between them */}
+      <mesh position={[0, 0.03, 0]}><boxGeometry args={[0.3, 0.06, 0.3]} /><meshStandardMaterial color="#3b3530" /></mesh>
+      <mesh position={[0, 0.2, 0]}><boxGeometry args={[0.22, 0.28, 0.22]} /><meshBasicMaterial color="#ffd27a" toneMapped={false} /></mesh>
+      <mesh position={[0, 0.37, 0]}><coneGeometry args={[0.2, 0.12, 4]} /><meshStandardMaterial color="#3b3530" /></mesh>
+    </group>)}
+  </group>;
+}
+
 export function GreekScenery() {
   return <group>
     <CliffVillage />
-    <ShoreBand color="#f3ede2" pebble="#d9cfbf" inner={ISLAND_RADIUS - 4} />
+    <ShoreBand color="#f6f1e8" pebble="#ddd3c4" inner={ISLAND_RADIUS - 4} />
+    <SantoriniGarden />
   </group>;
 }
 
