@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { GameState } from '../types';
 import { currentRest } from '../services/timedActivities';
+import { SEA_ICONS, SeaIcon } from './SeaIcon';
 import { FLOWER_ICONS, FlowerIcon, photoToIcon, ProfileIcon } from './FlowerIcon';
 import { sunscreenToday, tanLabel, tannedSkin } from '../services/sun';
 
@@ -23,6 +24,7 @@ export default function ProfileSheet({ game, setGame, open, onClose }: {
         <span className="pf-icon-now"><ProfileIcon icon={game.profileIcon} /></span>
         <div className="pf-icons" role="radiogroup" aria-label="섬 아이콘">
           {Object.entries(FLOWER_ICONS).map(([id, f]) => <button key={id} type="button" role="radio" aria-checked={(game.profileIcon ?? 'flower:classic') === `flower:${id}`} aria-label={`${f.label} 꽃`} className={(game.profileIcon ?? 'flower:classic') === `flower:${id}` ? 'on' : ''} onClick={() => setGame(prev => ({ ...prev, profileIcon: `flower:${id}` }))}><FlowerIcon id={id} /></button>)}
+          {Object.entries(SEA_ICONS).map(([id, label]) => <button key={id} type="button" role="radio" aria-checked={game.profileIcon === `sea:${id}`} aria-label={label} className={game.profileIcon === `sea:${id}` ? 'on' : ''} onClick={() => setGame(prev => ({ ...prev, profileIcon: `sea:${id}` }))}><SeaIcon id={id} /></button>)}
           <label className={`pf-photo ${game.profileIcon?.startsWith('data:') ? 'on' : ''}`} aria-label="사진으로 설정">📷<input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { const icon = await photoToIcon(f); setGame(prev => ({ ...prev, profileIcon: icon })); } catch { /* unreadable image: keep the current icon */ } }} /></label>
         </div>
       </div>

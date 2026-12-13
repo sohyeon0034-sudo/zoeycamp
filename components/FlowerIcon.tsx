@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import { SeaIcon } from './SeaIcon';
 
 /** Colour sets for the profile flower: [background top, background bottom, petal centre, petal mid, petal tip]. */
 export const FLOWER_ICONS: Record<string, { label: string; c: [string, string, string, string, string] }> = {
@@ -31,6 +32,7 @@ export function FlowerIcon({ id = 'classic' }: { id?: string }) {
 /** The island card's picture: an uploaded photo (data URL) or one of the flowers. */
 export function ProfileIcon({ icon }: { icon?: string }) {
   if (icon?.startsWith('data:')) return <img src={icon} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />;
+  if (icon?.startsWith('sea:')) return <SeaIcon id={icon.slice(4)} />;
   return <FlowerIcon id={icon?.startsWith('flower:') ? icon.slice(7) : 'classic'} />;
 }
 
