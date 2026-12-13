@@ -26,15 +26,18 @@ export default function GooseLetterSheet({ game, setGame, open, onClose, onToast
     <section className="pd-sheet gl-sheet" role="dialog" aria-modal="true" aria-label="기러기 편지" onClick={e => e.stopPropagation()}>
       <header className="pd-head"><h2>🪿 기러기 편지</h2><button type="button" className="pd-close" aria-label="닫기" onClick={onClose}><X size={18} /></button></header>
       <div className="gl-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'today'} className={tab === 'today' ? 'on' : ''} onClick={() => setTab('today')}>오늘의 편지</button>
+        <button type="button" role="tab" aria-selected={tab === 'today'} className={tab === 'today' ? 'on' : ''} onClick={() => setTab('today')}>편지</button>
         <button type="button" role="tab" aria-selected={tab === 'stamps'} className={tab === 'stamps' ? 'on' : ''} onClick={() => setTab('stamps')}>우표 모음 {stamps.length}/{GOOSE_QUESTS.length}</button>
       </div>
       {tab === 'today' && (quest ? <>
-        <article className="gl-letter">
+        <article className="gl-letter" key={quest.id}>
           <div className="gl-stamp" aria-hidden="true">{quest.stamp}</div>
-          <small>{(m?.qi ?? 0) + 1}번째 편지 · {quest.from}</small>
-          <h3>{quest.icon} {quest.title}</h3>
-          <p>{quest.body}</p>
+          <div className="gl-postmark" aria-hidden="true"><span>마이마이섬</span><b>{new Date(m?.day ?? Date.now()).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}</b></div>
+          <small>{(m?.qi ?? 0) + 1}번째 편지</small>
+          <p className="gl-to">To. {game.ownerName ? `${game.ownerName}에게` : '섬 주인에게'}</p>
+          <h3>{quest.title}</h3>
+          <p className="gl-body">{quest.body}</p>
+          <p className="gl-from">From. {quest.from}</p>
         </article>
         <div className="gl-goal">
           <div className="gl-goal-head"><b>부탁: {quest.goal.label}</b><span>{have}/{quest.goal.n}</span></div>

@@ -647,11 +647,18 @@ button:focus-visible, input:focus-visible { outline:3px solid #6ca98c; outline-o
 .gl-tabs { display: flex; gap: 6px; margin: 4px 0 12px; }
 .gl-tabs button { flex: 1; height: 34px; border-radius: 10px; background: var(--rd-fill); color: var(--rd-sub); font-size: 13px; font-weight: 700; }
 .gl-tabs button.on { background: var(--rd-ink); color: #fff; }
-.gl-letter { position: relative; padding: 16px 16px 14px; border-radius: 16px; background: #fffaf0; box-shadow: inset 0 0 0 1px #f1e6cf; }
-.gl-letter small { color: var(--rd-faint); font-size: 11.5px; font-weight: 700; }
-.gl-letter h3 { margin: 4px 64px 8px 0; font-size: 16px; font-weight: 800; color: var(--rd-ink); }
-.gl-letter p { font-size: 14px; line-height: 1.6; color: var(--rd-sub); }
-.gl-stamp { position: absolute; top: 12px; right: 12px; width: 48px; height: 56px; display: grid; place-items: center; font-size: 26px; background: #fff; border-radius: 6px; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #e9c98a; transform: rotate(4deg); }
+.gl-letter { position: relative; margin: 2px 2px 4px; padding: 22px 20px 18px; border-radius: 4px; background: #fffaf0 repeating-linear-gradient(180deg, transparent 0 27px, #efe3c9 27px 28px); background-position: 0 14px; box-shadow: 0 1px 0 #efe3c9, 0 10px 24px rgba(90,64,30,.14); transform: rotate(-0.6deg); transform-origin: top center; animation: gl-unfold .45s cubic-bezier(.2,.8,.3,1); font-family: 'Gowun Batang', 'Noto Serif KR', serif; }
+.gl-letter::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; border-radius: 4px 4px 0 0; background: repeating-linear-gradient(135deg, #e07a6a 0 10px, #fffaf0 10px 16px, #6f98c9 16px 26px, #fffaf0 26px 32px); }
+@keyframes gl-unfold { from { opacity: 0; transform: rotate(-0.6deg) perspective(600px) rotateX(-28deg) translateY(10px); } to { opacity: 1; transform: rotate(-0.6deg); } }
+.gl-letter small { color: #b39b78; font-size: 11px; font-family: var(--rd-font); letter-spacing: .02em; }
+.gl-to { margin: 10px 0 2px; font-size: 14px; color: #6b5536; }
+.gl-letter h3 { margin: 2px 70px 6px 0; font-size: 17px; font-weight: 700; color: #3d2f1c; line-height: 28px; }
+.gl-body { font-size: 15px; line-height: 28px; color: #4a3b26; white-space: pre-line; }
+.gl-from { margin-top: 10px; text-align: right; font-size: 14px; color: #6b5536; }
+.gl-stamp { position: absolute; top: 16px; right: 16px; width: 46px; height: 54px; display: grid; place-items: center; font-size: 24px; background: #fff; border-radius: 3px; box-shadow: 0 0 0 3px #fff, 0 0 0 4px #e9c98a, 0 2px 6px rgba(0,0,0,.08); transform: rotate(4deg); }
+.gl-postmark { position: absolute; top: 40px; right: 46px; width: 54px; height: 54px; border-radius: 50%; border: 1.5px solid rgba(120,90,160,.45); color: rgba(120,90,160,.6); display: grid; place-content: center; text-align: center; transform: rotate(-14deg); font-family: var(--rd-font); pointer-events: none; }
+.gl-postmark span { font-size: 8px; font-weight: 700; }
+.gl-postmark b { font-size: 11px; }
 .gl-goal { margin: 12px 0; padding: 12px; border-radius: 14px; background: var(--rd-fill); }
 .gl-goal-head { display: flex; justify-content: space-between; font-size: 13px; color: var(--rd-ink); margin-bottom: 6px; }
 .gl-goal small { display: block; margin-top: 8px; font-size: 12px; color: var(--rd-sub); }
@@ -828,7 +835,10 @@ button.mt-cover { width: 100%; position: relative; overflow: hidden; }
 .wsx-card small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; font-size: 11px; color: var(--ac-brown-soft); line-height: 1.35; }
 .wsx-heart { position: absolute; top: 8px; right: 8px; color: #f28aa5; }
 .wsx-tile { width: 100%; aspect-ratio: 1; border-radius: 20px; background: radial-gradient(circle at 35% 30%, #fffaf0, #f1e2c8); box-shadow: inset 0 -4px 0 rgba(0,0,0,.05), 0 2px 0 #fff; overflow: hidden; display: grid; place-items: center; }
-.wsx-tile img { width: 100%; height: 100%; object-fit: cover; }
+.wsx-tile img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s; }
+.wsx-tile img.on { opacity: 1; }
+.wsx-row { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.wsx-card { contain: content; }
 .wsx-tile span { padding: 10px; font-size: 13px; text-align: center; color: var(--ac-brown-soft); }
 .wsx-tile.big { width: min(260px, 70%); margin: 4px auto 0; border-radius: 28px; }
 .wsx-detail { overflow-y: auto; padding: 6px 20px 22px; }

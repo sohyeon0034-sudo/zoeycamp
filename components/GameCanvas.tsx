@@ -156,6 +156,7 @@ const PetAutoMover = ({
         setGameState(prev => {
             let changed = false;
             const nextPets = prev.pets.map(pet => {
+                if ((PET_HOLD[pet.id] ?? 0) > Date.now()) { targetsRef.current[pet.id] = pet.position; nextAtRef.current[pet.id] = now + 4 + Math.random() * 4; return pet; }
                 const home = homeRef.current[pet.id] || pet.position;
                 let target = targetsRef.current[pet.id];
                 if (phaseRef.current[pet.id] === undefined) {
@@ -167,7 +168,7 @@ const PetAutoMover = ({
                 if (!target || now >= nextAt) {
                     target = pickTarget(home);
                     targetsRef.current[pet.id] = target;
-                    nextAtRef.current[pet.id] = now + 3.0 + Math.random() * 3.5 + phase;
+                    nextAtRef.current[pet.id] = now + 6.0 + Math.random() * 6 + phase;
                 }
 
                 const dx = target[0] - pet.position[0];
@@ -176,7 +177,7 @@ const PetAutoMover = ({
                 if (dist < 0.02) return pet;
 
                 const smooth = 1.6;
-                const alpha = (1 - Math.exp(-smooth * dt)) * 0.75;
+                const alpha = (1 - Math.exp(-smooth * dt)) * 0.4;
                 const nextPos: [number, number, number] = [
                     pet.position[0] + dx * alpha,
                     0,
@@ -195,6 +196,9 @@ const PetAutoMover = ({
 
     return null;
 };
+/** Pets stay where they are until this time (ms) — set while the player is playing with them. */
+const PET_HOLD: Record<string, number> = {};
+const holdPet = (id: string, ms: number) => { PET_HOLD[id] = Math.max(PET_HOLD[id] ?? 0, Date.now() + ms); };
 const TABLETOP_ITEM_IDS = new Set([
     'pot',
     'coffee_pot',
@@ -5761,7 +5765,8 @@ const GameCanvas = ({
     boatReady = false,
     onActivityInteract = () => {},
     onTentMusic = () => {},
-    onDockInteract = () => {}
+    onDockInteract = () => {},
+    paused = false
 }: any) => {
     
     // REMOVED showTentMenu logic (deleted state and UI)
@@ -6134,6 +6139,7 @@ const GameCanvas = ({
             pets: prev.pets.map(p => p.id === petId ? { ...p, rotation: [0, Math.atan2(dx, dz), 0] } : p),
         }));
         setPetCare({ petId, kind });
+        holdPet(petId, 7000 + 15000);
         if (petCareTimer.current) window.clearTimeout(petCareTimer.current);
         petCareTimer.current = window.setTimeout(() => {
             setPetCare(null);
@@ -6144,8 +6150,8 @@ const GameCanvas = ({
                 stats: { ...getStats(prev), rest: Math.min(100, currentRest(prev) + 6), restAt: Date.now() },
             }));
             const lines = PET_CARE[kind].lines;
-            showBubble(petId, lines[Math.floor(Math.random() * lines.length)], 3500, 'click');
-        }, 4000);
+            showBubble(petId, lines[Math.floor(Math.random() * lines.length)], 4500, 'click');
+        }, 7000);
     }, [gameState, setGameState, showBubble]);
 
     const talkToPet = useCallback(async (pet: PetState) => {
@@ -6162,6 +6168,7 @@ const GameCanvas = ({
     const handlePetInteract = useCallback((pet: PetState) => {
         if (isEditModeRef.current) return;
         lastUserInteractRef.current = Date.now();
+        holdPet(pet.id, 20000);
         clearBubble();
         setSelectedItemId(null);
         setActionMenu({ id: pet.id, type: 'pet', position: pet.position });
@@ -6965,7 +6972,7 @@ const GameCanvas = ({
         <div className="w-full h-full relative">
             <KeyboardControls map={map}>
                 {/* Render at the screen's native pixel ratio (up to 3x on iPhones) so phones look sharp */}
-                <Canvas shadows dpr={[1, 2]} gl={{ powerPreference: 'high-performance', antialias: true }} camera={{ position: [0, 8, 12], fov: 45 }} onPointerMissed={handleBackgroundClick}>
+                <Canvas frameloop={paused ? 'never' : 'always'} shadows dpr={[1, 2]} gl={{ powerPreference: 'high-performance', antialias: true }} camera={{ position: [0, 8, 12], fov: 45 }} onPointerMissed={handleBackgroundClick}>
                     <color attach="background" args={[bgColor]} />
                     {isPink && (
                         <mesh>

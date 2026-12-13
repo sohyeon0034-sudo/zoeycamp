@@ -24,7 +24,6 @@ import MemoryBoardSheet from './components/MemoryBoardSheet';
 import GooseLetterSheet from './components/GooseLetterSheet';
 import { createActivitySpots, createChristmasDecor, createHealingSpots, createHealingCorner, createOrchardItems, createPalmGroves, createTropicalPlaza, CHRISTMAS_PROP_IDS, missingEssentials, createScentedBaths, STARTER_PANTRY, tidyHomeIsland } from './services/retreatActivities';
 import IslandStories from './components/IslandStories';
-import DuckStory from './components/DuckStory';
 import GameHUD from './components/GameHUD';
 import { isShopVisible, OPEN_SHOP_EVENT } from './services/wellnessShop';
 import { toyFor } from './services/wishStore';
@@ -1295,12 +1294,12 @@ function App() {
           boatReady={boatReady}
           onTentMusic={() => { handleBgmSelect('PEACEFUL'); setIsBgmMenuOpen(true); }}
           onDockInteract={() => setDockOpen(true)}
+          paused={shop.open}
         />
       </div>
 
       {saveStatus === 'saved' && <div role="status" aria-live="polite" className="toast-bottom toast-pill bg-emerald-800 text-white px-5 py-3 rounded-full shadow-lg text-sm font-bold">✓ 저장 완료! 편안한 순간을 담았어요.</div>}
       <IslandStories game={gameState} setGame={setGameState} visiting={visiting} openRequest={storyRequest} hideTrigger onHelp={() => { resetOverlayState(); setHelpRequest(n => n + 1); }} />
-      <DuckStory game={gameState} setGame={setGameState} visiting={visiting} />
       <RetreatActivities game={gameState} setGame={setGameState} selectedId={activityItemId} onClose={() => setActivityItemId(null)} />
       <TableCookPanel game={gameState} setGame={setGameState} />
       <BagSheet game={gameState} open={bagOpen} onClose={() => setBagOpen(false)} />

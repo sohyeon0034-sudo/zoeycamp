@@ -57,7 +57,7 @@ export default function WellnessShop({ open, focus, onClose, visiting, onTravel,
   };
 
   const Tile = ({ it, big }: { it: StoreItem; big?: boolean }) => <div className={`wsx-tile ${big ? 'big' : ''}`}>
-    {it.imageUrl ? <img src={it.imageUrl} alt="" loading="lazy" /> : <span>{it.name}</span>}
+    {it.imageUrl ? <img src={it.imageUrl} alt="" width={300} height={300} decoding="async" onLoad={e => e.currentTarget.classList.add('on')} /> : <span>{it.name}</span>}
   </div>;
 
   return <div className="wellness-shop-backdrop" onClick={onClose}>

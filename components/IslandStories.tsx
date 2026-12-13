@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { GameState, TimeOfDay, WeatherType } from '../types';
 import { AVAILABLE_ITEMS } from '../constants';
-import { DuckStoryList } from './DuckStory';
 import { GOOSE_QUESTS, questProgress } from '../services/gooseMail';
 
 /** Letters the goose has brought so far (oldest first). */
@@ -37,9 +36,9 @@ const CHAPTERS = [
 export default function IslandStories({ game, setGame, visiting, openRequest = 0, hideTrigger = false, onHelp }: { onHelp?: () => void; openRequest?: number; hideTrigger?: boolean; game: GameState; setGame: React.Dispatch<React.SetStateAction<GameState>>; visiting: string | null }) {
   const [open, setOpen] = useState(false);
   const [album, setAlbum] = useState(false);
-  const [mail, setMail] = useState(false);
+  const [mail, setMail] = useState(true);
   const gooseLetters = receivedLetters(game);
-  useEffect(() => { if (openRequest) { setOpen(true); setAlbum(false); } }, [openRequest]);
+  useEffect(() => { if (openRequest) { setOpen(true); setAlbum(false); setMail(true); } }, [openRequest]);
   useEffect(() => { const dismiss = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); }; window.addEventListener('keydown', dismiss); return () => window.removeEventListener('keydown', dismiss); }, []);
   const memories = game.storyMemories ?? [];
   const index = memories.length;
@@ -68,18 +67,17 @@ export default function IslandStories({ game, setGame, visiting, openRequest = 0
         placedItems: [...prev.placedItems, { ...blueprint, id: `story_reward_${n}`, itemId: chapter.reward, name: chapter.rewardName, position: [-7 + (n % 4) * 2, 0, 8 + Math.floor(n / 4) * 2], rotation: [0, 0, 0] }],
       };
     });
-    setAlbum(true);
+    setAlbum(true); setMail(false);
   };
   return <>
-    {!hideTrigger && <button onClick={() => { setOpen(true); setAlbum(false); }} className="absolute left-4 bottom-32 z-20 pointer-events-auto rounded-2xl bg-[#fff8e8]/95 border border-white shadow-lg px-4 py-3 text-left max-w-[190px]">
+    {!hideTrigger && <button onClick={() => { setOpen(true); setAlbum(false); setMail(true); }} className="absolute left-4 bottom-32 z-20 pointer-events-auto rounded-2xl bg-[#fff8e8]/95 border border-white shadow-lg px-4 py-3 text-left max-w-[190px]">
       <span className="block text-xs font-bold text-[#333d4b]">✉️ 나를 위한 작은 휴가 {Math.min(index + 1, 7)}/7</span>
       <span className="block text-xs text-slate-600 mt-1">{chapter ? `${ready ? '🎁 ' : ''}${chapter.title}` : '📔 일곱 장의 추억이 모였어요'}</span>
     </button>}
     {open && <div className="absolute inset-0 z-30 bg-slate-900/30 flex items-center justify-center p-4" onClick={() => setOpen(false)}>
       <section role="dialog" aria-modal="true" aria-label="나를 위한 작은 휴가" onClick={e => e.stopPropagation()} className="w-full max-w-md max-h-[82vh] overflow-auto bg-white rounded-3xl shadow-2xl p-6">
         <div className="flex justify-between items-center"><h2 className="font-black text-[#191f28]">나를 위한 작은 휴가</h2><span className="flex-1" />{onHelp && <button type="button" className="story-help" onClick={() => { setOpen(false); onHelp(); }}>💡 도움말</button>}<button type="button" className="dialog-close" aria-label="이야기 닫기" onClick={() => setOpen(false)}>✕</button></div>
-        <div className="mt-3" onClick={e => { if ((e.target as HTMLElement).closest('[data-story-open]')) setOpen(false); }}><DuckStoryList game={game} setGame={setGame} /></div>
-        <div className="flex gap-2 my-4"><button onClick={() => { setAlbum(false); setMail(false); }} className={`px-4 py-2 rounded-full text-sm ${!album && !mail ? 'bg-teal-800 text-white' : 'bg-white'}`}>✉️ 오늘의 편지</button><button onClick={() => { setAlbum(true); setMail(false); }} className={`px-4 py-2 rounded-full text-sm ${album && !mail ? 'bg-teal-800 text-white' : 'bg-white'}`}>📔 추억 앨범 · {memories.length}</button><button onClick={() => setMail(true)} className={`px-4 py-2 rounded-full text-sm ${mail ? 'bg-teal-800 text-white' : 'bg-white'}`}>🪿 기러기 편지함 · {gooseLetters.length}</button></div>
+        <div className="flex gap-2 my-4"><button onClick={() => setMail(true)} className={`px-4 py-2 rounded-full text-sm ${mail ? 'bg-teal-800 text-white' : 'bg-white'}`}>🪿 기러기 편지함 · {gooseLetters.length}</button><button onClick={() => { setAlbum(true); setMail(false); }} className={`px-4 py-2 rounded-full text-sm ${!mail ? 'bg-teal-800 text-white' : 'bg-white'}`}>📔 추억 앨범 · {memories.length}</button></div>
         {mail && <GooseLetterBox game={game} onOpen={() => { setOpen(false); window.dispatchEvent(new Event('zc-letter-open')); }} />}
         {!mail && (album ? <div className="space-y-3">{memories.length === 0 && <p className="text-sm text-slate-500 py-6">작은 휴식을 즐기면 여기에 추억 카드가 쌓여요.</p>}{memories.map(m => <article key={m.chapter} className="bg-white rounded-2xl p-4 border border-amber-100"><span className="text-2xl">{CHAPTERS[m.chapter - 1]?.icon}</span><h3 className="font-bold text-[#191f28] my-2">{m.chapter}. {m.title}</h3><p className="text-sm text-slate-600 leading-6">{m.note}</p><p className="text-xs text-slate-400 mt-3">{new Date(m.createdAt).toLocaleDateString('ko-KR')} · {m.weather} · {m.time}</p></article>)}</div> : chapter ? <>
           <span className="text-4xl block my-5">{chapter.icon}</span><p className="text-xs text-teal-600 font-bold">{index + 1}번째 이야기</p><h3 className="font-black text-xl mt-2 mb-4 text-[#191f28]">{chapter.title}</h3><p className="text-sm leading-7 text-slate-600">{chapter.letter}</p>
