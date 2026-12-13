@@ -287,14 +287,52 @@ export function SeaStacks({ angle = 2.2 }: { angle?: number }) {
 
 /** Phang Nga Bay limestone karsts: sheer grey towers with jungle on top, scattered across the sea. */
 function Karsts() {
-  const towers = useMemo(() => [[0.2, 38, 12, 4], [0.6, 46, 18, 6], [1.0, 36, 9, 3], [2.3, 42, 15, 5], [2.8, 50, 22, 7], [3.4, 39, 10, 3.5], [4.6, 44, 16, 5], [5.4, 37, 11, 3.8]]
-    .map(([a, r, h, w]) => ({ p: [Math.cos(a) * r, 0, Math.sin(a) * r] as [number, number, number], h, w })), []);
+  // Near pillars round the island plus a hazier back row, like the bays of Phang Nga.
+  const towers = useMemo(() => [
+    [0.2, 38, 12, 4], [0.6, 46, 16, 6], [1.0, 36, 9, 3], [2.3, 46, 13, 5], [2.8, 52, 18, 7], [3.4, 44, 10, 3.5], [5.0, 50, 13, 5], [5.6, 40, 11, 3.8],
+    [3.9, 92, 24, 7], [4.25, 104, 30, 9], [4.85, 96, 22, 7], [5.2, 110, 27, 8], [4.5, 88, 16, 5], [3.6, 100, 19, 6],
+  ].map(([a, r, h, w]) => ({ p: [Math.cos(a) * r, 0, Math.sin(a) * r] as [number, number, number], h, w, far: r > 70 })), []);
   return <group>{towers.map((t, i) => <group key={i} position={t.p}>
-    <mesh position={[0, t.h / 2 - 1, 0]} scale={[1, 1, 0.85]}><cylinderGeometry args={[t.w * 0.75, t.w, t.h, 8]} /><meshStandardMaterial color={i % 2 ? '#9a9a90' : '#a8a79b'} flatShading roughness={1} /></mesh>
-    <mesh position={[0, t.h - 1.2, 0]} scale={[1, 0.55, 0.85]}><sphereGeometry args={[t.w * 0.85, 9, 7]} /><meshStandardMaterial color="#3f7d3a" flatShading /></mesh>
-    <mesh position={[t.w * 0.5, t.h * 0.55, 0]} scale={[0.5, 1.6, 0.6]}><sphereGeometry args={[t.w * 0.3, 7, 5]} /><meshStandardMaterial color="#4f8a42" flatShading /></mesh>
+    {/* Pillar with a rounded, bulging top */}
+    <mesh position={[0, t.h / 2 - 1, 0]} scale={[1, 1, 0.85]}><cylinderGeometry args={[t.w * 0.85, t.w * 0.95, t.h, 10]} /><meshStandardMaterial color={t.far ? '#a9b0a6' : i % 2 ? '#a39a88' : '#b0a690'} flatShading roughness={1} /></mesh>
+    {/* Rust-orange streaks running down the limestone */}
+    {!t.far && [0.3, 1.9, 3.6].map((a, k) => <mesh key={k} position={[Math.cos(a) * t.w * 0.86, t.h * 0.45, Math.sin(a) * t.w * 0.74]} rotation={[0, -a, 0]} scale={[0.35, 1, 0.12]}><boxGeometry args={[t.w * 0.5, t.h * 0.7, 1]} /><meshStandardMaterial color={k % 2 ? '#b87a4a' : '#8d7d66'} roughness={1} /></mesh>)}
+    {/* Jungle crown and vines hanging down the sides */}
+    <mesh position={[0, t.h - 1, 0]} scale={[1.08, 0.6, 0.95]}><sphereGeometry args={[t.w * 0.95, 12, 8]} /><meshStandardMaterial color={t.far ? '#5f8f5f' : '#3f7d3a'} flatShading /></mesh>
+    {!t.far && [0.8, 2.6, 4.4].map((a, k) => <mesh key={`v${k}`} position={[Math.cos(a) * t.w * 0.85, t.h * (0.62 + k * 0.06), Math.sin(a) * t.w * 0.72]} scale={[0.45, 1.8, 0.45]}><sphereGeometry args={[t.w * 0.32, 8, 6]} /><meshStandardMaterial color={k % 2 ? '#4f8a42' : '#5d9a4c'} flatShading /></mesh>)}
     {/* Sea-worn notch at the waterline */}
-    <mesh position={[0, -0.2, 0]} scale={[1, 1, 0.85]}><cylinderGeometry args={[t.w * 0.82, t.w * 0.7, 0.8, 8]} /><meshStandardMaterial color="#6f6e66" flatShading /></mesh>
+    <mesh position={[0, -0.2, 0]} scale={[1, 1, 0.85]}><cylinderGeometry args={[t.w * 0.92, t.w * 0.8, 0.8, 10]} /><meshStandardMaterial color="#6f6e66" flatShading /></mesh>
+  </group>)}</group>;
+}
+
+/** Thai sala pavilion: teak posts and a two-tier red-tiled roof with upswept gable tips. */
+function ThaiSala({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
+  const teak = '#8a5a35', tile = '#b5482f', gold = '#e2b04a';
+  return <group position={position} rotation={[0, rotation, 0]}>
+    <mesh position={[0, 0.2, 0]} receiveShadow><boxGeometry args={[4.4, 0.4, 3.4]} /><meshStandardMaterial color="#c49a6c" /></mesh>
+    {[[-1.9, -1.4], [1.9, -1.4], [-1.9, 1.4], [1.9, 1.4]].map(([x, z], k) => <mesh key={k} position={[x, 1.5, z]} castShadow><cylinderGeometry args={[0.1, 0.12, 2.3, 8]} /><meshStandardMaterial color={teak} /></mesh>)}
+    {/* Two roof tiers, each a steep gable */}
+    {[[2.85, 5, 3.9, 0.9], [3.65, 3.6, 2.8, 0.75]].map(([y, w, d, h], k) => <group key={k} position={[0, y, 0]}>
+      {[-1, 1].map(sd => <mesh key={sd} position={[0, h / 2, sd * d / 4]} rotation={[sd * 0.62, 0, 0]} castShadow><boxGeometry args={[w, 0.12, d / 2 + 0.25]} /><meshStandardMaterial color={tile} /></mesh>)}
+      {/* Upswept gable tips (chofa) */}
+      {[-1, 1].map(sd => <mesh key={`c${sd}`} position={[sd * w / 2, h + 0.15, 0]} rotation={[0, 0, -sd * 0.5]}><coneGeometry args={[0.08, 0.6, 6]} /><meshStandardMaterial color={gold} metalness={0.3} /></mesh>)}
+    </group>)}
+    <mesh position={[0, 4.65, 0]}><boxGeometry args={[3.7, 0.08, 0.12]} /><meshStandardMaterial color={gold} metalness={0.3} /></mesh>
+    {/* White curtains tied at the posts and two floor cushions */}
+    {[[-1.9, -1.4], [1.9, -1.4]].map(([x, z], k) => <mesh key={`cu${k}`} position={[x, 1.6, z + 0.15]} scale={[1, 1, 0.3]}><cylinderGeometry args={[0.22, 0.32, 2, 10]} /><meshStandardMaterial color="#fbf6ee" transparent opacity={0.9} /></mesh>)}
+    {[-0.8, 0.8].map(x => <mesh key={x} position={[x, 0.5, 0.2]}><boxGeometry args={[1.2, 0.18, 1.6]} /><meshStandardMaterial color="#f4ece0" /></mesh>)}
+  </group>;
+}
+
+/** Tropical undergrowth round the back: big-leaf clumps with red heliconia and pink orchid flowers. */
+function JungleEdge() {
+  const clumps = useMemo(() => Array.from({ length: 20 }, (_, i) => {
+    const deg = 64 + i * 11.6; const a = deg * Math.PI / 180, r = ISLAND_RADIUS - 5.4 - (i % 3) * 0.8;
+    return { p: [Math.sin(a) * r, 0, Math.cos(a) * r] as [number, number, number], s: 0.85 + (i % 4) * 0.14, flower: ['#e8343c', '#ff9f2e', '#e05ab8'][i % 3] };
+  }), []);
+  return <group>{clumps.map((c, i) => <group key={i} position={c.p} scale={c.s}>
+    {Array.from({ length: 5 }, (_, k) => { const a = k * 1.25 + i; return <mesh key={k} position={[Math.cos(a) * 0.3, 0.55, Math.sin(a) * 0.3]} rotation={[Math.sin(a) * 0.7, a, Math.cos(a) * 0.7]} scale={[0.32, 1, 0.06]}><sphereGeometry args={[0.7, 10, 8]} /><meshToonMaterial color={k % 2 ? '#2f7a3a' : '#3c8f45'} /></mesh>; })}
+    {[0, 1, 2].map(k => <mesh key={`f${k}`} position={[Math.cos(k * 2.1) * 0.25, 0.95 + k * 0.08, Math.sin(k * 2.1) * 0.25]} rotation={[0, 0, 0.4]}><coneGeometry args={[0.08, 0.3, 4]} /><meshToonMaterial color={c.flower} /></mesh>)}
   </group>)}</group>;
 }
 
@@ -307,7 +345,11 @@ function Longtail({ position, rotation }: { position: [number, number, number]; 
     <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.5, 2.9, 1]}><circleGeometry args={[1, 16]} /><meshStandardMaterial color="#c99a64" /></mesh>
     <mesh position={[0, 0.5, 2.9]} rotation={[0.5, 0, 0]}><cylinderGeometry args={[0.05, 0.1, 1.2, 6]} /><meshStandardMaterial color="#7a4e2d" /></mesh>
     {['#ff5e7e', '#ffd84a', '#5ec8d8'].map((c, i) => <mesh key={c} position={[0.08 * (i - 1), 0.9, 3.15]} rotation={[0.2, 0, 0.1 * (i - 1)]}><boxGeometry args={[0.04, 0.5, 0.01]} /><meshStandardMaterial color={c} /></mesh>)}
-    <mesh position={[0, 0.25, 0.4]}><boxGeometry args={[1.0, 0.04, 2.0]} /><meshStandardMaterial color="#3b8fd1" /></mesh>
+    {/* Canopy roof on four posts */}
+    {[[-0.42, -0.4], [0.42, -0.4], [-0.42, 1.2], [0.42, 1.2]].map(([x, z], k) => <mesh key={k} position={[x, 0.55, z]}><cylinderGeometry args={[0.025, 0.025, 0.9, 5]} /><meshStandardMaterial color="#5a3a22" /></mesh>)}
+    <mesh position={[0, 1.02, 0.4]}><boxGeometry args={[1.05, 0.06, 1.9]} /><meshStandardMaterial color="#3b8fd1" /></mesh>
+    {/* Flower garland wound round the prow post */}
+    {Array.from({ length: 10 }, (_, k) => { const a = k / 10 * Math.PI * 2; return <mesh key={`g${k}`} position={[Math.cos(a) * 0.14, 0.75 + Math.sin(a) * 0.05, 3.05 + Math.sin(a) * 0.14]}><sphereGeometry args={[0.07, 8, 6]} /><meshStandardMaterial color={['#ff5e7e', '#ffd84a', '#ff9f2e', '#f6f0e4'][k % 4]} /></mesh>; })}
     <mesh position={[0, 0.2, -2.7]} rotation={[-0.5, 0, 0]}><cylinderGeometry args={[0.03, 0.03, 1.8, 6]} /><meshStandardMaterial color="#888" metalness={0.6} /></mesh>
   </group></group>;
 }
@@ -315,6 +357,8 @@ function Longtail({ position, rotation }: { position: [number, number, number]; 
 export function PhuketScenery() {
   return <group>
     <Karsts />
+    <ThaiSala position={[-5.5, 0, -14.5]} rotation={0.35} />
+    <JungleEdge />
     <Longtail position={[-6, 0, 27]} rotation={0.3} />
     <Longtail position={[5, 0, 28.5]} rotation={-0.4} />
     <Longtail position={[24, 0, 12]} rotation={-1.2} />

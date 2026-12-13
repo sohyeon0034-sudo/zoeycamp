@@ -6325,7 +6325,7 @@ const GameCanvas = ({
     const ISLAND_WATER: Record<string, string> = {
         [HAWAII_THEME]: '#1fc8de', [MALDIVES_THEME]: '#72f2e4', [GILI_THEME]: '#5fe2cf', [OLUDENIZ_THEME]: '#2fa6dc',
         [GREEK_THEME]: '#2a6fc0', [KAIKOURA_THEME]: '#4f9fb4', [ICELAND_THEME]: '#3f86a8', [BORA_THEME]: '#3fdcb8',
-        [PHUKET_THEME]: '#47c4a6', [REDSEA_THEME]: '#0fc6d8',
+        [PHUKET_THEME]: '#22cfc6', [REDSEA_THEME]: '#0fc6d8',
     };
     const islandWater = gameState.islandTheme ? ISLAND_WATER[gameState.islandTheme] : undefined;
     const waterStyle = useMemo(() => {
