@@ -69,7 +69,7 @@ export function toyFor(id: string | null): Toy {
   return null;
 }
 
-export const emptyWish = (): WishState => ({ buckets: [{ id: 'default', title: '기본 바구니', emoji: '🧺', createdAt: new Date().toISOString() }], entries: [] });
+export const emptyWish = (): WishState => ({ buckets: [{ id: 'default', title: '기본 서랍', emoji: '', createdAt: new Date().toISOString() }], entries: [] });
 export const wishOf = (w?: WishState): WishState => w?.buckets?.length ? w : emptyWish();
 
 /** Tiny local event log (counts only, on this device) for 숍 방문 / 입혀보기 / 담기 / 진짜 상품 보기. */

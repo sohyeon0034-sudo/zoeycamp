@@ -6,9 +6,11 @@ import { spotForIsland } from '../services/travelPicks';
 import TravelPicks from './TravelPicks';
 
 /**
- * 마이마이섬 셀렉트숍 (docs/WISH_STORE.md): theme shelves → product sheet (입혀보기 / 위시 바구니에 담기 / 진짜 상품 보기)
+ * 마이마이섬 셀렉트숍 (docs/WISH_STORE.md): theme shelves → product sheet (입혀보기 / 내 서랍에 넣기 / 진짜 상품 보기)
  * → my wish baskets. Lazy-loaded; product data loads only when the shop opens. Nothing here gives rewards.
  */
+const bucketTitle = (b: { id: string; title: string }) => b.id === 'default' ? '기본 서랍' : b.title;
+
 export default function WellnessShop({ open, focus, onClose, visiting, onTravel, game, setGame, onTryOn }: {
   open: boolean; focus?: string; onClose: () => void;
   visiting?: string | null; onTravel?: (island: string) => void;
@@ -51,7 +53,7 @@ export default function WellnessShop({ open, focus, onClose, visiting, onTravel,
       : { ...w, entries: [...w.entries, { itemId: item.id, bucketId: bucketPick, memo: memo.trim().slice(0, MEMO_MAX), owned: false, addedAt: new Date().toISOString() }] });
     logStore('save', item.id);
     setSaving(false); setMemo('');
-    setNote(`'${wish.buckets.find(b => b.id === bucketPick)?.title ?? '바구니'}'에 담았어요`);
+    setNote(`'${bucketTitle(wish.buckets.find(b => b.id === bucketPick) ?? { id: 'default', title: '' })}'에 넣었어요`);
   };
 
   const Tile = ({ it, big }: { it: StoreItem; big?: boolean }) => <div className={`wsx-tile ${big ? 'big' : ''}`}>
@@ -61,14 +63,14 @@ export default function WellnessShop({ open, focus, onClose, visiting, onTravel,
   return <div className="wellness-shop-backdrop" onClick={onClose}>
     <section role="dialog" aria-label="마이마이섬 셀렉트숍" className="wellness-shop wsx" onClick={e => e.stopPropagation()}>
       <header className="ws-head">
-        <div><h2>마이마이섬 셀렉트숍</h2><p>섬에서 먼저 입어 보고, 마음에 들면 담아 두기</p></div>
+        <div><h2>마이마이섬 셀렉트숍</h2><p>섬에서 먼저 입어 보고, 마음에 들면 서랍에 넣어 두기</p></div>
         <button type="button" className="ws-close" onClick={onClose} aria-label="숍 닫기"><X size={18} /></button>
       </header>
       {disclosure && !item && <p className="ws-disclosure">{disclosure}</p>}
 
       {item ? <div className="wsx-detail">
         <p className="ws-disclosure wsx-disc">{data!.disclosure[item.merchant]}</p>
-        <button type="button" className="wsx-back" onClick={() => setDetail(null)}><ChevronLeft size={16} />{tab === 'wish' ? '위시 바구니' : '진열대'}</button>
+        <button type="button" className="wsx-back" onClick={() => setDetail(null)}><ChevronLeft size={16} />{tab === 'wish' ? '내 서랍' : '진열대'}</button>
         <Tile it={item} big />
         <h3 className="wsx-name">{item.name}</h3>
         <p className="wsx-comment">{item.comment}</p>
@@ -77,16 +79,16 @@ export default function WellnessShop({ open, focus, onClose, visiting, onTravel,
         <div className="wsx-actions">
           {(() => { const toy = toyFor(item.toyItemId); return toy && toy.kind !== 'place' && <button type="button" className="wsx-try" onClick={() => { logStore('tryon', item.id); onTryOn(item); }}>캐릭터에게 입혀보기</button>; })()}
           <button type="button" className={`wsx-save ${savedIn(item.id).length ? 'on' : ''}`} onClick={() => { setSaving(s => !s); setBucketPick(wish.buckets[0].id); }}>
-            <Heart size={15} fill={savedIn(item.id).length ? 'currentColor' : 'none'} />{savedIn(item.id).length ? '다른 바구니에도 담기' : '위시 바구니에 담기'}
+            <Heart size={15} fill={savedIn(item.id).length ? 'currentColor' : 'none'} />{savedIn(item.id).length ? '다른 서랍에도 넣기' : '내 서랍에 넣기'}
           </button>
         </div>
         {saving && <div className="wsx-form">
           <input value={memo} maxLength={MEMO_MAX} onChange={e => setMemo(e.target.value)} placeholder="한 줄 메모 (예: 다음 달 월급날 살 거야)" aria-label="메모" />
-          <div className="wsx-buckets">{wish.buckets.map(b => <button key={b.id} type="button" className={bucketPick === b.id ? 'on' : ''} onClick={() => setBucketPick(b.id)}>{b.title}</button>)}</div>
-          <button type="button" className="wsx-confirm" onClick={save}>담기</button>
+          <div className="wsx-buckets">{wish.buckets.map(b => <button key={b.id} type="button" className={bucketPick === b.id ? 'on' : ''} onClick={() => setBucketPick(b.id)}>{bucketTitle(b)}</button>)}</div>
+          <button type="button" className="wsx-confirm" onClick={save}>넣기</button>
         </div>}
         {note && <p className="wsx-note" role="status">{note}</p>}
-        {savedIn(item.id).length > 0 && <p className="wsx-in">담긴 곳 · {savedIn(item.id).map(e => wish.buckets.find(b => b.id === e.bucketId)?.title).filter(Boolean).join(', ')}</p>}
+        {savedIn(item.id).length > 0 && <p className="wsx-in">넣어 둔 서랍 · {savedIn(item.id).map(e => wish.buckets.find(b => b.id === e.bucketId)).filter(Boolean).map(b => bucketTitle(b!)).join(', ')}</p>}
         {/* The outbound link sits apart from the game buttons, in a quieter style, and gives nothing. */}
         <div className="wsx-out">
           {item.sample ? <span className="wsx-out-off">예시 상품이에요 · 링크 연결 전</span>
@@ -95,7 +97,7 @@ export default function WellnessShop({ open, focus, onClose, visiting, onTravel,
         </div>
       </div> : <>
         <div className="ws-tabs" role="tablist" aria-label="숍 코너">
-          {([['shelf', '진열대'], ['travel', '여행 추천템'], ['wish', `위시 바구니${wish.entries.length ? ` ${wish.entries.length}` : ''}`]] as const).map(([id, l]) =>
+          {([['shelf', '진열대'], ['travel', '여행 추천템'], ['wish', `내 서랍${wish.entries.length ? ` ${wish.entries.length}` : ''}`]] as const).map(([id, l]) =>
             <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{l}</button>)}
         </div>
         {tab === 'travel' && <TravelPicks initialSpot={visitSpot?.id} onTravel={onTravel} />}
@@ -116,14 +118,14 @@ export default function WellnessShop({ open, focus, onClose, visiting, onTravel,
 
         {tab === 'wish' && <div className="wsx-body">
           <div className="wsx-buckets wsx-bucket-tabs">
-            {wish.buckets.map(b => <button key={b.id} type="button" className={bucketView === b.id ? 'on' : ''} onClick={() => setBucketView(b.id)}>{b.title} <em>{wish.entries.filter(e => e.bucketId === b.id).length}</em></button>)}
-            {newBucket == null ? <button type="button" className="wsx-add" onClick={() => setNewBucket('')}><Plus size={14} />새 바구니</button>
+            {wish.buckets.map(b => <button key={b.id} type="button" className={bucketView === b.id ? 'on' : ''} onClick={() => setBucketView(b.id)}>{bucketTitle(b)} <em>{wish.entries.filter(e => e.bucketId === b.id).length}</em></button>)}
+            {newBucket == null ? <button type="button" className="wsx-add" onClick={() => setNewBucket('')}><Plus size={14} />새 서랍</button>
               : <form className="wsx-newb" onSubmit={e => { e.preventDefault(); const t = newBucket.trim().slice(0, 14); if (!t) return; const id = `b${Date.now().toString(36)}`; setWish(w => ({ ...w, buckets: [...w.buckets, { id, title: t, emoji: '', createdAt: new Date().toISOString() }] })); setBucketView(id); setNewBucket(null); }}>
-                <input autoFocus value={newBucket} maxLength={14} onChange={e => setNewBucket(e.target.value)} placeholder="예: 발리 여행" aria-label="새 바구니 이름" /><button type="submit">만들기</button></form>}
+                <input autoFocus value={newBucket} maxLength={14} onChange={e => setNewBucket(e.target.value)} placeholder="예: 발리 여행" aria-label="새 서랍 이름" /><button type="submit">만들기</button></form>}
           </div>
           {(() => { const list = wish.entries.filter(e => e.bucketId === bucketView);
             return <>
-              {list.length === 0 && <p className="ws-empty">진열대에서 마음에 드는 걸 담아 보세요.</p>}
+              {list.length === 0 && <p className="ws-empty">진열대에서 마음에 드는 걸 서랍에 넣어 보세요.</p>}
               <ul className="wsx-list">{list.map(e => { const it = byId.get(e.itemId);
                 const patch = (p: Partial<typeof e>) => setWish(w => ({ ...w, entries: w.entries.map(x => x.itemId === e.itemId && x.bucketId === e.bucketId ? { ...x, ...p } : x) }));
                 return <li key={e.itemId} className={e.owned ? 'owned' : ''}>
@@ -131,10 +133,10 @@ export default function WellnessShop({ open, focus, onClose, visiting, onTravel,
                   <input className="wsx-memo" defaultValue={e.memo} maxLength={MEMO_MAX} placeholder="메모 남기기" aria-label="메모" onBlur={ev => ev.target.value !== e.memo && patch({ memo: ev.target.value.trim() })} />
                   <div className="wsx-li-act">
                     <button type="button" aria-pressed={e.owned} className={e.owned ? 'on' : ''} onClick={() => patch({ owned: !e.owned })}>{e.owned ? '샀어요 ✓' : '샀어요'}</button>
-                    <button type="button" aria-label="바구니에서 빼기" onClick={() => setWish(w => ({ ...w, entries: w.entries.filter(x => !(x.itemId === e.itemId && x.bucketId === e.bucketId)) }))}><Trash2 size={14} /></button>
+                    <button type="button" aria-label="서랍에서 빼기" onClick={() => setWish(w => ({ ...w, entries: w.entries.filter(x => !(x.itemId === e.itemId && x.bucketId === e.bucketId)) }))}><Trash2 size={14} /></button>
                   </div>
                 </li>; })}</ul>
-              {bucketView !== 'default' && <button type="button" className="wsx-delb" onClick={() => { setWish(w => ({ buckets: w.buckets.filter(b => b.id !== bucketView), entries: w.entries.filter(x => x.bucketId !== bucketView) })); setBucketView('default'); }}>이 바구니 지우기</button>}
+              {bucketView !== 'default' && <button type="button" className="wsx-delb" onClick={() => { setWish(w => ({ buckets: w.buckets.filter(b => b.id !== bucketView), entries: w.entries.filter(x => x.bucketId !== bucketView) })); setBucketView('default'); }}>이 서랍 지우기</button>}
             </>; })()}
         </div>}
       </>}
