@@ -52,7 +52,7 @@ import { SWIM_OUTFITS } from '../services/wardrobe';
 import { SCurlHair, HairShell, LONG_SHELL, BOB_SHELL, SHORT_SHELL, PIXIE_SHELL, Ponytail, TopBun } from './character/HairSCurl';
 import WindLeaves from './WindLeaves';
 import Bangs from './character/Bangs';
-import ReefLife, { DiveWorld, dive, DIVE_Y, DIVE_RADIUS } from './ReefLife';
+import ReefLife, { DiveWorld, dive, DIVE_Y, DIVE_DEPTH, DIVE_RADIUS, SNORKEL_Y, DEEP_Y } from './ReefLife';
 import { KaikouraCritters, RedSeaFish, SantoriniNightLights, WhiteLounger, CoconutStall, VintageStall } from './IslandFeatures';
 import { FACE_SHAPES, type FaceSettings } from '../services/face';
 import { CrabApron, mixArmColor, mixLegColor, MixOutfit, mixSleeve, MoonBackpack, ShoulderBag } from './character/Wardrobe3D';
@@ -2160,25 +2160,35 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
     if (Math.abs(tmpT.y - controls.target.y) > 8) {
         tmpC.copy(state.camera.position).sub(controls.target);
         const under = tmpT.y < -10;
-        if (under) { const yaw = playerRef.current.rotation.y; tmpC.set(-Math.sin(yaw), 0, -Math.cos(yaw)).multiplyScalar(2.6); tmpC.y = 0.55; }
+        if (under) { const yaw = playerRef.current.rotation.y; tmpC.set(-Math.sin(yaw), 0, -Math.cos(yaw)).multiplyScalar(2.8); tmpC.y = -0.6; }
         else { tmpC.y = 0; tmpC.setLength(12); tmpC.y = 4.2; }
         controls.target.copy(tmpT); state.camera.position.copy(tmpT).add(tmpC);
+        if (under) keepUnderwater(state.camera.position);
         prevPos.current.copy(currentPos);
         return;
     }
-    controls.maxDistance = currentPos.y < -10 ? 8 : (state.size.width < 800 ? 44 : 32);
-    // Diving: an action-cam view that rides just behind and above the diver, easing (never snapping)
+    const under = currentPos.y < -10;
+    controls.maxDistance = under ? 6 : (state.size.width < 800 ? 44 : 32);
+    // Under water the view may look up at the swimmer from below; on the island it stays above the ground.
+    controls.maxPolarAngle = under ? Math.PI / 2 + 0.35 : Math.PI / 2 - 0.1;
+    // Snorkelling / diving: an underwater action-cam that rides just behind the swimmer, easing (never snapping)
     // round to their heading. A drag by the player pauses it for a few seconds.
-    if (currentPos.y < -10) { if (!underMin.current) { underMin.current = controls.minDistance; controls.minDistance = 1.2; } }
+    if (under) { if (!underMin.current) underMin.current = controls.minDistance; controls.minDistance = 1.2; }
     else if (underMin.current) { controls.minDistance = underMin.current; underMin.current = 0; }
-    if (currentPos.y < -10 && performance.now() - lastDrag.current > 3500) {
+    if (under && performance.now() - lastDrag.current > 3500) {
         const yaw = playerRef.current.rotation.y;
         const fx = Math.sin(yaw), fz = Math.cos(yaw);
         const k = 1 - Math.exp(-dt * 1.6);
-        tmpT.set(currentPos.x + fx * 0.6, currentPos.y + 0.55, currentPos.z + fz * 0.6);
+        // 0 = down by the reef (diving), 1 = floating at the surface (snorkelling).
+        const s = THREE.MathUtils.clamp((currentPos.y - DEEP_Y) / (SNORKEL_Y - DEEP_Y), 0, 1);
+        // Snorkelling: the camera sits a little below the swimmer, so you see them against the bright
+        // surface with the reef spread out ahead. Diving: just behind and above the diver.
+        const ahead = THREE.MathUtils.lerp(0.6, 1.4, s), back = THREE.MathUtils.lerp(2.6, 2.9, s);
+        tmpT.set(currentPos.x + fx * ahead, currentPos.y + THREE.MathUtils.lerp(0.55, -0.45, s), currentPos.z + fz * ahead);
         controls.target.lerp(tmpT, k);
-        tmpC.set(currentPos.x - fx * 2.6, currentPos.y + 1.0, currentPos.z - fz * 2.6);
+        tmpC.set(currentPos.x - fx * back, currentPos.y + THREE.MathUtils.lerp(1.0, -0.55, s), currentPos.z - fz * back);
         state.camera.position.lerp(tmpC, k);
+        keepUnderwater(state.camera.position);
         prevPos.current.copy(currentPos);
         return;
     }
@@ -2191,10 +2201,15 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
     const ny = controls.target.y + (tmpT.y - controls.target.y) * ky;
     tmpC.set(nx - controls.target.x, ny - controls.target.y, nz - controls.target.z);
     if (tmpC.lengthSq() > 1e-10) { controls.target.add(tmpC); state.camera.position.add(tmpC); }
+    if (under) keepUnderwater(state.camera.position);
     prevPos.current.copy(currentPos);
   });
   return null;
 };
+
+/** Under water the camera never pokes up through the surface, however the player zooms or orbits. */
+const UNDER_CAM_MAX_Y = DIVE_Y + DIVE_DEPTH - 0.2;
+const keepUnderwater = (p: THREE.Vector3) => { if (p.y > UNDER_CAM_MAX_Y) p.y = UNDER_CAM_MAX_Y; };
 
 // --- Avatar Component ---
 /** An otter floating on its back near the shore, bobbing and paddling its paws. */
@@ -3047,7 +3062,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
 
   const [, getKeys] = useKeyboardControls();
   /** Free swimming: where the swimmer is once the player starts steering (keys or sea taps). */
-  const freeSwimRef = useRef({ key: '', manual: false, x: 0, z: 0, yaw: 0, tapAt: 0, speed: 0 });
+  const freeSwimRef = useRef({ key: '', manual: false, x: 0, z: 0, yaw: 0, tapAt: 0, speed: 0, y: SNORKEL_Y });
 
   // Expressive moments (dancing, cheering) turn the character gently toward the camera so the
   // player sees their face instead of their back. Item-directed actions keep facing the item.
@@ -3422,7 +3437,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             const dx = swimTap.x - fs.x, dz = swimTap.z - fs.z;
             if (Math.hypot(dx, dz) > 0.25) dir.set(dx, 0, dz); else fs.tapAt = swimTap.at;
         }
-        if (dive.on && avatar.pose === 'SNORKEL' && !fs.manual) { fs.manual = true; fs.x = dive.cx; fs.z = dive.cz; fs.yaw = groupRef.current.rotation.y; }
+        if (dive.on && avatar.pose === 'SNORKEL' && !fs.manual) { fs.manual = true; fs.x = dive.cx; fs.z = dive.cz; fs.yaw = groupRef.current.rotation.y; fs.y = dive.deep ? DEEP_Y : SNORKEL_Y; }
         if (dir.lengthSq() > 0) {
             if (!fs.manual) { fs.manual = true; fs.x = groupRef.current.position.x; fs.z = groupRef.current.position.z; fs.yaw = groupRef.current.rotation.y; }
             dir.normalize();
@@ -3449,7 +3464,9 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             }
             const t = state.clock.elapsedTime, m = 0.35 + fs.speed * 0.65;
             if (avatar.pose === 'SNORKEL') {
-                groupRef.current.position.set(fs.x, (dive.on ? DIVE_Y + 1.7 : -0.62) + Math.sin(t * 1.6) * (dive.on ? 0.08 : 0.03), fs.z);
+                // Under water: float just below the surface (snorkelling) or glide down to the reef (diving).
+                if (dive.on) fs.y += ((dive.deep ? DEEP_Y : SNORKEL_Y) - fs.y) * Math.min(1, delta * 1.2);
+                groupRef.current.position.set(fs.x, (dive.on ? fs.y : -0.62) + Math.sin(t * 1.6) * (dive.on ? (dive.deep ? 0.08 : 0.04) : 0.03), fs.z);
                 groupRef.current.rotation.set(Math.PI / 2 - 0.12 + Math.sin(t * 1.6) * 0.03, fs.yaw, Math.sin(t * 0.9) * 0.06);
                 const kick = Math.sin(t * 7) * 0.35 * m;
                 leftLeg.current?.rotation.set(kick, 0, 0.05); rightLeg.current?.rotation.set(-kick, 0, -0.05);
@@ -3473,7 +3490,10 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         const loop = t * 0.28;
         const cx = avatar.position[0];
         const cz = avatar.position[2];
-        groupRef.current.position.set(cx + Math.cos(loop) * 1.1, -0.62 + Math.sin(t * 1.6) * 0.03, cz + Math.sin(loop) * 1.1);
+        // Under water (the snorkel view): drift the same loop just below the surface, or down by the reef.
+        const fs = freeSwimRef.current, under = dive.on && !isPartner;
+        if (under) fs.y += ((dive.deep ? DEEP_Y : SNORKEL_Y) - fs.y) * Math.min(1, delta * 1.2);
+        groupRef.current.position.set(cx + Math.cos(loop) * 1.1, (under ? fs.y : -0.62) + Math.sin(t * 1.6) * 0.03, cz + Math.sin(loop) * 1.1);
         groupRef.current.rotation.set(Math.PI / 2 - 0.12 + Math.sin(t * 1.6) * 0.03, Math.atan2(-Math.sin(loop), Math.cos(loop)), Math.sin(t * 0.9) * 0.08);
         const kick = Math.sin(t * 7) * 0.35;
         if (leftLeg.current) leftLeg.current.rotation.set(kick, 0, 0.05);
@@ -5657,9 +5677,17 @@ const GameCanvas = ({
         else sayReef('트리거피쉬를 또 따돌렸어요! 🏊');
     }, [sayReef, setGameState]);
     const snorkeling = gameState.avatar.pose === 'SNORKEL';
-    useEffect(() => { if (!snorkeling) { reefDodges.current = 0; setDiving(false); } }, [snorkeling]);
+    // Snorkelling starts with the camera under the water; "물 위에서 보기" switches back to the island view.
+    const [deepDive, setDeepDive] = useState(false);
+    useEffect(() => {
+        if (!snorkeling) { reefDodges.current = 0; setDiving(false); setDeepDive(false); return; }
+        setDiveFade(f => f + 1);
+        const id = window.setTimeout(() => setDiving(true), 260);
+        return () => window.clearTimeout(id);
+    }, [snorkeling]);
     const diveOn = snorkeling && diving;
     useEffect(() => { dive.on = diveOn; dive.cx = gameState.avatar.position[0]; dive.cz = gameState.avatar.position[2]; return () => { dive.on = false; }; }, [diveOn, gameState.avatar.position]);
+    useEffect(() => { dive.deep = diveOn && deepDive; }, [diveOn, deepDive]);
     // A short blue fade hides the jump between the surface and the deep.
     // Getting out of the sea: stop the swim and stand on the wet sand nearest to where you were.
     const leaveWater = useCallback((x: number, z: number, then?: [number, number, number]) => {
@@ -5673,7 +5701,7 @@ const GameCanvas = ({
         const h = (e: Event) => { const d = (e as CustomEvent).detail; leaveWater(d.x, d.z); };
         window.addEventListener('zc-swim-exit', h); return () => window.removeEventListener('zc-swim-exit', h);
     }, [leaveWater]);
-    const toggleDive = () => { setDiveFade(f => f + 1); window.setTimeout(() => setDiving(v => !v), 260); };
+    const toggleDive = () => { setDiveFade(f => f + 1); window.setTimeout(() => { setDiving(v => !v); setDeepDive(false); }, 260); };
 
     // --- Friends: tap a friend to choose a little interaction, played out by both characters.
     const [social, setSocial] = useState<{ partnerId: string; kind: SocialKind } | null>(null);
@@ -6967,12 +6995,17 @@ const GameCanvas = ({
             <MovementControls game={gameState} onStop={stopMovementActivity} />
             {flash && <div className="photo-flash" aria-hidden="true" />}
             {snorkeling && <div className="absolute left-1/2 -translate-x-1/2 top-20 z-20 flex flex-col items-center gap-2 pointer-events-none">
-                <button type="button" onClick={toggleDive} className="pointer-events-auto rounded-full bg-white/90 shadow px-3.5 py-2 text-sm font-black text-sky-800">{diving ? '🌊 수면 위로' : '🤿 바닷속으로 잠수'}</button>
-                <div className="rounded-2xl bg-sky-900/70 text-white text-[11px] font-bold px-3 py-1.5 text-center">방향키나 바다를 눌러 헤엄쳐요 · 트리거피쉬 둥지(빨간 고리) 안으로만 안 들어가면 안 물려요!</div>
+                <div className="flex gap-2">
+                    <button type="button" onClick={toggleDive} className="pointer-events-auto rounded-full bg-white/90 shadow px-3.5 py-2 text-sm font-black text-sky-800">{diving ? '🏝️ 물 위에서 보기' : '🤿 물속 시점'}</button>
+                    {diveOn && <button type="button" onClick={() => setDeepDive(v => !v)} className="pointer-events-auto rounded-full bg-white/90 shadow px-3.5 py-2 text-sm font-black text-sky-800">{deepDive ? '⬆️ 수면 가까이' : '⬇️ 산호까지 잠수'}</button>}
+                </div>
+                <div className="rounded-2xl bg-sky-900/70 text-white text-[11px] font-bold px-3 py-1.5 text-center">{diveOn ? '방향키나 바닥을 눌러 헤엄쳐요' : '방향키나 바다를 눌러 헤엄쳐요'} · 트리거피쉬 둥지(빨간 고리) 안으로만 안 들어가면 안 물려요!</div>
             </div>}
             {reefMsg && <div className="absolute left-1/2 -translate-x-1/2 top-44 z-20 rounded-2xl bg-white/95 text-sky-900 text-xs font-black px-3 py-2 shadow pointer-events-none max-w-[85vw] text-center">{reefMsg}</div>}
             {diveFade > 0 && <div key={diveFade} className="dive-fade pointer-events-none absolute inset-0 z-10" aria-hidden="true" />}
-            {diveOn && <div className="pointer-events-none absolute inset-0 z-[5]" aria-hidden="true" style={{ background: 'radial-gradient(ellipse at 50% 40%, rgba(40,140,255,0.14) 0%, rgba(10,70,190,0.32) 70%, rgba(5,40,130,0.55) 100%)' }} />}
+            {diveOn && <div className="pointer-events-none absolute inset-0 z-[5]" aria-hidden="true" style={{ background: deepDive
+                ? 'radial-gradient(ellipse at 50% 40%, rgba(40,140,255,0.14) 0%, rgba(10,70,190,0.32) 70%, rgba(5,40,130,0.55) 100%)'
+                : 'linear-gradient(to bottom, rgba(220,250,255,0.18) 0%, rgba(60,170,255,0.06) 30%, rgba(20,110,210,0.22) 75%, rgba(10,70,170,0.4) 100%)' }} />}
             {gameState.activityJob?.activityId === 'uke' && <UkuleleAudio songId={gameState.activityJob.courseId} />}
         </div>
     );

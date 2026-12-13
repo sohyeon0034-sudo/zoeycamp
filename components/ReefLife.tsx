@@ -19,8 +19,12 @@ const SURFACE_Y = -0.62;
 export const DIVE_Y = -40;
 export const DIVE_DEPTH = 4.2;
 export const DIVE_RADIUS = 9;
-/** Shared dive state, read by the player and camera every frame. */
-export const dive = { on: false, cx: 0, cz: 0 };
+/** Snorkelling height in the underwater world: floating face-down just under the surface. */
+export const SNORKEL_Y = DIVE_Y + DIVE_DEPTH - 0.35;
+/** Diving height: down near the reef on the sand. */
+export const DEEP_Y = DIVE_Y + 1.7;
+/** Shared dive state, read by the player and camera every frame. `deep`: swim down to the reef. */
+export const dive = { on: false, cx: 0, cz: 0, deep: false };
 const rand = (seed: number) => { const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 const M = (color: string, extra: Record<string, unknown> = {}) => <meshStandardMaterial color={color} roughness={0.6} {...extra} />;
@@ -192,20 +196,36 @@ export function DiveWorld({ cx, cz, onFloorTap }: { cx: number; cz: number; onFl
   const rays = useRef<THREE.Mesh[]>([]);
   const bubbles = useRef<THREE.Mesh[]>([]);
   const surf = useRef<THREE.Mesh>(null);
+  const snell = useRef<THREE.Mesh>(null);
+  const fogRef = useRef<THREE.Fog>(null);
+  const domeMat = useRef<THREE.MeshBasicMaterial>(null);
+  const shallow = useMemo(() => new THREE.Color('#3f9fe2'), []);
+  const deepCol = useMemo(() => new THREE.Color('#0d64c8'), []);
   useFrame((state) => {
     const t = state.clock.elapsedTime;
     rays.current.forEach((m, i) => { if (m) (m.material as THREE.MeshBasicMaterial).opacity = 0.07 + Math.sin(t * 0.6 + i * 1.7) * 0.04; });
     bubbles.current.forEach((m, i) => { if (!m) return; const ph = (t * 0.18 + i * 0.137) % 1; m.position.y = DIVE_Y + 0.3 + ph * (DIVE_DEPTH - 0.4); m.position.x = cx + Math.cos(i * 2.4) * (2 + (i % 5)) + Math.sin(t + i) * 0.1; m.position.z = cz + Math.sin(i * 2.4) * (2 + (i % 5)); });
-    if (surf.current) surf.current.rotation.z = t * 0.02;
+    if (surf.current) { surf.current.rotation.z = t * 0.02; (surf.current.material as THREE.MeshBasicMaterial).opacity = 0.72 + Math.sin(t * 0.9) * 0.05; }
+    // Bright patch of sky straight above the viewer (the "window" you see looking up from under water).
+    const cam = state.camera.position;
+    if (snell.current) { snell.current.position.set(cam.x, DIVE_Y + DIVE_DEPTH - 0.02, cam.z); const k = 1 + Math.sin(t * 1.3) * 0.04; snell.current.scale.set(k, k, 1); }
+    // Lighter, clearer water near the surface while snorkelling; deeper blue down by the reef.
+    if (fogRef.current) {
+      const d = THREE.MathUtils.clamp((DIVE_Y + DIVE_DEPTH - cam.y - 0.6) / 2.4, 0, 1);
+      fogRef.current.color.copy(shallow).lerp(deepCol, d);
+      fogRef.current.far = THREE.MathUtils.lerp(22, 19, d);
+      domeMat.current?.color.copy(fogRef.current.color);
+    }
   });
   return <group>
-    <fog attach="fog" args={['#0d64c8', 4, 19]} />
-    <mesh position={[cx, DIVE_Y + 1, cz]}><sphereGeometry args={[18, 32, 16]} /><meshBasicMaterial color="#0d64c8" side={THREE.BackSide} fog={false} /></mesh>
+    <fog ref={fogRef} attach="fog" args={['#3f9fe2', 4, 22]} />
+    <mesh position={[cx, DIVE_Y + 1, cz]}><sphereGeometry args={[18, 32, 16]} /><meshBasicMaterial ref={domeMat} color="#3f9fe2" side={THREE.BackSide} fog={false} /></mesh>
     <mesh position={[cx, DIVE_Y - 0.01, cz]} rotation={[-Math.PI / 2, 0, 0]} onClick={e => { if ((e.delta ?? 0) > 8) return; e.stopPropagation(); onFloorTap?.(e.point.x, e.point.z); }}><circleGeometry args={[18, 48]} /><meshStandardMaterial color="#a9bcc0" roughness={1} /></mesh>
     {/* Sand ripples */}
     {Array.from({ length: 9 }, (_, i) => <mesh key={`sr${i}`} position={[cx, DIVE_Y + 0.005, cz]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[1.5 + i * 1.6, 1.58 + i * 1.6, 48]} /><meshStandardMaterial color="#95acb4" /></mesh>)}
     {/* Surface from below */}
     <mesh ref={surf} position={[cx, DIVE_Y + DIVE_DEPTH, cz]} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[18, 40]} /><meshBasicMaterial color="#7fd0ff" transparent opacity={0.75} side={THREE.DoubleSide} fog={false} /></mesh>
+    <mesh ref={snell} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[2.4, 32]} /><meshBasicMaterial color="#effcff" transparent opacity={0.4} depthWrite={false} side={THREE.DoubleSide} fog={false} /></mesh>
     <ambientLight intensity={0.28} color="#5fb4ff" />
     {/* Light shafts */}
     {Array.from({ length: 7 }, (_, i) => <mesh key={`ray${i}`} ref={el => { if (el) rays.current[i] = el; }} position={[cx + Math.cos(i * 0.9) * (1.5 + i), DIVE_Y + DIVE_DEPTH / 2, cz + Math.sin(i * 0.9) * (1.5 + i)]} rotation={[0.15, 0, 0.12]}>
