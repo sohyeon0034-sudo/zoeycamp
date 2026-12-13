@@ -6303,7 +6303,7 @@ const GameCanvas = ({
         if (gameState.islandTheme === PHUKET_THEME) return '#ecdcb4';    // warm Andaman sand
         if (gameState.islandTheme === GILI_THEME) return '#f8f1de';      // bright white coral sand
         if (gameState.islandTheme === MALDIVES_THEME) return '#fdf8ec';  // almost white sandbar
-        if (gameState.islandTheme === HAWAII_THEME) return '#eccf92';    // golden sand by lava rock
+        if (gameState.islandTheme === HAWAII_THEME) return '#6db65a';    // lush green inland (golden beach drawn as a shore band)
         if (gameState.islandTheme === OLUDENIZ_THEME) return '#d9d3c6';  // pale pebble beach
         if (gameState.islandTheme === GREEK_THEME) return '#e7dccb';     // whitewashed stone
         // Red Sea: warm golden desert sand.
@@ -6322,7 +6322,7 @@ const GameCanvas = ({
     const isSand = gameState.floor === FloorType.SAND;
     // Each travel island has its own sea colour (see design/refs/islands_concept.png).
     const ISLAND_WATER: Record<string, string> = {
-        [HAWAII_THEME]: '#36c4dc', [MALDIVES_THEME]: '#72f2e4', [GILI_THEME]: '#5fe2cf', [OLUDENIZ_THEME]: '#2fa6dc',
+        [HAWAII_THEME]: '#1fc8de', [MALDIVES_THEME]: '#72f2e4', [GILI_THEME]: '#5fe2cf', [OLUDENIZ_THEME]: '#2fa6dc',
         [GREEK_THEME]: '#2a6fc0', [KAIKOURA_THEME]: '#4f9fb4', [ICELAND_THEME]: '#3f86a8', [BORA_THEME]: '#3fdcb8',
         [PHUKET_THEME]: '#47c4a6', [REDSEA_THEME]: '#0fc6d8',
     };

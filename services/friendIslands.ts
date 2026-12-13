@@ -1,7 +1,7 @@
 import { AVAILABLE_ITEMS } from '../constants';
 import { FloorType, GameState, TimeOfDay, WaterTheme, WeatherType } from '../types';
 
-export const FRIEND_ISLAND_VERSION = 'retreat-v4';
+export const FRIEND_ISLAND_VERSION = 'retreat-v5';
 /** Grey-shingle coast under snowy mountains, inspired by Kaikōura, New Zealand. */
 export const KAIKOURA_THEME = 'kaikoura-coast-v3';
 export const KAIKOURA_ISLAND = '뉴질랜드 카이코우라 해변';
@@ -443,8 +443,8 @@ function decorateHawaii(base: GameState): GameState {
   return {
     ...base,
     islandTheme: HAWAII_THEME,
-    floor: FloorType.SAND,
-    time: TimeOfDay.SUNRISE,
+    floor: FloorType.GRASS,
+    time: TimeOfDay.DAY,
     weather: WeatherType.SUNNY,
     waterTheme: WaterTheme.BLUE,
     tents: [],

@@ -643,13 +643,60 @@ export function MaldivesScenery() {
 // ------------------------------------------------------------------ Hawaii
 
 /** A broad, flat-topped volcanic crater ridge with green slopes behind the beach. */
+/** Diamond Head: a broad, flat-topped green crater with a brown rim of ridges, soft on the horizon. */
 function CraterRidge() {
-  return <group position={[30, 0, -78]} rotation={[0, -0.35, 0]}>
-    <mesh position={[0, 9, 0]} scale={[2.6, 1, 1.4]}><cylinderGeometry args={[11, 18, 18, 18, 1]} /><meshStandardMaterial color="#9a8a68" roughness={1} flatShading /></mesh>
-    {/* Rim notch and ridgelines */}
-    {Array.from({ length: 10 }, (_, i) => <mesh key={i} position={[-24 + i * 5.4, 17.2 + (i % 3) * 0.9, 6]} rotation={[0.5, 0, (i % 2 ? 0.2 : -0.2)]}><coneGeometry args={[3, 4, 4]} /><meshStandardMaterial color="#8a7a5a" flatShading /></mesh>)}
-    <mesh position={[0, 4, 4]} scale={[2.8, 0.6, 1.3]}><cylinderGeometry args={[16, 20, 10, 18, 1]} /><meshStandardMaterial color="#6f9a5a" roughness={1} flatShading /></mesh>
+  return <group position={[34, 0, -86]} rotation={[0, -0.35, 0]}>
+    {/* Green lower slopes */}
+    <mesh position={[0, 3.5, 4]} scale={[2.9, 1, 1.4]}><cylinderGeometry args={[14, 20, 9, 28, 1]} /><meshStandardMaterial color="#5f9e4f" roughness={1} /></mesh>
+    {/* Crater body, greener at the base and warm brown up at the rim */}
+    <mesh position={[0, 10.5, 0]} scale={[2.6, 1, 1.35]}><cylinderGeometry args={[10.5, 15, 6, 28, 1]} /><meshStandardMaterial color="#7a9d55" roughness={1} /></mesh>
+    <mesh position={[0, 14.5, 0]} scale={[2.6, 1, 1.35]}><cylinderGeometry args={[9.5, 10.5, 2.2, 28, 1]} /><meshStandardMaterial color="#a8865c" roughness={1} /></mesh>
+    {/* Ridgelines running down the face */}
+    {Array.from({ length: 9 }, (_, i) => <mesh key={i} position={[-21 + i * 5.2, 11.5, 11.5]} rotation={[0.35, 0, 0]} scale={[1, 1, 0.5]}><coneGeometry args={[2.2, 7, 4]} /><meshStandardMaterial color={i % 2 ? '#6f9a4e' : '#82a85c'} roughness={1} flatShading /></mesh>)}
+    {/* A wisp of cloud resting on the rim */}
+    {[[-14, 17.5, 4, 4], [-8, 18, 2, 5], [-2, 17.2, 5, 3.5]].map(([x, y, z, r], i) => <mesh key={`c${i}`} position={[x, y, z]} scale={[1.8, 0.55, 1]}><sphereGeometry args={[r, 12, 8]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.85} roughness={1} /></mesh>)}
   </group>;
+}
+
+/** Soft, rounded green ridges behind the island (lush valleys, not jagged peaks). */
+function GreenRidges() {
+  const ridges: [number, number, number, number, number, string][] = [
+    // x, z, width, height, depth, colour
+    [-62, -80, 34, 22, 20, '#3f8a46'], [-28, -92, 30, 26, 18, '#4a9550'], [-90, -50, 26, 16, 18, '#4f9a52'],
+    [92, -46, 26, 14, 16, '#4f9a52'], [-44, -66, 22, 11, 12, '#5aa65a'], [70, -66, 22, 10, 12, '#5aa65a'],
+  ];
+  return <group>{ridges.map(([x, z, w, h, d, c], i) => <mesh key={i} position={[x, -0.5, z]} scale={[w, h, d]}>
+    <sphereGeometry args={[1, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color={c} roughness={1} />
+  </mesh>)}</group>;
+}
+
+/** Black lava rocks along the shore, leaving the beach in front of the dock open. */
+function LavaRocks() {
+  const rocks = useMemo(() => Array.from({ length: 30 }, (_, i) => {
+    const deg = 40 + i * 9.7; // 40°..321°, front (+z, 0°) stays clear
+    const a = deg * Math.PI / 180;
+    const r = ISLAND_RADIUS + 0.2 + (i % 3) * 0.55;
+    return { p: [Math.sin(a) * r, -0.3 + (i % 2) * 0.1, Math.cos(a) * r] as [number, number, number], s: 0.42 + ((i * 7) % 5) * 0.11, rot: i * 1.3 };
+  }), []);
+  return <group>{rocks.map((r, i) => <mesh key={i} position={r.p} rotation={[0.2, r.rot, 0.15]} scale={[r.s * 1.35, r.s * 0.75, r.s]} castShadow>
+    <dodecahedronGeometry args={[0.8, 0]} /><meshStandardMaterial color={i % 3 ? '#3b3837' : '#4a4543'} flatShading roughness={0.95} />
+  </mesh>)}</group>;
+}
+
+/** Flowering bushes: red hibiscus and white plumeria shrubs round the back and sides of the island. */
+function FlowerBushes() {
+  const bushes = useMemo(() => Array.from({ length: 22 }, (_, i) => {
+    const deg = 62 + i * 10.8; // sides and back
+    const a = deg * Math.PI / 180;
+    const r = ISLAND_RADIUS - 5.6 - (i % 3) * 0.9;
+    return { p: [Math.sin(a) * r, 0, Math.cos(a) * r] as [number, number, number], red: i % 2 === 0, s: 0.85 + (i % 4) * 0.12 };
+  }), []);
+  return <group>{bushes.map((b, i) => <group key={i} position={b.p} scale={b.s}>
+    {[[0, 0.38, 0, 0.5], [0.38, 0.3, 0.1, 0.38], [-0.34, 0.3, -0.08, 0.4]].map(([x, y, z, r], k) => <mesh key={k} position={[x, y, z]} castShadow><sphereGeometry args={[r, 12, 10]} /><meshToonMaterial color={k ? '#3f8c3c' : '#357f36'} /></mesh>)}
+    {Array.from({ length: 6 }, (_, k) => { const t = k * 1.05 + i; return <mesh key={`f${k}`} position={[Math.cos(t) * 0.42, 0.42 + (k % 3) * 0.14, Math.sin(t) * 0.42]}>
+      <sphereGeometry args={[0.1, 8, 6]} /><meshToonMaterial color={b.red ? (k % 3 ? '#e8343c' : '#ff5a4e') : (k % 3 ? '#fffaf0' : '#ffe8a3')} />
+    </mesh>; })}
+  </group>)}</group>;
 }
 
 /** A soft rainbow arcing over the sea. */
@@ -681,11 +728,14 @@ function Surfers() {
 
 export function HawaiiScenery() {
   return <group>
+    {/* Lush green island with a golden beach ring, lava rocks and Diamond Head on the horizon (from the concept art) */}
     <CraterRidge />
-    <MountainRange rock="#4f7f45" hills={['#3f8a45', '#4f9a50']} snowLine={0.001} />
+    <GreenRidges />
     <Rainbow />
     <Surfers />
     <Turtles />
-    <ShoreBand color="#f8ecd0" pebble="#eadbb8" inner={ISLAND_RADIUS - 4} />
+    <ShoreBand color="#eec57e" pebble="#d9ae68" inner={ISLAND_RADIUS - 5} />
+    <LavaRocks />
+    <FlowerBushes />
   </group>;
 }
