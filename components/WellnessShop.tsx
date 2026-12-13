@@ -1,12 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Heart, ExternalLink } from 'lucide-react';
 import { formatWon, getWishlist, SHOP_CATEGORIES, SHOP_DISCLOSURE, SHOP_PRODUCTS, ShopCategory, ShopProduct, toggleWish } from '../services/wellnessShop';
+import { spotForIsland } from '../services/travelPicks';
+import TravelPicks from './TravelPicks';
 
 /**
  * 섬 웰니스 가게 — a plain 2D sheet over the island (no 3D, no images to download), lazy-loaded from App
  * so it costs nothing until it is opened. Products open their 쿠팡 파트너스 link only when tapped.
  */
-export default function WellnessShop({ open, focus, onClose }: { open: boolean; focus?: string; onClose: () => void }) {
+export default function WellnessShop({ open, focus, onClose, visiting, onTravel }: {
+  open: boolean; focus?: string; onClose: () => void;
+  /** The friend island being visited: the shop then opens on the 여행 추천템 tab for that kind of trip. */
+  visiting?: string | null;
+  /** Sail to a friend island from the 여행 추천템 tab. */
+  onTravel?: (island: string) => void;
+}) {
+  const visitSpot = spotForIsland(visiting);
+  const [tab, setTab] = useState<'wellness' | 'travel'>(visitSpot && !focus ? 'travel' : 'wellness');
   const [cat, setCat] = useState<ShopCategory | 'all'>('all');
   const [wish, setWish] = useState<string[]>(getWishlist);
   const [note, setNote] = useState<string | null>(null);
@@ -16,6 +26,7 @@ export default function WellnessShop({ open, focus, onClose }: { open: boolean; 
     if (!open) return;
     setNote(null);
     if (focus) {
+      setTab('wellness');
       setCat('all');
       requestAnimationFrame(() => listRef.current?.querySelector(`[data-product="${focus}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
     }
@@ -42,6 +53,11 @@ export default function WellnessShop({ open, focus, onClose }: { open: boolean; 
         <button type="button" className="ws-close" onClick={onClose} aria-label="가게 닫기"><X size={18} /></button>
       </header>
       <p className="ws-disclosure">{SHOP_DISCLOSURE}</p>
+      <div className="ws-tabs" role="tablist" aria-label="가게 코너">
+        <button type="button" role="tab" aria-selected={tab === 'wellness'} className={tab === 'wellness' ? 'on' : ''} onClick={() => setTab('wellness')}>🧖 웰니스</button>
+        <button type="button" role="tab" aria-selected={tab === 'travel'} className={tab === 'travel' ? 'on' : ''} onClick={() => setTab('travel')}>✈️ 여행 추천템</button>
+      </div>
+      {tab === 'travel' ? <TravelPicks initialSpot={visitSpot?.id} onTravel={onTravel} /> : <>
       <div className="ws-chips" role="tablist" aria-label="상품 종류">
         {SHOP_CATEGORIES.map(c => <button key={c.id} type="button" role="tab" aria-selected={cat === c.id} className={cat === c.id ? 'on' : ''} onClick={() => setCat(c.id)}>{c.label}</button>)}
       </div>
@@ -66,6 +82,7 @@ export default function WellnessShop({ open, focus, onClose }: { open: boolean; 
           </article>;
         })}
       </div>
+      </>}
       <footer className="ws-foot">구매와 배송·환불은 쿠팡에서 이뤄져요. 실제 상품을 사도 게임 속 아이템이 생기지는 않아요.</footer>
     </section>
   </div>;
