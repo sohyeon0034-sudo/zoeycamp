@@ -29,6 +29,8 @@ import { isShopVisible, OPEN_SHOP_EVENT } from './services/wellnessShop';
 import { toyFor } from './services/wishStore';
 import SoundScape from './components/SoundScape';
 const WellnessShop = React.lazy(() => import('./components/WellnessShop'));
+import './fonts.css';
+import './tailwind.css';
 import './ui.css';
 import { decorateFriendIsland, isFriendIslandTheme, LEGACY_ISLAND_NAMES, FRIEND_ISLAND_VERSION } from './services/friendIslands';
 import { GameState, WeatherType, TimeOfDay, FloorType, WaterTheme, ItemCategory } from './types';
