@@ -19,15 +19,11 @@
 3. **번들 ID 정하기**: 한 번 올리면 못 바꿔요. 지금은 `com.maimaiisland.app`이에요. 바꾸고 싶으면 알려 주세요.
 4. App Store Connect에서 **세금·계좌 정보**는 유료 앱이나 인앱결제를 할 때만 필요해요. 무료 출시라면 나중에 해도 돼요.
 
-## 2. Xcode 설치 후 (Claude가 할 수 있어요)
-```bash
-npm run build:app
-npx cap add ios --packagemanager SPM
-npx cap sync ios
-```
-- `ios/App/App/Assets.xcassets/AppIcon.appiconset`에 1024 아이콘을 넣어요.
-- 시뮬레이터에서 실행해 보고 확인해요: 소리, 저장, 노치·홈바 여백, 사진 고르기, 외부 링크 열기.
-- `Info.plist`에 사진 접근 설명(`NSPhotoLibraryUsageDescription`)을 넣어요: "책 표지와 추억 사진을 고를 때 사용해요."
+## 2. ✅ iOS 프로젝트 (완료)
+- `ios/` 폴더: Capacitor + Swift Package Manager (CocoaPods 필요 없음)
+- 아이콘, 사진·카메라 권한 문구, 아이폰 전용·세로 화면, 암호화 미사용 표시
+- iOS 26.5 시뮬레이터(iPhone 17 Pro)에서 빌드·실행 확인: 3~6초 뒤 첫 화면이 떠요
+- 게임을 고친 뒤 앱에 반영하기: `npm run build:app && npx cap sync ios`
 
 ## 3. 앱스토어에 올리기 (사용자 + Claude)
 1. Xcode → Signing & Capabilities에서 Team을 내 개발자 계정으로 고르기 (로그인은 직접)
