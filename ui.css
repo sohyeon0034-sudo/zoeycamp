@@ -334,3 +334,6 @@ button:focus-visible, input:focus-visible { outline:3px solid #6ca98c; outline-o
 .ws-note { font-size:10px; color:#b0705a; text-align:center; }
 .ws-foot { padding:8px 20px 14px; font-size:10px; color:var(--ac-brown-soft); text-align:center; }
 @media(max-width:520px) { .wellness-shop-backdrop { align-items:flex-end; padding:0; } .wellness-shop { border-radius:28px 28px 0 0; max-height:88dvh; padding-bottom:env(safe-area-inset-bottom); } }
+.ws-price small { font-size:10px; color:var(--ac-brown-soft); }
+.ws-price-live { font-size:12px; color:#5f8f6b; }
+.ws-disclosure { line-height:1.4; }

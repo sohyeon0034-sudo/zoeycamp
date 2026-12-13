@@ -3,11 +3,13 @@ import DecorLight from './DecorLight';
 import CoastalItem, { COASTAL_ITEM_IDS } from './CoastalItems';
 import LivingTent, { TENT_BED } from './LivingTent';
 import SpaOutfit from './character/SpaOutfit';
+import SaunaHats from './character/SaunaHats';
 import CookingBubble from './CookingBubble';
 import ActivityBubble from './ActivityBubble';
 import KaikouraScenery from './KaikouraScenery';
 import PalmTree from './PalmTree';
 import { OnsenVariant, ONSEN_VARIANT_IDS } from './OnsenVariants';
+import { SaunaVariant, SAUNA_VARIANT_IDS } from './SaunaVariants';
 import { HealingDecorItem, HEALING_DECOR_IDS, SmallLight, SMALL_LIGHT_IDS } from './HealingDecor';
 import { TropicalPlant, TROPICAL_PLANT_IDS } from './TropicalPlants';
 import { ChristmasItem, CHRISTMAS_ITEM_IDS } from './ChristmasItems';
@@ -5153,6 +5155,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                    </group>
                  </group>
               )}
+              {!showRainHood && !avatar.accessories.includes('HAT') && <SaunaHats accessories={avatar.accessories} />}
               {(avatar.accessories.includes('HEADSET') || avatar.accessories.includes('HEADSET_WHITE')) && (
                  <group position={[0, -0.05, 0.05]}>
                     {[-1, 1].map(side => <group key={side} position={[side * 0.26, -0.015, 0]}>
@@ -5563,7 +5566,7 @@ const GameCanvas = ({
     });
     const groundTapRef = useRef<{ x: number; y: number; moved: boolean; pointerId: number } | null>(null);
     const actionMenuOffsets = useMemo(() => ({
-        nordic_sauna: 1.6,
+        nordic_sauna: 1.6, sauna_barrel: 1.7, sauna_smoke: 1.7, sauna_sento: 1.7, sauna_kiln: 1.4,
             japanese_onsen: 1.5,
             outdoor_kitchen: 0.9,
             vegetable_patch: 0.9,
@@ -6313,7 +6316,7 @@ const GameCanvas = ({
             tree_baobab: 1.2,
             mini_tree: 0.6,
             ev_car: 1.5,
-            nordic_sauna: 1.6,
+            nordic_sauna: 1.6, sauna_barrel: 1.4, sauna_smoke: 1.6, sauna_sento: 1.7, sauna_kiln: 1.5,
             japanese_onsen: 1.5,
             outdoor_kitchen: 0.9,
             vegetable_patch: 0.9,
@@ -6634,6 +6637,7 @@ const GameCanvas = ({
                             {BALI_ITEM_IDS.includes(item.itemId) && <BaliItem kind={item.itemId} lit={item.itemState?.isLit !== false} />}
                             {SCENIC_ITEM_IDS.includes(item.itemId) && <ScenicItem kind={item.itemId} />}
                             {ONSEN_VARIANT_IDS.includes(item.itemId) && <OnsenVariant kind={item.itemId} />}
+                            {SAUNA_VARIANT_IDS.includes(item.itemId) && <SaunaVariant kind={item.itemId} active={gameState.activityJob?.stationId === item.id && gameState.activityJob?.courseId === 'loyly'} />}
                             {SMALL_LIGHT_IDS.includes(item.itemId) && <SmallLight kind={item.itemId} lit={item.itemState?.isLit !== false} />}
                             {HEALING_DECOR_IDS.includes(item.itemId) && <HealingDecorItem kind={item.itemId} />}
                             {COZY_ITEM_IDS.includes(item.itemId) && <CozyItem kind={item.itemId} state={item.itemState} />}

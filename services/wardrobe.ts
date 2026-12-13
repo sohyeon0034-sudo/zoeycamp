@@ -15,6 +15,9 @@ export const TOPS: TopDef[] = [
   { id: 'tank_black', name: '블랙 나시', icon: '🖤', color: '#2b2b2e', style: 'tank' },
   { id: 'blouse_white', name: '흰 오프숄더 블라우스', icon: '🤍', color: '#fbf8f2', style: 'blouse' },
   { id: 'cardigan_lavender', name: '라벤더 크롭 가디건', icon: '💜', color: '#c9b3ef', style: 'cardigan', trim: '#f4efe6' },
+  { id: 'tee_jjimjil_orange', name: '찜질방 주황 반팔', icon: '🧡', color: '#f6a25b', style: 'tee' },
+  { id: 'tee_jjimjil_pink', name: '찜질방 분홍 반팔', icon: '🩷', color: '#f5b3c4', style: 'tee' },
+  { id: 'tee_sauna_navy', name: '사우나 남색 반팔', icon: '💙', color: '#3c4f7a', style: 'tee' },
 ];
 
 export const BOTTOMS: BottomDef[] = [
@@ -28,6 +31,9 @@ export const BOTTOMS: BottomDef[] = [
   { id: 'skirt_lilac_wrap', name: '연보라 랩스커트', icon: '🪻', color: '#d9c9f2', style: 'long' },
   { id: 'jeans', name: '청바지', icon: '👖', color: '#4a7bd0', style: 'pants' },
   { id: 'pants_linen', name: '베이지 린넨 바지', icon: '🧺', color: '#e8dcc4', style: 'pants' },
+  { id: 'shorts_jjimjil_orange', name: '찜질방 주황 반바지', icon: '🧡', color: '#f6a25b', style: 'shorts', trim: '#e88f47' },
+  { id: 'shorts_jjimjil_pink', name: '찜질방 분홍 반바지', icon: '🩷', color: '#f5b3c4', style: 'shorts', trim: '#eb9db1' },
+  { id: 'skirt_sauna_kilt', name: '수건 사우나 킬트', icon: '🧖', color: '#f6f2ea', style: 'mini', trim: '#e3ddd0' },
 ];
 
 /** Swimsuits you can layer a top and/or bottom over. */

@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Heart, ExternalLink } from 'lucide-react';
-import { formatWon, getWishlist, SHOP_CATEGORIES, SHOP_DISCLOSURE, SHOP_LINKS_LIVE, SHOP_PRODUCTS, ShopCategory, ShopProduct, toggleWish } from '../services/wellnessShop';
+import { formatWon, getWishlist, SHOP_CATEGORIES, SHOP_DISCLOSURE, SHOP_PRODUCTS, ShopCategory, ShopProduct, toggleWish } from '../services/wellnessShop';
 
 /**
  * 섬 웰니스 가게 — a plain 2D sheet over the island (no 3D, no images to download), lazy-loaded from App
- * so it costs nothing until it is opened. Prototype: prices and links are placeholders.
+ * so it costs nothing until it is opened. Products open their 쿠팡 파트너스 link only when tapped.
  */
 export default function WellnessShop({ open, focus, onClose }: { open: boolean; focus?: string; onClose: () => void }) {
   const [cat, setCat] = useState<ShopCategory | 'all'>('all');
@@ -28,7 +28,7 @@ export default function WellnessShop({ open, focus, onClose }: { open: boolean; 
   const shown = cat === 'all' ? SHOP_PRODUCTS : SHOP_PRODUCTS.filter(p => p.category === cat);
 
   const visit = (p: ShopProduct) => {
-    if (SHOP_LINKS_LIVE && p.link) { window.open(p.link, '_blank', 'noopener,noreferrer'); return; }
+    if (p.link) { window.open(p.link, '_blank', 'noopener,noreferrer'); return; }
     setNote(p.id);
   };
 
@@ -59,14 +59,14 @@ export default function WellnessShop({ open, focus, onClose }: { open: boolean; 
             </div>
             <h3>{p.name}</h3>
             <p className="ws-blurb">{p.blurb}</p>
-            <strong className="ws-price">{formatWon(p.price)}</strong>
+            {p.link ? <strong className="ws-price ws-price-live">가격은 쿠팡에서 확인</strong> : p.price != null && <strong className="ws-price">{formatWon(p.price)} <small>예시</small></strong>}
             {p.gameItemName && <small className="ws-pair">🏝️ 섬 속 짝꿍: {p.gameItemName}</small>}
-            <button type="button" className="ws-visit" onClick={() => visit(p)}>구경하러 가기 <ExternalLink size={13} /></button>
-            {note === p.id && <small role="status" className="ws-note">판매 링크는 아직 연결 전이에요 (시제품)</small>}
+            <button type="button" className="ws-visit" onClick={() => visit(p)}>쿠팡에서 보기 <ExternalLink size={13} /></button>
+            {note === p.id && <small role="status" className="ws-note">쿠팡 링크를 아직 연결하지 않았어요</small>}
           </article>;
         })}
       </div>
-      <footer className="ws-foot">가격과 사진은 예시예요. 구매는 판매처 페이지에서 이뤄지고, 게임 속 아이템과는 따로예요.</footer>
+      <footer className="ws-foot">구매와 배송·환불은 쿠팡에서 이뤄져요. 실제 상품을 사도 게임 속 아이템이 생기지는 않아요.</footer>
     </section>
   </div>;
 }

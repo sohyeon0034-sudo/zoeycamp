@@ -716,14 +716,14 @@ export const TIMED_ACTIVITIES: TimedActivityDef[] = [
   },
   {
     id: 'soak',
-    stationItemIds: ['japanese_onsen', 'nordic_sauna', 'beach_pool', 'blue_lagoon', 'onsen_hinoki', 'onsen_rock_pool', 'onsen_milky', 'onsen_yuzu', 'onsen_foot', 'onsen_greentea', 'onsen_sakura', 'onsen_lavender', 'onsen_rose'],
+    stationItemIds: ['japanese_onsen', 'nordic_sauna', 'sauna_barrel', 'sauna_smoke', 'sauna_sento', 'sauna_kiln', 'beach_pool', 'blue_lagoon', 'onsen_hinoki', 'onsen_rock_pool', 'onsen_milky', 'onsen_yuzu', 'onsen_foot', 'onsen_greentea', 'onsen_sakura', 'onsen_lavender', 'onsen_rose'],
     pose: 'SIT',
     verb: '휴식',
     storyEvent: 'rested',
     courses: [
       { id: 'short', name: '잠깐 몸 녹이기', icon: '♨️', seconds: 10, motion: '따뜻함에 어깨가 풀리는 중', description: '휴식 +20' },
       { id: 'long', name: '푹 쉬고 나오기', icon: '🧖', seconds: 20, motion: '눈을 감고 깊게 숨 쉬는 중', description: '휴식 +45' },
-      { id: 'loyly', name: '로울리: 달군 돌에 물 붓기', icon: '💨', seconds: 15, motion: '국자로 물을 끼얹는 중 · 치익!', description: '핀란드식 증기 목욕. 휴식 +55', onlyAt: ['nordic_sauna'], pose: 'LOYLY' },
+      { id: 'loyly', name: '로울리: 달군 돌에 물 붓기', icon: '💨', seconds: 15, motion: '국자로 물을 끼얹는 중 · 치익!', description: '핀란드식 증기 목욕. 휴식 +55', onlyAt: ['nordic_sauna', 'sauna_barrel', 'sauna_smoke'], pose: 'LOYLY' },
     ],
     placeAvatar: station => {
       if (station.itemId === 'onsen_foot') {
@@ -732,14 +732,14 @@ export const TIMED_ACTIVITIES: TimedActivityDef[] = [
         return { position: [station.position[0] - Math.sin(a) * 0.45, 0.02, station.position[2] - Math.cos(a) * 0.45], rotation: [0, a, 0] };
       }
       // Seat height so the water comes up to the chest in each bath.
-      const y = ({ beach_pool: -0.35, nordic_sauna: 0.22, onsen_hinoki: 0.02, onsen_yuzu: 0.05, onsen_greentea: 0.05, onsen_sakura: 0.05, onsen_lavender: 0.05, onsen_rose: 0.05, onsen_rock_pool: -0.14 } as Record<string, number>)[station.itemId] ?? -0.1;
+      const y = ({ beach_pool: -0.35, nordic_sauna: 0.22, sauna_barrel: 0.22, sauna_smoke: 0.22, sauna_sento: 0.22, sauna_kiln: 0.1, onsen_hinoki: 0.02, onsen_yuzu: 0.05, onsen_greentea: 0.05, onsen_sakura: 0.05, onsen_lavender: 0.05, onsen_rose: 0.05, onsen_rock_pool: -0.14 } as Record<string, number>)[station.itemId] ?? -0.1;
       return { position: [station.position[0], y * saunaScale(station), station.position[2]], rotation: [0, station.rotation[1], 0] };
     },
-    returnAvatar: station => inFront(station, saunaScale(station) * (({ beach_pool: 2.6, nordic_sauna: 2.1, blue_lagoon: 2.8, onsen_rock_pool: 2.6, onsen_hinoki: 1.8, onsen_yuzu: 1.6, onsen_greentea: 1.6, onsen_sakura: 1.6, onsen_lavender: 1.6, onsen_rose: 1.6, onsen_foot: 0.9 } as Record<string, number>)[station.itemId] ?? 2)),
+    returnAvatar: station => inFront(station, saunaScale(station) * (({ beach_pool: 2.6, nordic_sauna: 2.1, sauna_barrel: 2.3, sauna_smoke: 2.4, sauna_sento: 2.2, sauna_kiln: 2.0, blue_lagoon: 2.8, onsen_rock_pool: 2.6, onsen_hinoki: 1.8, onsen_yuzu: 1.6, onsen_greentea: 1.6, onsen_sakura: 1.6, onsen_lavender: 1.6, onsen_rose: 1.6, onsen_foot: 0.9 } as Record<string, number>)[station.itemId] ?? 2)),
     complete: (prev, course, station, _roll, now) => {
       if (course.id === 'loyly') return { patch: { stats: addRest(prev, 55, now) }, message: '💨 치이익— 뜨끈한 증기에 온몸이 풀렸어요 · 휴식 +55' };
       const gain = course.id === 'long' ? 45 : 20;
-      const place = ({ beach_pool: '🏊 바다가 보이는 인피니티 풀', nordic_sauna: '🧖 개운한 사우나', blue_lagoon: '🩵 우윳빛 블루라군', onsen_hinoki: '🪵 은은한 히노키 향 노천탕', onsen_rock_pool: '🪨 물소리 가득한 암반 온천', onsen_milky: '🥛 매끈매끈 유황 온천', onsen_yuzu: '🍋 상큼한 유자탕', onsen_greentea: '🍵 쌉싸름하고 향긋한 녹차탕', onsen_sakura: '🌸 꽃잎 동동 벚꽃탕', onsen_lavender: '💜 마음이 차분해지는 라벤더탕', onsen_rose: '🌹 로맨틱한 장미 꽃잎탕', onsen_foot: '🦶 발끝까지 따뜻한 족욕' } as Record<string, string>)[station?.itemId ?? ''] ?? '♨️ 따끈한 온천';
+      const place = ({ beach_pool: '🏊 바다가 보이는 인피니티 풀', nordic_sauna: '🧖 개운한 사우나', sauna_barrel: '🛢️ 동그란 배럴 사우나에서 땀 쭉', sauna_smoke: '🌫️ 은은한 훈연 향 스모크 사우나', sauna_sento: '♨️ 사우나 → 냉탕 → 외기욕, 완벽하게 정돈됐어요', sauna_kiln: '🔥 뜨끈한 숯가마에서 지지고 나왔어요', blue_lagoon: '🩵 우윳빛 블루라군', onsen_hinoki: '🪵 은은한 히노키 향 노천탕', onsen_rock_pool: '🪨 물소리 가득한 암반 온천', onsen_milky: '🥛 매끈매끈 유황 온천', onsen_yuzu: '🍋 상큼한 유자탕', onsen_greentea: '🍵 쌉싸름하고 향긋한 녹차탕', onsen_sakura: '🌸 꽃잎 동동 벚꽃탕', onsen_lavender: '💜 마음이 차분해지는 라벤더탕', onsen_rose: '🌹 로맨틱한 장미 꽃잎탕', onsen_foot: '🦶 발끝까지 따뜻한 족욕' } as Record<string, string>)[station?.itemId ?? ''] ?? '♨️ 따끈한 온천';
       return { patch: { stats: addRest(prev, gain, now) }, message: `${place} · 휴식 +${gain}` };
     },
   },
