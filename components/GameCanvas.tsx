@@ -548,7 +548,8 @@ const createSandTextures = () => {
  * Crystal-clear lagoon (style concept 21): the water is almost glass-clear near the beach so the sandy
  * floor, light ripples and fish show through, then deepens to turquoise and soft blue further out.
  */
-const clearLagoonShader = (shader: THREE.WebGLProgramParametersWithUniforms) => {
+/** Clear lagoon water; `near` is how opaque it is at the shore (travel islands use more, for vivid turquoise shallows). */
+const makeLagoonShader = (near: number) => (shader: THREE.WebGLProgramParametersWithUniforms) => {
     shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying float vLagoonR;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLagoonR = length(position.xy);');
@@ -559,10 +560,12 @@ const clearLagoonShader = (shader: THREE.WebGLProgramParametersWithUniforms) => 
             float far = smoothstep(${(WATERLINE_R + 18).toFixed(2)}, 70.0, vLagoonR);
             diffuseColor.rgb = mix(vec3(0.1, 0.88, 0.92), diffuseColor.rgb, 0.25 + 0.75 * deep);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.25, 0.7, 0.95), far * 0.6);
-            diffuseColor.a *= (mix(0.3, 0.6, deep) + 0.3 * far) * smoothstep(${(WATERLINE_R - 0.6).toFixed(2)}, ${(WATERLINE_R + 0.8).toFixed(2)}, vLagoonR);`);
+            diffuseColor.a *= (mix(${near.toFixed(2)}, 0.6, deep) + 0.3 * far) * smoothstep(${(WATERLINE_R - 0.6).toFixed(2)}, ${(WATERLINE_R + 0.8).toFixed(2)}, vLagoonR);`);
 };
+const clearLagoonShader = makeLagoonShader(0.3);
+const vividLagoonShader = makeLagoonShader(0.62);
 
-const WaterPlane = ({ textures, color, roughness, metalness, bumpScale, displacementScale, opacity, onTap }: { onTap?: (e: any) => void; textures: { map: THREE.Texture; bump: THREE.Texture }; color: string; roughness: number; metalness: number; bumpScale: number; displacementScale: number; opacity: number }) => {
+const WaterPlane = ({ textures, color, roughness, metalness, bumpScale, displacementScale, opacity, onTap, vivid = false }: { vivid?: boolean; onTap?: (e: any) => void; textures: { map: THREE.Texture; bump: THREE.Texture }; color: string; roughness: number; metalness: number; bumpScale: number; displacementScale: number; opacity: number }) => {
     useFrame((_, delta) => {
         textures.map.offset.x += delta * 0.01;
         textures.map.offset.y += delta * 0.006;
@@ -581,8 +584,8 @@ const WaterPlane = ({ textures, color, roughness, metalness, bumpScale, displace
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.5, 0]} onClick={onTap}>
             <ringGeometry args={[0, 80, 96, 24]} />
             <meshStandardMaterial
-                onBeforeCompile={clearLagoonShader}
-                customProgramCacheKey={() => 'clear-lagoon'}
+                onBeforeCompile={vivid ? vividLagoonShader : clearLagoonShader}
+                customProgramCacheKey={() => vivid ? 'vivid-lagoon' : 'clear-lagoon'}
                 color={color}
                 map={textures.map}
                 bumpMap={textures.bump}
@@ -6298,7 +6301,7 @@ const GameCanvas = ({
         if (gameState.islandTheme === OLUDENIZ_THEME) return '#d9d3c6';  // pale pebble beach
         if (gameState.islandTheme === GREEK_THEME) return '#e7dccb';     // whitewashed stone
         // Red Sea: warm golden desert sand.
-        if (gameState.islandTheme === REDSEA_THEME) return '#e6c288';
+        if (gameState.islandTheme === REDSEA_THEME) return '#f4dfb2';   // pale golden coral sand
         switch (gameState.floor) {
             case FloorType.GRASS: return isSunset || isPink ? "#f3d98a" : "#8edb83";
             case FloorType.SNOW: return "#e5edf2";
@@ -6315,7 +6318,7 @@ const GameCanvas = ({
     const ISLAND_WATER: Record<string, string> = {
         [HAWAII_THEME]: '#36c4dc', [MALDIVES_THEME]: '#72f2e4', [GILI_THEME]: '#5fe2cf', [OLUDENIZ_THEME]: '#2fa6dc',
         [GREEK_THEME]: '#2a6fc0', [KAIKOURA_THEME]: '#4f9fb4', [ICELAND_THEME]: '#3f86a8', [BORA_THEME]: '#3fdcb8',
-        [PHUKET_THEME]: '#47c4a6', [REDSEA_THEME]: '#22b6e0',
+        [PHUKET_THEME]: '#47c4a6', [REDSEA_THEME]: '#0fc6d8',
     };
     const islandWater = gameState.islandTheme ? ISLAND_WATER[gameState.islandTheme] : undefined;
     const waterStyle = useMemo(() => {
@@ -6812,7 +6815,7 @@ const GameCanvas = ({
                             metalness={isSand ? 0 : 0.05}
                         />
                     </mesh>
-                    <WaterPlane
+                    <WaterPlane vivid={isFriendIslandTheme(gameState.islandTheme)}
                         textures={waterTextures}
                         color={waterStyle.color}
                         roughness={waterStyle.roughness}

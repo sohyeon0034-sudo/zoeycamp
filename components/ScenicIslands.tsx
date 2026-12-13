@@ -333,10 +333,27 @@ function BedouinTent({ position, rotation }: { position: [number, number, number
   </group>;
 }
 
+/** Soft golden dunes on the far shore and three pyramids on the horizon, lit warm by the low sun. */
+function DesertHorizon() {
+  const dunes: [number, number, number, number, number, string][] = [
+    // x, z, length, height, depth, colour
+    [-70, -88, 46, 9, 18, '#e9b878'], [-25, -98, 52, 11, 20, '#efc489'], [30, -92, 44, 8, 16, '#e3ad6c'],
+    [78, -84, 40, 10, 18, '#eebd7f'], [-95, -55, 30, 7, 16, '#e7b373'], [100, -48, 32, 7, 16, '#e9b676'],
+    [-48, -74, 30, 4.5, 12, '#f3cf98'], [52, -72, 34, 5, 12, '#f1ca90'],
+  ];
+  const pyramids: [number, number, number][] = [[18, -112, 26], [44, -120, 32], [66, -110, 17]];
+  return <group>
+    {dunes.map(([x, z, l, h, d, c], i) => <mesh key={i} position={[x, -0.5, z]} scale={[l, h, d]}><sphereGeometry args={[1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color={c} roughness={1} /></mesh>)}
+    {pyramids.map(([x, z, h], i) => <group key={i} position={[x, 0, z]} rotation={[0, Math.PI / 4 + i * 0.12, 0]}>
+      <mesh position={[0, h / 2 - 0.5, 0]}><coneGeometry args={[h * 0.82, h, 4, 1]} /><meshStandardMaterial color="#e6be7e" roughness={1} flatShading /></mesh>
+    </group>)}
+  </group>;
+}
+
 export function RedSeaScenery() {
   return <group>
-    {/* Rust-red Sinai mountains with no snow */}
-    <MountainRange rock="#b4643f" hills={['#cf9a63', '#d9a873']} snowLine={0.001} />
+    {/* Golden dunes rolling to the horizon with three pyramids across the water (as in the concept art) */}
+    <DesertHorizon />
     <ShoreBand color="#f2dcae" pebble="#e8c98f" inner={ISLAND_RADIUS - 3.6} />
     <CoralReef />
     <Dhow position={[18, -0.3, 22]} rotation={-0.8} />

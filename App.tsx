@@ -519,6 +519,8 @@ function App() {
     setVisiting(name);
     resetOverlayState();
   };
+  // Dev only: lets a test tab jump to any island (window.__zcTravel('이집트 홍해')).
+  if (import.meta.env.DEV) (window as any).__zcTravel = travelTo;
 
   useEffect(() => {
     return () => {
