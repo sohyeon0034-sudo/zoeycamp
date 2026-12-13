@@ -738,15 +738,36 @@ function Mantas() {
   </group>)}</group>;
 }
 
+/** The atoll's outer reef: a broken ring of white surf with coral heads inside it and deep blue ocean beyond. */
+function ReefRing() {
+  const R = 44;
+  const surf = useMemo(() => Array.from({ length: 26 }, (_, i) => ({ a0: i / 26 * Math.PI * 2 + 0.04, len: Math.PI * 2 / 26 * (0.55 + ((i * 7) % 4) * 0.1), w: 0.7 + (i % 3) * 0.25 })), []);
+  const corals = useMemo(() => Array.from({ length: 40 }, (_, i) => {
+    const a = i * 2.399, r = R - 3 - ((i * 37) % 100) / 100 * 8;
+    return { p: [Math.cos(a) * r, -1.05, Math.sin(a) * r] as [number, number, number], s: 0.8 + (i % 4) * 0.35, c: ['#ff8fa3', '#ffb347', '#b58cff', '#6fe0d0', '#ffd84a'][i % 5] };
+  }), []);
+  const foam = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (foam.current) foam.current.children.forEach((m, i) => { ((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.55 + Math.sin(clock.elapsedTime * 0.9 + i) * 0.2; }); });
+  return <group>
+    {/* Deep blue open ocean outside the reef */}
+    <mesh position={[0, -0.46, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[R + 1.6, 140, 96, 1]} /><meshBasicMaterial color="#1f6fc4" transparent opacity={0.6} depthWrite={false} /></mesh>
+    <group ref={foam}>{surf.map((f, i) => <mesh key={i} position={[0, -0.44, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <ringGeometry args={[R, R + f.w, 24, 1, f.a0, f.len]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.7} depthWrite={false} />
+    </mesh>)}</group>
+    {corals.map((c, i) => <mesh key={`c${i}`} position={c.p} scale={[c.s, c.s * 0.55, c.s]}><sphereGeometry args={[0.6, 10, 8]} /><meshStandardMaterial color={c.c} roughness={0.9} flatShading /></mesh>)}
+  </group>;
+}
+
 export function MaldivesScenery() {
   return <group>
+    <ReefRing />
     <Atolls />
     <OverwaterVillage angle={-1.05} />
     <OverwaterVillage angle={-2.1} />
     <Seaplane position={[2, 0, -33]} rotation={0.2} />
     <Mantas />
     <Turtles />
-    <ShoreBand color="#fffaf0" pebble="#f6eedb" inner={ISLAND_RADIUS - 4} />
+    <ShoreBand color="#fffbf3" pebble="#f3ead6" inner={ISLAND_RADIUS - 6} />
   </group>;
 }
 
