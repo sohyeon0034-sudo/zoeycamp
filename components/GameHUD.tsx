@@ -4,11 +4,13 @@ import { BirthdayField } from './IslandJourney';
 import { GameState, TimeOfDay, WeatherType } from '../types';
 import { currentRest, DANCES, getShells, getStats, isBusy, knowledgeLevel } from '../services/timedActivities';
 
-export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn, saved, visiting, onLife, onBuild, onStory, onTravel, onHelp, onWeather, onMusic, onSave, onHome, children, musicMenu, onDance, onUmbrella }: {
+export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn, saved, visiting, onLife, onBuild, onStory, onTravel, onHelp, onWeather, onMusic, onSave, onHome, children, musicMenu, onDance, onUmbrella, onShop }: {
   game: GameState; editing: boolean; weatherOpen: boolean; musicOpen: boolean; musicOn: boolean; saved: boolean; visiting: string | null;
   onLife: () => void; onBuild: () => void; onStory: () => void; onTravel: () => void; onHelp: () => void; onWeather: () => void; onMusic: () => void; onSave: () => void; onHome: () => void;
   children?: React.ReactNode; musicMenu?: React.ReactNode;
   onDance?: (id: string) => void; onUmbrella?: () => void;
+  /** Opens the 웰니스 가게. Left out while the shop is hidden. */
+  onShop?: () => void;
 }) {
   const [danceOpen, setDanceOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -60,6 +62,7 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
       {statsBlock}
       </div>
       <div className="island-utilities relative">
+        {onShop && <button className="round-button" onClick={onShop} aria-label="웰니스 가게" title="섬 웰니스 가게"><span aria-hidden="true" style={{ fontSize: 20 }}>🛍️</span></button>}
         <button className={`round-button ${settingsOpen ? 'selected' : ''}`} onClick={() => setSettingsOpen(o => !o)} aria-label="설정" aria-expanded={settingsOpen}><Settings size={22} strokeWidth={2.4} /></button>
         {settingsOpen && <section className="hud-window settings-window" role="dialog" aria-label="설정">
           <div className="hud-window-title"><span>설정</span><button onClick={() => setSettingsOpen(false)} aria-label="설정 닫기"><X size={15} /></button></div>

@@ -1,7 +1,7 @@
 import { decorateBaliRetreat, BALI_RETREAT_THEME } from './services/baliRetreat';
 import { GILI_EXTRAS, GILI_LAYOUT, GILI_TENT_POSITION, OCEAN_PLAY_IDS } from './services/giliLayout';
 import { AVAILABLE_ITEMS } from './constants';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import GameCanvas from './components/GameCanvas';
 import ControlPanel from './components/ControlPanel';
 import IslandJourney from './components/IslandJourney';
@@ -14,6 +14,8 @@ import { createActivitySpots, createChristmasDecor, createHealingSpots, createHe
 import IslandStories from './components/IslandStories';
 import DuckStory from './components/DuckStory';
 import GameHUD from './components/GameHUD';
+import { isShopVisible, OPEN_SHOP_EVENT } from './services/wellnessShop';
+const WellnessShop = React.lazy(() => import('./components/WellnessShop'));
 import './ui.css';
 import { decorateFriendIsland, isFriendIslandTheme, LEGACY_ISLAND_NAMES, FRIEND_ISLAND_VERSION } from './services/friendIslands';
 import { GameState, WeatherType, TimeOfDay, FloorType, WaterTheme, ItemCategory } from './types';
@@ -413,6 +415,15 @@ function App() {
 
   // --- Invite links (#island=… / #friend=…)
   const [inviteOpen, setInviteOpen] = useState(false);
+  // 섬 웰니스 가게 (prototype, admin-only until SHOP_ENABLED). Anything can open it with openShop(productId).
+  const [shop, setShop] = useState<{ open: boolean; focus?: string }>({ open: false });
+  const shopVisible = useMemo(() => isShopVisible(), []);
+  useEffect(() => {
+    const onOpen = (e: Event) => { if (shopVisible) setShop({ open: true, focus: (e as CustomEvent).detail?.focus }); };
+    window.addEventListener(OPEN_SHOP_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SHOP_EVENT, onOpen);
+  }, [shopVisible]);
+  const closeShop = useCallback(() => setShop({ open: false }), []);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 4000); return () => window.clearTimeout(t); }, [toast]);
 
@@ -1151,6 +1162,7 @@ function App() {
       <RetreatActivities game={gameState} setGame={setGameState} selectedId={activityItemId} onClose={() => setActivityItemId(null)} />
       <TableCookPanel game={gameState} setGame={setGameState} />
       <IslandJourney hideTriggers tutorialRequest={helpRequest} open={dockOpen} onClose={() => setDockOpen(false)} visiting={visiting} onTravel={travelTo} onHome={returnHome} onBoatChange={setBoatReady} onInvite={() => { setDockOpen(false); setInviteOpen(true); }} />
+      {shop.open && <React.Suspense fallback={null}><WellnessShop open focus={shop.focus} onClose={closeShop} /></React.Suspense>}
       <FriendInvite open={inviteOpen} game={gameState} setGame={setGameState} onClose={() => setInviteOpen(false)} onOpenCode={openShared} visiting={visiting} />
       {toast && <div role="status" aria-live="polite" className="toast-bottom bg-teal-900 text-white px-4 py-3 rounded-2xl shadow-xl text-sm">{toast}</div>}
       <GameHUD game={gameState} editing={isEditMode} weatherOpen={isWeatherPanelOpen} musicOpen={isBgmMenuOpen} musicOn={isBgmOn} saved={saveStatus === 'saved'} visiting={visiting}
@@ -1164,6 +1176,7 @@ function App() {
         onSave={saveGame} onHome={returnHome}
         onDance={id => setGameState(prev => startActivity(prev, 'dance', id, HERE_STATION))}
         onUmbrella={() => setGameState(prev => ({ ...prev, umbrella: !prev.umbrella }))}
+        onShop={shopVisible ? () => { resetOverlayState(); setShop({ open: true }); } : undefined}
         musicMenu={<div className="absolute right-0 top-full mt-3 w-48 rounded-2xl border border-white bg-[#fffdf6] shadow-xl p-2" role="group" aria-label="배경음악 선택">
           <p className="text-xs font-bold text-teal-900 px-3 py-2">섬의 소리</p>
           {([['CUSTOM_1','음악 1'],['CUSTOM_2','음악 2'],['WAVE','파도 소리'],['PEACEFUL','잔잔한 음악'],['RAIN','빗소리'],['OFF','음악 끄기']] as const).map(([id,label]) => <button key={id} onClick={() => handleBgmSelect(id)} className={`w-full px-3 py-3 rounded-xl flex justify-between text-xs ${id === 'OFF' ? (!isBgmOn ? 'bg-emerald-100' : '') : isBgmOn && bgmType === id ? 'bg-emerald-100 text-teal-900 font-bold' : 'text-slate-600 hover:bg-slate-50'}`} aria-pressed={id === 'OFF' ? !isBgmOn : isBgmOn && bgmType === id}><span>{label}</span>{(id === 'OFF' ? !isBgmOn : isBgmOn && bgmType === id) && <Check size={14} />}</button>)}

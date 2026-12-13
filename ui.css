@@ -303,3 +303,34 @@ button:focus-visible, input:focus-visible { outline:3px solid #6ca98c; outline-o
 /* Blue fade when diving under / surfacing */
 .dive-fade { background: #1f7fa8; animation: dive-fade 0.75s ease-in-out forwards; }
 @keyframes dive-fade { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0; } }
+
+/* =====================================================================
+   섬 웰니스 가게 (prototype) — cream sheet, clay-like product tiles
+   ===================================================================== */
+.wellness-shop-backdrop { position:fixed; inset:0; z-index:70; background:rgba(60,44,30,.32); display:flex; align-items:center; justify-content:center; padding:16px; font-family:'Jua','Manrope',system-ui,sans-serif; animation:toast-up .2s ease-out; }
+.wellness-shop { width:min(560px,100%); max-height:min(86dvh,760px); display:flex; flex-direction:column; background:var(--ac-cream); color:var(--ac-brown); border:4px solid #fff; border-radius:32px; box-shadow:var(--ac-pop); overflow:hidden; }
+.ws-head { display:flex; align-items:flex-start; justify-content:space-between; padding:18px 20px 6px; }
+.ws-head h2 { font-size:20px; font-weight:400; }
+.ws-head p { font-size:12px; color:var(--ac-brown-soft); margin-top:2px; }
+.ws-close { width:36px; height:36px; display:grid; place-items:center; border-radius:50%; background:#fff; box-shadow:0 2px 0 var(--ac-edge); }
+.ws-disclosure { margin:6px 20px 0; padding:6px 10px; border-radius:12px; background:#fdf0cf; font-size:11px; color:#8a6a45; }
+.ws-chips { display:flex; gap:6px; padding:10px 20px 8px; overflow-x:auto; }
+.ws-chips button { flex:none; padding:6px 14px; border-radius:999px; background:#fff; font-size:13px; box-shadow:0 2px 0 var(--ac-edge); }
+.ws-chips button.on { background:var(--ac-green); color:#fff; box-shadow:0 2px 0 var(--ac-green-dark); }
+.ws-grid { flex:1; overflow-y:auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:6px 20px 14px; }
+@media(min-width:520px) { .ws-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+.ws-card { display:flex; flex-direction:column; gap:3px; background:#fff; border-radius:22px; padding:8px 8px 10px; box-shadow:0 3px 0 var(--ac-edge); }
+.ws-card.focus { outline:3px solid var(--ac-yellow); }
+.ws-tile { position:relative; aspect-ratio:1/1; border-radius:18px; display:grid; place-items:center; box-shadow:inset 0 -8px 14px rgba(107,79,58,.12), inset 0 6px 10px rgba(255,255,255,.7); margin-bottom:5px; }
+.ws-emoji { font-size:46px; filter:drop-shadow(0 6px 6px rgba(107,79,58,.22)); }
+.ws-ad { position:absolute; left:7px; top:7px; font-size:10px; padding:2px 6px; border-radius:8px; background:rgba(255,255,255,.85); color:#8a6a45; }
+.ws-badge { position:absolute; left:7px; bottom:7px; font-size:10px; padding:2px 7px; border-radius:8px; background:var(--ac-pink); color:#fff; }
+.ws-wish { position:absolute; right:6px; top:6px; width:28px; height:28px; display:grid; place-items:center; border-radius:50%; background:rgba(255,255,255,.9); color:#e07a95; }
+.ws-card h3 { font-size:14px; font-weight:400; line-height:1.25; }
+.ws-blurb { font-size:11px; color:var(--ac-brown-soft); line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.ws-price { font-size:15px; font-weight:400; color:#d9822b; margin-top:2px; }
+.ws-pair { font-size:10px; color:#5f8f6b; }
+.ws-visit { margin-top:6px; display:flex; align-items:center; justify-content:center; gap:4px; padding:8px; border-radius:14px; background:var(--ac-yellow); font-size:13px; box-shadow:0 2px 0 #e7bd4e; }
+.ws-note { font-size:10px; color:#b0705a; text-align:center; }
+.ws-foot { padding:8px 20px 14px; font-size:10px; color:var(--ac-brown-soft); text-align:center; }
+@media(max-width:520px) { .wellness-shop-backdrop { align-items:flex-end; padding:0; } .wellness-shop { border-radius:28px 28px 0 0; max-height:88dvh; padding-bottom:env(safe-area-inset-bottom); } }

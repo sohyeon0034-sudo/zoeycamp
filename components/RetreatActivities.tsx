@@ -4,6 +4,7 @@ import { GRAPE_GROW_TIME, RICE_GROW_TIME, WINE_TIME, SELL_PRICE } from './FarmPl
 import { DEFAULT_ICEBOX } from './TravelProps';
 import { ICEBOX_DRINKS, ICEBOX_MAX, validDrinks } from '../services/iceboxDrinks';
 import { GameState } from '../types';
+import { isShopVisible, openShop, productsFor } from '../services/wellnessShop';
 import { CUP_RECIPES, RECIPES, RECIPE_GROUPS, RECIPE_GROUP, STARTER_PANTRY, INGREDIENT_NAMES, INGREDIENT_ICONS, GROW_TIME, FRUIT_GROW_TIME, PATCH_CROPS, FRUIT_TREES, SAUNA_SIZES } from '../services/retreatActivities';
 import { SPREAD_MAX, activityForStation, completeActivity, currentRest, getStats, isBusy, knowledgeLevel, READS_PER_BOOK, SHELL_PANTRY_PRICE, NOMAD_JOBS, BUNGEO_FLAVORS, MAX_PHOTOS, FISH_LIST, EDIBLE_FISH, surfLevel, getShells, nearestTable, startActivity, CRAFT_GOODS, craftBonus } from '../services/timedActivities';
 
@@ -253,6 +254,7 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
           {station.id === 'snorkel' && <p className="text-sm leading-6 text-slate-600">물안경과 오리발을 챙겨 바다로 들어가요. 코스를 고르면 캐릭터가 직접 헤엄치고, 시간이 다 되면 만난 바다 친구가 도감에 기록돼요.</p>}
           {station.id === 'read' && <p className="text-sm leading-6 text-slate-600">책을 고르면 의자에 앉아 읽어요. 한 번 읽을 때마다 취미지수이 오르고, {READS_PER_BOOK}번 읽으면 완독 보너스를 받아요. · 취미지수 Lv.{knowledge.level}</p>}
           {station.id === 'yoga' && <p className="text-sm leading-6 text-slate-600">매트 위에서 10초 동안 세 가지 자세를 천천히 이어가요. 끝나면 휴식 게이지가 차요. · 지금 휴식 {Math.round(rest)}/100</p>}
+          {isShopVisible() && productsFor(item.itemId)[0] && <button type="button" onClick={() => openShop(productsFor(item.itemId)[0].id)} className="mt-2 w-full rounded-2xl bg-amber-50 border border-amber-200 px-3 py-2 text-left text-xs text-amber-900">🛍️ 여기 어울리는 {productsFor(item.itemId)[0].name}, 진짜로도 있어요 <span className="underline">구경하기</span> <span className="text-[10px] text-amber-700">· 광고</span></button>}
           {station.id === 'work' && <p className="text-sm leading-6 text-slate-600">바다를 보며 원격으로 일하고 🐚 조개조각을 벌어요. 일하면 휴식이 줄어드니 지치면 온천·요가로 충전해요. · 휴식 {Math.round(rest)}/100 · 🐚 {getShells(game)}</p>}
           {station.id === 'mix' && <p className="text-sm leading-6 text-slate-600">텃밭 작물과 과일나무 열매로 그라데이션 칵테일을 만들어요. 캐릭터가 쉐이커를 흔들고, 시간이 다 되면 완성돼요.</p>}
           {station.id === 'nap' && <p className="text-sm leading-6 text-slate-600">야자수 사이 해먹에 누워 바람에 흔들리며 낮잠을 자요.</p>}
@@ -330,6 +332,7 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
             {SAUNA_SIZES.map(z => { const on = (item.itemState?.size ?? 'L') === z.id; return <button key={z.id} type="button" aria-pressed={on} onClick={() => setGame(prev => ({ ...prev, placedItems: prev.placedItems.map(p => p.id === item.id ? { ...p, itemState: { ...p.itemState, size: z.id } } : p) }))} className={`w-9 h-8 rounded-full text-xs font-black ${on ? 'bg-teal-700 text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>{z.id}</button>; })}
           </div>}
           {station.id === 'soak' && <p className="text-sm leading-6 text-slate-600">{item.itemId === 'beach_pool' ? '바다와 수평선이 이어지는 인피니티 풀. 물에 몸을 담그고 파도 소리를 들어요.' : item.itemId === 'nordic_sauna' ? '따뜻한 나무 벤치와 돌난로, 은은한 수증기 속에서 쉬어요.' : item.itemId === 'blue_lagoon' ? '검은 용암석에 둘러싸인 우윳빛 하늘색 온천. 실리카 머드 팩도 해봐요.' : item.itemId === 'onsen_hinoki' ? '은은한 편백 향이 나는 네모난 나무 욕조. 대나무 관에서 졸졸 물이 흘러요.' : item.itemId === 'onsen_rock_pool' ? '커다란 바위 사이 노천탕. 돌 폭포 소리와 석등 불빛이 함께해요.' : item.itemId === 'onsen_milky' ? '피부가 매끈해지는 우윳빛 유황 온천이에요.' : item.itemId === 'onsen_yuzu' ? '동동 뜬 유자 향에 기분까지 상큼해지는 나무통 목욕.' : item.itemId === 'onsen_greentea' ? '은은한 말차빛 물에 찻잎이 동동. 쌉싸름한 녹차 향이 피어올라요.' : item.itemId === 'onsen_sakura' ? '연분홍 물 위로 벚꽃잎이 살랑살랑 떠다녀요.' : item.itemId === 'onsen_lavender' ? '보랏빛 물과 라벤더 줄기. 향기에 마음이 차분해져요.' : item.itemId === 'onsen_rose' ? '장미 꽃잎이 가득한 우윳빛 탕, 옆에는 작은 캔들까지.' : item.itemId === 'onsen_foot' ? '벤치에 앉아 발만 담그는 족욕. 가볍게 쉬기 좋아요.' : '둥근 자연석과 따뜻한 노천탕. 물소리를 들으며 느긋하게 쉬어요.'} 한 번 쉴 때마다 휴식 게이지가 차올라요. · 지금 휴식 {Math.round(rest)}/100</p>}
+          {isShopVisible() && productsFor(item.itemId)[0] && <button type="button" onClick={() => openShop(productsFor(item.itemId)[0].id)} className="mt-2 w-full rounded-2xl bg-amber-50 border border-amber-200 px-3 py-2 text-left text-xs text-amber-900">🛍️ 여기 어울리는 {productsFor(item.itemId)[0].name}, 진짜로도 있어요 <span className="underline">구경하기</span> <span className="text-[10px] text-amber-700">· 광고</span></button>}
           {station.id === 'work' && (() => {
             const job = NOMAD_JOBS.find(j => j.id === game.nomadJob);
             if (!job) return <div className="space-y-2">
