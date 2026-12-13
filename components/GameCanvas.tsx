@@ -1671,6 +1671,18 @@ const Radio = () => {
 /** Teak resort sun lounger: slatted frame on little wheels, a plump cream cushion, a gently raised back,
  *  a striped beach towel and a rolled neck pillow. Seat height stays ≈0.27 so lying lines up as before. */
 /** Small white plumeria (5 rounded petals, yellow fading heart) used by hair accessories. Faces +z. */
+/**
+ * Where a hair pin sits: on the hair surface (a dome around (0, 0.05, -0.05) in head space), facing outward.
+ * az = angle from the face toward +x (radians), el = height above ear level; twist spins it in place.
+ */
+const HAIR_C = new THREE.Vector3(0, 0.05, -0.05);
+const hairPin = (az: number, el: number, twist = 0, r = 0.262) => {
+    const d = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d)
+        .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), twist));
+    return { position: HAIR_C.clone().addScaledVector(d, r).toArray() as [number, number, number], quaternion: q };
+};
+
 const WhitePlumeria = ({ size = 1 }: { size?: number }) => (
     <group scale={size}>
         {[0, 1, 2, 3, 4].map(i => { const a = i / 5 * Math.PI * 2 + Math.PI / 2; return (
@@ -4743,6 +4755,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
   const faceScale = (FACE_SHAPES.find(f => f.id === avatar.face?.shape) ?? FACE_SHAPES[0]).scale;
   const isSCurl = avatar.hairstyle === 'SCURL_MEDIUM' || avatar.hairstyle === 'SCURL_SOFT';
   const isPixie = avatar.hairstyle === 'PIXIE_BLACK';
+  /** How far hair pins sit from the head centre: fuller styles push them out so they never sink in. */
+  const pinR = isHippie ? 0.282 : isSCurl && avatar.hairstyle !== 'SCURL_SOFT' ? 0.272 : 0.262;
   const hairColor = isPixie ? '#1c1b1f' : isBob ? '#2d3436' : "#5e412f";
   const showRainHood = avatar.outfit === 'YELLOW_RAINCOAT';
   const isBurgundySweat = avatar.outfit === 'BURGUNDY_SWEAT_JEAN_SKIRT';
@@ -5005,14 +5019,20 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         <group ref={headRef} position={[0, headPosY, 0]} rotation={[0, 0, 0]} scale={HEAD_SCALE}>{/* scale/position eased per pose in useFrame */}
             {avatar.pose === 'READ' && <ReadingAha />}
             {/* White aloha clip: a plumeria with a soft yellow heart above the left ear */}
-            {avatar.accessories.includes('ALOHA_PIN') && <group position={[-0.2, 0.15, 0.03]} rotation={[0, -1.0, 0.2]}><WhitePlumeria size={1} /></group>}
+            {/* Pins sit on the hair surface facing outward, high on the side so the game camera (front, above) sees them. */}
+            {avatar.accessories.includes('ALOHA_PIN') && <group {...hairPin(-1.2, 0.36, 0.25, pinR)}><WhitePlumeria size={1.15} /></group>}
             {/* White scrunchie with a little plumeria: on the ponytail / bun, otherwise a low half-up tie */}
-            {avatar.accessories.includes('HAIR_TIE') && (() => { const r = isTopBun ? 0.085 : 0.065; const onHair = isPonytail || isTopBun; return <group position={isPonytail ? [0, 0.14, -0.2] : isTopBun ? [0, 0.235, -0.08] : [0, 0.02, -0.25]} rotation={isPonytail ? [Math.PI / 2 - 0.3, 0, 0] : isTopBun ? [Math.PI / 2, 0, 0] : [0.2, 0, 0]}>
+            {avatar.accessories.includes('HAIR_TIE') && (() => { const r = isTopBun ? 0.085 : 0.065; const onHair = isPonytail || isTopBun; return <group position={isPonytail ? [0, 0.128, -0.31] : isTopBun ? [0, 0.272, -0.06] : [0, 0.07, -0.305]} rotation={isPonytail ? [-0.26, 0, 0] : isTopBun ? [Math.PI / 2, 0, 0] : [0.15, 0, 0]}>
                 <mesh><torusGeometry args={[r, 0.028, 10, 22]} /><meshStandardMaterial color="#fffdf8" roughness={0.95} /></mesh>
                 {Array.from({ length: 10 }, (_, i) => <mesh key={i} position={[Math.cos(i / 10 * Math.PI * 2) * r, Math.sin(i / 10 * Math.PI * 2) * r, 0]}><sphereGeometry args={[0.03, 8, 6]} /><meshStandardMaterial color="#fffaf2" roughness={1} /></mesh>)}
-                <group position={[0, -r, onHair ? 0 : -0.03]} rotation={onHair ? [-Math.PI / 2, 0, 0] : [Math.PI, 0, 0]}><WhitePlumeria size={0.6} /></group>
+                <group position={onHair ? [0, r, 0.012] : [0, -r, -0.03]} rotation={onHair ? [-Math.PI / 2, 0, 0] : [Math.PI, 0, 0]}><WhitePlumeria size={0.7} /></group>
             </group>; })()}
-            {avatar.accessories.includes('RIBBON_BOW') && <group position={[-0.17, 0.13, 0.06]} rotation={[0, -0.6, 0.35]}>
+            {avatar.accessories.includes('FLOWER_PIN') && <group {...hairPin(1.05, 0.5, -0.3, pinR + 0.01)}>
+                {/* Pink aloha flower on the other side */}
+                {[0, 1, 2, 3, 4].map(i => <mesh key={i} position={[Math.cos(i * 1.2566 + 0.3) * 0.045, Math.sin(i * 1.2566 + 0.3) * 0.045, 0]} scale={[1, 1, 0.45]}><sphereGeometry args={[0.032, 12, 10]} /><meshStandardMaterial color="#ff7aa2" roughness={0.6} /></mesh>)}
+                <mesh position={[0, 0, 0.012]} scale={[1, 1, 0.6]}><sphereGeometry args={[0.02, 12, 10]} /><meshStandardMaterial color="#ffd24a" roughness={0.4} /></mesh>
+            </group>}
+            {avatar.accessories.includes('RIBBON_BOW') && <group {...hairPin(-0.78, 0.72, 0.3, pinR + 0.008)}>
                 {/* Cream satin bow pinned at the side of the head */}
                 {[-1, 1].map(s => <mesh key={s} position={[s * 0.045, 0, 0]} rotation={[0, 0, s * 0.35]} scale={[1.1, 0.75, 0.45]}><sphereGeometry args={[0.045, 12, 10]} /><meshToonMaterial color="#f6ead2" /></mesh>)}
                 <mesh scale={[0.8, 0.8, 0.6]}><sphereGeometry args={[0.022, 10, 8]} /><meshToonMaterial color="#efdcbc" /></mesh>
@@ -5200,20 +5220,6 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     </group>)}
                     <mesh position={[0, 0.025, -0.025]} scale={[1, 0.92, 1]}><torusGeometry args={[0.26, 0.022, 10, 32, Math.PI]} /><meshStandardMaterial color="white" /></mesh>
                  </group>
-              )}
-              {avatar.accessories.includes('FLOWER_PIN') && (
-                  <group position={[0.17, 0.1, 0.08]} rotation={[0, 0.3, 0]}>
-                      {[0, 1, 2, 3, 4].map((i) => (
-                          <mesh key={`flower-petal-${i}`} position={[Math.cos(i * 1.25) * 0.055, Math.sin(i * 1.25) * 0.035, 0]}>
-                              <sphereGeometry args={[0.028, 12, 12]} />
-                              <meshStandardMaterial color="#ff7aa2" roughness={0.6} />
-                          </mesh>
-                      ))}
-                      <mesh position={[0, 0, 0.01]}>
-                          <sphereGeometry args={[0.02, 12, 12]} />
-                          <meshStandardMaterial color="#ffd24a" roughness={0.4} />
-                      </mesh>
-                  </group>
               )}
                {avatar.accessories.includes('EARRINGS') && (
                  <group>
