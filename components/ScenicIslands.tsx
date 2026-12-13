@@ -170,6 +170,9 @@ function VolcanicPeak() {
     <mesh position={[3, 26, 0]} scale={[1, 1, 0.8]}><cylinderGeometry args={[4, 8, 22, 7]} /><meshStandardMaterial color="#3a5a3e" flatShading /></mesh>
     <mesh position={[4, 39, 0]} scale={[1, 1, 0.75]} rotation={[0, 0, -0.08]}><coneGeometry args={[4.4, 9, 7]} /><meshStandardMaterial color="#2f3a33" flatShading /></mesh>
     <mesh position={[-5, 22, 2]} scale={[1, 1, 0.8]}><coneGeometry args={[5, 14, 7]} /><meshStandardMaterial color="#356b3c" flatShading /></mesh>
+    {/* Jungle bumps on the lower slopes and a cloud resting on the peak (as in the concept art) */}
+    {[[-12, 2.5, 14, 3.2], [7, 2.2, 15, 2.8], [17, 1.8, 9, 3], [-22, 1.5, 9, 2.6]].map(([x, y, z, r], i) => <mesh key={i} position={[x, y, z]} scale={[1.6, 0.7, 1]}><sphereGeometry args={[r, 12, 8]} /><meshStandardMaterial color={i % 2 ? '#4f9a50' : '#3f8a46'} flatShading /></mesh>)}
+    {[[-4, 33, 5, 4], [4, 34.5, 4, 5], [10, 33, 4, 3.5]].map(([x, y, z, r], i) => <mesh key={`c${i}`} position={[x, y, z]} scale={[1.7, 0.55, 1]}><sphereGeometry args={[r, 12, 8]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.85} /></mesh>)}
   </group>;
 }
 
@@ -229,8 +232,13 @@ export function BoraBoraScenery() {
   return <group>
     <VolcanicPeak />
     <Motus />
+    {/* Rows of overwater bungalows across the lagoon, flowers along the beach and corals in the shallows */}
     <OverwaterVillage angle={0.95} />
-    <ShoreBand color="#fbf3df" pebble="#f3e6c8" inner={ISLAND_RADIUS - 4} />
+    <OverwaterVillage angle={-0.35} />
+    <OverwaterVillage angle={-2.75} />
+    <ShoreBand color="#fdf8ec" pebble="#f3e6c8" inner={ISLAND_RADIUS - 4} />
+    <FlowerBushes />
+    <CoralReef />
   </group>;
 }
 
