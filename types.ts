@@ -140,6 +140,8 @@ export interface IslandMemory {
 }
 
 export interface GameState {
+  /** 위시 스토어 baskets (docs/WISH_STORE.md). */
+  wish?: import('./services/wishStore').WishState;
   /** Digital detox: the smartphone is locked in the phone jail until this time. */
   phoneDetox?: { start: number; until: number };
   /** Finished jogs: when, how long and far, and the course as [x, z] points (rounded) for the finisher card. */

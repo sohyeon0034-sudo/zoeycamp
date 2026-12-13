@@ -1,104 +1,143 @@
-import ProductArt, { hasProductArt } from './ProductArt';
-import React, { useEffect, useRef, useState } from 'react';
-import { X, Heart, ExternalLink } from 'lucide-react';
-import { formatWon, getWishlist, sampleImage, SHOP_CATEGORIES, SHOP_DISCLOSURE, SHOP_PRODUCTS, SHOP_SUBS, ShopCategory, ShopProduct, ShopSort, shopLikes, shopViews, toggleWish } from '../services/wellnessShop';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowUpRight, ChevronLeft, Heart, Plus, Trash2, X } from 'lucide-react';
+import { GameState } from '../types';
+import { loadStore, logStore, MEMO_MAX, MERCHANT_NAME, openRealProduct, StoreData, StoreItem, toyFor, WishState, wishOf } from '../services/wishStore';
 import { spotForIsland } from '../services/travelPicks';
 import TravelPicks from './TravelPicks';
 
 /**
- * 섬 웰니스 가게 — a plain 2D sheet over the island (no 3D, no images to download), lazy-loaded from App
- * so it costs nothing until it is opened. Products open their 쿠팡 파트너스 link only when tapped.
+ * 마이마이섬 셀렉트숍 (docs/WISH_STORE.md): theme shelves → product sheet (입혀보기 / 위시 바구니에 담기 / 진짜 상품 보기)
+ * → my wish baskets. Lazy-loaded; product data loads only when the shop opens. Nothing here gives rewards.
  */
-export default function WellnessShop({ open, focus, onClose, visiting, onTravel }: {
+export default function WellnessShop({ open, focus, onClose, visiting, onTravel, game, setGame, onTryOn }: {
   open: boolean; focus?: string; onClose: () => void;
-  /** The friend island being visited: the shop then opens on the 여행 추천템 tab for that kind of trip. */
-  visiting?: string | null;
-  /** Sail to a friend island from the 여행 추천템 tab. */
-  onTravel?: (island: string) => void;
+  visiting?: string | null; onTravel?: (island: string) => void;
+  game: GameState; setGame: React.Dispatch<React.SetStateAction<GameState>>;
+  /** Put the toy version on her for a moment (the shop closes so you can see it). */
+  onTryOn: (item: StoreItem) => void;
 }) {
   const visitSpot = spotForIsland(visiting);
-  const [sub, setSub] = useState<string | null>(null);
-  const [sort, setSort] = useState<ShopSort>('new');
-  const [tab, setTab] = useState<'wellness' | 'travel' | 'wish'>(visitSpot && !focus ? 'travel' : 'wellness');
-  const [cat, setCat] = useState<ShopCategory | 'all'>('all');
-  const [wish, setWish] = useState<string[]>(getWishlist);
+  const [data, setData] = useState<StoreData | null>(null);
+  const [tab, setTab] = useState<'shelf' | 'travel' | 'wish'>(visitSpot && !focus ? 'travel' : 'shelf');
+  const [detail, setDetail] = useState<string | null>(focus ?? null);
+  const [saving, setSaving] = useState(false);
+  const [memo, setMemo] = useState(''), [bucketPick, setBucketPick] = useState('default');
+  const [bucketView, setBucketView] = useState('default');
+  const [newBucket, setNewBucket] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const listRef = useRef<HTMLDivElement>(null);
+  const wish = wishOf(game.wish);
+  const setWish = (f: (w: WishState) => WishState) => setGame(prev => ({ ...prev, wish: f(wishOf(prev.wish)) }));
 
   useEffect(() => {
     if (!open) return;
-    setNote(null);
-    if (focus) {
-      setTab('wellness');
-      setCat('all');
-      requestAnimationFrame(() => listRef.current?.querySelector(`[data-product="${focus}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
-    }
+    logStore('visit');
+    loadStore().then(setData);
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, focus, onClose]);
+  }, [open, onClose]);
+  useEffect(() => { if (open && focus) { setTab('shelf'); setDetail(focus); } }, [open, focus]);
+  useEffect(() => { setSaving(false); setMemo(''); setNote(null); }, [detail]);
 
+  const byId = useMemo(() => new Map((data?.items ?? []).map(i => [i.id, i])), [data]);
   if (!open) return null;
-  const subs = cat === 'all' ? [] : SHOP_SUBS[cat] ?? [];
-  const subIds = subs.find(x => x.label === sub)?.ids;
-  const base = tab === 'wish' ? SHOP_PRODUCTS.filter(p => wish.includes(p.id)) : SHOP_PRODUCTS.filter(p => (cat === 'all' || p.category === cat) && (!subIds || subIds.includes(p.id)));
-  const likes = (p: ShopProduct) => shopLikes(p.id) + (wish.includes(p.id) ? 1 : 0);
-  const shown = sort === 'new' ? [...base].reverse() : sort === 'popular' ? [...base].sort((a, b) => shopViews(b.id) - shopViews(a.id)) : [...base].sort((a, b) => likes(b) - likes(a));
+  const item = detail ? byId.get(detail) : undefined;
+  const savedIn = (id: string) => wish.entries.filter(e => e.itemId === id);
+  const disclosure = data?.disclosure.coupang;
 
-  const visit = (p: ShopProduct) => {
-    if (p.link) { window.open(p.link, '_blank', 'noopener,noreferrer'); return; }
-    setNote(p.id);
+  const save = () => {
+    if (!item) return;
+    setWish(w => w.entries.some(e => e.itemId === item.id && e.bucketId === bucketPick) ? w
+      : { ...w, entries: [...w.entries, { itemId: item.id, bucketId: bucketPick, memo: memo.trim().slice(0, MEMO_MAX), owned: false, addedAt: new Date().toISOString() }] });
+    logStore('save', item.id);
+    setSaving(false); setMemo('');
+    setNote(`'${wish.buckets.find(b => b.id === bucketPick)?.title ?? '바구니'}'에 담았어요`);
   };
 
+  const Tile = ({ it, big }: { it: StoreItem; big?: boolean }) => <div className={`wsx-tile ${big ? 'big' : ''}`}>
+    {it.imageUrl ? <img src={it.imageUrl} alt="" loading="lazy" /> : <span>{it.name}</span>}
+  </div>;
+
   return <div className="wellness-shop-backdrop" onClick={onClose}>
-    <section role="dialog" aria-label="섬 웰니스 가게" className="wellness-shop" onClick={e => e.stopPropagation()}>
+    <section role="dialog" aria-label="마이마이섬 셀렉트숍" className="wellness-shop wsx" onClick={e => e.stopPropagation()}>
       <header className="ws-head">
-        <div>
-          <h2>🛍️ 섬 웰니스 가게</h2>
-          <p>섬에서 쉬던 그 느낌, 집에서도 이어가요</p>
-        </div>
-        <button type="button" className="ws-close" onClick={onClose} aria-label="가게 닫기"><X size={18} /></button>
+        <div><h2>마이마이섬 셀렉트숍</h2><p>섬에서 먼저 입어 보고, 마음에 들면 담아 두기</p></div>
+        <button type="button" className="ws-close" onClick={onClose} aria-label="숍 닫기"><X size={18} /></button>
       </header>
-      <p className="ws-disclosure">{SHOP_DISCLOSURE}</p>
-      <div className="ws-tabs" role="tablist" aria-label="가게 코너">
-        <button type="button" role="tab" aria-selected={tab === 'wellness'} className={tab === 'wellness' ? 'on' : ''} onClick={() => setTab('wellness')}>🧖 웰니스</button>
-        <button type="button" role="tab" aria-selected={tab === 'travel'} className={tab === 'travel' ? 'on' : ''} onClick={() => setTab('travel')}>✈️ 여행 추천템</button>
-        <button type="button" role="tab" aria-selected={tab === 'wish'} className={tab === 'wish' ? 'on' : ''} onClick={() => setTab('wish')}>♡ 찜 {wish.length > 0 ? wish.length : ''}</button>
-      </div>
-      {tab === 'travel' ? <TravelPicks initialSpot={visitSpot?.id} onTravel={onTravel} /> : <>
-      {tab === 'wellness' && <div className="ws-chips" role="tablist" aria-label="상품 종류">
-        {SHOP_CATEGORIES.map(c => <button key={c.id} type="button" role="tab" aria-selected={cat === c.id} className={cat === c.id ? 'on' : ''} onClick={() => { setCat(c.id); setSub(null); }}>{c.label}</button>)}
-      </div>}
-      {tab === 'wellness' && subs.length > 1 && <div className="ws-subs" role="group" aria-label="세부 종류">
-        {[null, ...subs.map(x => x.label)].map(l => <button key={l ?? 'all'} type="button" aria-pressed={sub === l} className={sub === l ? 'on' : ''} onClick={() => setSub(l)}>{l ?? '모두'}</button>)}
-      </div>}
-      <div className="ws-sort" role="group" aria-label="정렬">
-        <span>{shown.length}개</span>
-        {([['new', '최신순'], ['popular', '인기순'], ['liked', '좋아요순']] as const).map(([id, l]) => <button key={id} type="button" aria-pressed={sort === id} className={sort === id ? 'on' : ''} onClick={() => setSort(id)}>{l}</button>)}
-      </div>
-      {tab === 'wish' && shown.length === 0 && <p className="ws-empty">마음에 드는 상품의 ♡를 누르면 여기 모여요.</p>}
-      <div className="ws-grid" ref={listRef}>
-        {shown.map(p => {
-          const wished = wish.includes(p.id);
-          return <article key={p.id} data-product={p.id} className={`ws-card ${focus === p.id ? 'focus' : ''}`}>
-            <div className="ws-tile" style={{ background: `radial-gradient(circle at 35% 30%, ${p.tint[0]} 0%, ${p.tint[1]} 85%)` }}>
-              {(p.image ?? sampleImage(p.id)) ? <img className="ws-photo" src={p.image ?? sampleImage(p.id)} alt="" loading="lazy" /> : hasProductArt(p.id) ? <span className="ws-art"><ProductArt id={p.id} /></span> : <span className="ws-emoji" aria-hidden="true">{p.emoji}</span>}
-              {p.badge && <span className="ws-badge">{p.badge}</span>}
-              <button type="button" className={`ws-wish ${wished ? 'on' : ''}`} aria-pressed={wished} aria-label={wished ? `${p.name} 찜 빼기` : `${p.name} 찜하기`} onClick={() => setWish(toggleWish(p.id))}>
-                <Heart size={15} fill={wished ? '#f28aa5' : 'none'} />
-              </button>
-              <span className="ws-likes" aria-label={`좋아요 ${likes(p)}개`}>♥ {likes(p).toLocaleString()}</span>
-            </div>
-            <h3>{p.name}</h3>
-            <p className="ws-blurb">{p.blurb}</p>
-            {p.link ? <strong className="ws-price ws-price-live">가격은 쿠팡에서 확인</strong> : p.price != null && <strong className="ws-price">{formatWon(p.price)} </strong>}
-            <button type="button" className="ws-visit" onClick={() => visit(p)}>쿠팡에서 보기 <ExternalLink size={13} /></button>
-            {note === p.id && <small role="status" className="ws-note">쿠팡 링크를 아직 연결하지 않았어요</small>}
-          </article>;
-        })}
-      </div>
+      {disclosure && !item && <p className="ws-disclosure">{disclosure}</p>}
+
+      {item ? <div className="wsx-detail">
+        <p className="ws-disclosure wsx-disc">{data!.disclosure[item.merchant]}</p>
+        <button type="button" className="wsx-back" onClick={() => setDetail(null)}><ChevronLeft size={16} />{tab === 'wish' ? '위시 바구니' : '진열대'}</button>
+        <Tile it={item} big />
+        <h3 className="wsx-name">{item.name}</h3>
+        <p className="wsx-comment">{item.comment}</p>
+        <p className="wsx-price">가격은 {MERCHANT_NAME[item.merchant]}에서 확인</p>
+        {(() => { const toy = toyFor(item.toyItemId); return toy && <p className="wsx-toy">게임 속 토이 버전 · {toy.name}{toy.kind === 'place' ? ' (섬에 놓는 가구)' : ''}</p>; })()}
+        <div className="wsx-actions">
+          {(() => { const toy = toyFor(item.toyItemId); return toy && toy.kind !== 'place' && <button type="button" className="wsx-try" onClick={() => { logStore('tryon', item.id); onTryOn(item); }}>캐릭터에게 입혀보기</button>; })()}
+          <button type="button" className={`wsx-save ${savedIn(item.id).length ? 'on' : ''}`} onClick={() => { setSaving(s => !s); setBucketPick(wish.buckets[0].id); }}>
+            <Heart size={15} fill={savedIn(item.id).length ? 'currentColor' : 'none'} />{savedIn(item.id).length ? '다른 바구니에도 담기' : '위시 바구니에 담기'}
+          </button>
+        </div>
+        {saving && <div className="wsx-form">
+          <input value={memo} maxLength={MEMO_MAX} onChange={e => setMemo(e.target.value)} placeholder="한 줄 메모 (예: 다음 달 월급날 살 거야)" aria-label="메모" />
+          <div className="wsx-buckets">{wish.buckets.map(b => <button key={b.id} type="button" className={bucketPick === b.id ? 'on' : ''} onClick={() => setBucketPick(b.id)}>{b.title}</button>)}</div>
+          <button type="button" className="wsx-confirm" onClick={save}>담기</button>
+        </div>}
+        {note && <p className="wsx-note" role="status">{note}</p>}
+        {savedIn(item.id).length > 0 && <p className="wsx-in">담긴 곳 · {savedIn(item.id).map(e => wish.buckets.find(b => b.id === e.bucketId)?.title).filter(Boolean).join(', ')}</p>}
+        {/* The outbound link sits apart from the game buttons, in a quieter style, and gives nothing. */}
+        <div className="wsx-out">
+          {item.sample ? <span className="wsx-out-off">예시 상품이에요 · 링크 연결 전</span>
+            : <button type="button" className="wsx-outlink" onClick={() => openRealProduct(item)}>진짜 상품 보기 <ArrowUpRight size={14} /></button>}
+          <small>{MERCHANT_NAME[item.merchant]} 페이지가 새 창으로 열려요. 실제 상품을 사도 게임 속 아이템이 생기지는 않아요.</small>
+        </div>
+      </div> : <>
+        <div className="ws-tabs" role="tablist" aria-label="숍 코너">
+          {([['shelf', '진열대'], ['travel', '여행 추천템'], ['wish', `위시 바구니${wish.entries.length ? ` ${wish.entries.length}` : ''}`]] as const).map(([id, l]) =>
+            <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{l}</button>)}
+        </div>
+        {tab === 'travel' && <TravelPicks initialSpot={visitSpot?.id} onTravel={onTravel} />}
+
+        {tab === 'shelf' && <div className="wsx-body">
+          {!data && <p className="ws-empty">진열대를 꺼내는 중…</p>}
+          {data && !data.items.length && <p className="ws-empty">새 진열대를 준비하고 있어요. 조금만 기다려 주세요.</p>}
+          {data?.sample && <p className="wsx-sample">관리자 미리보기 · store-items.json에 상품을 채우기 전 예시 진열대예요</p>}
+          {data?.themes.map(t => { const list = data.items.filter(i => i.themeIds.includes(t.id)); if (!list.length) return null;
+            return <section key={t.id} className="wsx-shelf">
+              <h3>{t.title}</h3><p>{t.subtitle}</p>
+              <div className="wsx-row">{list.map(i => <button key={i.id} type="button" className="wsx-card" onClick={() => setDetail(i.id)}>
+                <Tile it={i} />{savedIn(i.id).length > 0 && <Heart className="wsx-heart" size={14} fill="currentColor" />}
+                <b>{i.name}</b><small>{i.comment}</small>
+              </button>)}</div>
+            </section>; })}
+        </div>}
+
+        {tab === 'wish' && <div className="wsx-body">
+          <div className="wsx-buckets wsx-bucket-tabs">
+            {wish.buckets.map(b => <button key={b.id} type="button" className={bucketView === b.id ? 'on' : ''} onClick={() => setBucketView(b.id)}>{b.title} <em>{wish.entries.filter(e => e.bucketId === b.id).length}</em></button>)}
+            {newBucket == null ? <button type="button" className="wsx-add" onClick={() => setNewBucket('')}><Plus size={14} />새 바구니</button>
+              : <form className="wsx-newb" onSubmit={e => { e.preventDefault(); const t = newBucket.trim().slice(0, 14); if (!t) return; const id = `b${Date.now().toString(36)}`; setWish(w => ({ ...w, buckets: [...w.buckets, { id, title: t, emoji: '', createdAt: new Date().toISOString() }] })); setBucketView(id); setNewBucket(null); }}>
+                <input autoFocus value={newBucket} maxLength={14} onChange={e => setNewBucket(e.target.value)} placeholder="예: 발리 여행" aria-label="새 바구니 이름" /><button type="submit">만들기</button></form>}
+          </div>
+          {(() => { const list = wish.entries.filter(e => e.bucketId === bucketView);
+            return <>
+              {list.length === 0 && <p className="ws-empty">진열대에서 마음에 드는 걸 담아 보세요.</p>}
+              <ul className="wsx-list">{list.map(e => { const it = byId.get(e.itemId);
+                const patch = (p: Partial<typeof e>) => setWish(w => ({ ...w, entries: w.entries.map(x => x.itemId === e.itemId && x.bucketId === e.bucketId ? { ...x, ...p } : x) }));
+                return <li key={e.itemId} className={e.owned ? 'owned' : ''}>
+                  <button type="button" className="wsx-li-main" onClick={() => it && setDetail(it.id)} disabled={!it}>{it ? <Tile it={it} /> : <div className="wsx-tile" />}<b>{it?.name ?? '진열대에서 내려간 상품'}</b></button>
+                  <input className="wsx-memo" defaultValue={e.memo} maxLength={MEMO_MAX} placeholder="메모 남기기" aria-label="메모" onBlur={ev => ev.target.value !== e.memo && patch({ memo: ev.target.value.trim() })} />
+                  <div className="wsx-li-act">
+                    <button type="button" aria-pressed={e.owned} className={e.owned ? 'on' : ''} onClick={() => patch({ owned: !e.owned })}>{e.owned ? '샀어요 ✓' : '샀어요'}</button>
+                    <button type="button" aria-label="바구니에서 빼기" onClick={() => setWish(w => ({ ...w, entries: w.entries.filter(x => !(x.itemId === e.itemId && x.bucketId === e.bucketId)) }))}><Trash2 size={14} /></button>
+                  </div>
+                </li>; })}</ul>
+              {bucketView !== 'default' && <button type="button" className="wsx-delb" onClick={() => { setWish(w => ({ buckets: w.buckets.filter(b => b.id !== bucketView), entries: w.entries.filter(x => x.bucketId !== bucketView) })); setBucketView('default'); }}>이 바구니 지우기</button>}
+            </>; })()}
+        </div>}
       </>}
-      <footer className="ws-foot">구매와 배송·환불은 쿠팡에서 이뤄져요. 실제 상품을 사도 게임 속 아이템이 생기지는 않아요.</footer>
     </section>
   </div>;
 }

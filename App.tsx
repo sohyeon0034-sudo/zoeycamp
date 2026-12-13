@@ -27,6 +27,7 @@ import IslandStories from './components/IslandStories';
 import DuckStory from './components/DuckStory';
 import GameHUD from './components/GameHUD';
 import { isShopVisible, OPEN_SHOP_EVENT } from './services/wellnessShop';
+import { toyFor } from './services/wishStore';
 const WellnessShop = React.lazy(() => import('./components/WellnessShop'));
 import './ui.css';
 import { decorateFriendIsland, isFriendIslandTheme, LEGACY_ISLAND_NAMES, FRIEND_ISLAND_VERSION } from './services/friendIslands';
@@ -441,6 +442,21 @@ function App() {
     return () => window.removeEventListener(OPEN_SHOP_EVENT, onOpen);
   }, [shopVisible]);
   const closeShop = useCallback(() => setShop({ open: false }), []);
+  // Shop try-on: wear the toy version for a moment, then put her own look back.
+  const [tryOn, setTryOn] = useState<{ prev: GameState['avatar']; itemId: string; name: string } | null>(null);
+  const startTryOn = useCallback((item: import('./services/wishStore').StoreItem) => {
+    const toy = toyFor(item.toyItemId); if (!toy || toy.kind === 'place') return;
+    setGameState(prev => {
+      setTryOn(t => t ?? { prev: prev.avatar, itemId: item.id, name: item.name });
+      const a = prev.avatar;
+      const next = toy.kind === 'accessory' ? { ...a, accessories: a.accessories.includes(toy.id) ? a.accessories : [...a.accessories, toy.id] } : toy.kind === 'outfit' ? { ...a, outfit: toy.id as typeof a.outfit } : { ...a, shoes: toy.id as typeof a.shoes };
+      return { ...prev, avatar: next };
+    });
+    setShop({ open: false });
+  }, []);
+  const endTryOn = useCallback((back: boolean) => {
+    setTryOn(t => { if (t) { setGameState(prev => ({ ...prev, avatar: { ...t.prev, position: prev.avatar.position, rotation: prev.avatar.rotation, pose: prev.avatar.pose } })); if (back) setShop({ open: true, focus: t.itemId }); } return null; });
+  }, []);
   const [toast, setToast] = useState<string | null>(null);
   const [letterOpen, setLetterOpen] = useState(false);
   const [taste, setTaste] = useState<{ open: boolean; tab: TasteTab }>({ open: false, tab: 'books' });
@@ -1265,7 +1281,8 @@ function App() {
       <ShellShop game={gameState} setGame={setGameState} open={shellShopOpen} onClose={() => setShellShopOpen(false)} />
       <PhoneDetox game={gameState} setGame={setGameState} kind={phoneSheet} onClose={() => setPhoneSheet(null)} />
       <IslandJourney hideTriggers tutorialRequest={helpRequest} open={dockOpen} onClose={() => setDockOpen(false)} visiting={visiting} onTravel={travelTo} onHome={returnHome} onBoatChange={setBoatReady} onInvite={() => { setDockOpen(false); setInviteOpen(true); }} />
-      {shop.open && <React.Suspense fallback={null}><WellnessShop open focus={shop.focus} onClose={closeShop} visiting={visiting} onTravel={name => { closeShop(); travelTo(name); }} /></React.Suspense>}
+      {tryOn && !shop.open && <div className="tryon-pill" role="status"><span>{tryOn.name} 입어보는 중</span><button type="button" onClick={() => endTryOn(false)}>원래대로</button><button type="button" className="main" onClick={() => endTryOn(true)}>숍으로</button></div>}
+      {shop.open && <React.Suspense fallback={null}><WellnessShop open focus={shop.focus} onClose={closeShop} game={gameState} setGame={setGameState} onTryOn={startTryOn} visiting={visiting} onTravel={name => { closeShop(); travelTo(name); }} /></React.Suspense>}
       <FriendInvite open={inviteOpen} game={gameState} setGame={setGameState} onClose={() => setInviteOpen(false)} onOpenCode={openShared} visiting={visiting} />
       {runLeft > 0 && <div className="run-pill" role="status"><span>🏃 러닝 중</span><b>{Math.floor(runLeft / 60)}:{String(runLeft % 60).padStart(2, '0')}</b><button type="button" onClick={() => endRun(false)}>그만</button></div>}
       {toast && <div role="status" aria-live="polite" className="toast-bottom bg-teal-900 text-white px-4 py-3 rounded-2xl shadow-xl text-sm">{toast}</div>}
