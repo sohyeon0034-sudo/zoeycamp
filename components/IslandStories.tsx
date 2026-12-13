@@ -13,7 +13,7 @@ const CHAPTERS = [
   { title: '아무것도 안 해도 좋은 날', icon: '🌅', letter: '오늘은 새로운 일을 하지 않아도 좋아. 노을 앞에 앉아 여기서 보낸 시간을 떠올려봐. 네 속도를 조금 찾은 것 같아.', task: '노을 시간에 내 섬에서 앉거나 누워 쉬기', event: 'sunsetRest', reward: 'bali_daybed', rewardName: '나를 위한 데이베드', note: '일을 끝낸 내가 아니라, 그냥 나로 있어도 괜찮았다.' },
 ];
 
-export default function IslandStories({ game, setGame, visiting, openRequest = 0, hideTrigger = false }: { openRequest?: number; hideTrigger?: boolean; game: GameState; setGame: React.Dispatch<React.SetStateAction<GameState>>; visiting: string | null }) {
+export default function IslandStories({ game, setGame, visiting, openRequest = 0, hideTrigger = false, onHelp }: { onHelp?: () => void; openRequest?: number; hideTrigger?: boolean; game: GameState; setGame: React.Dispatch<React.SetStateAction<GameState>>; visiting: string | null }) {
   const [open, setOpen] = useState(false);
   const [album, setAlbum] = useState(false);
   useEffect(() => { if (openRequest) { setOpen(true); setAlbum(false); } }, [openRequest]);
@@ -54,7 +54,7 @@ export default function IslandStories({ game, setGame, visiting, openRequest = 0
     </button>}
     {open && <div className="absolute inset-0 z-30 bg-slate-900/30 flex items-center justify-center p-4" onClick={() => setOpen(false)}>
       <section role="dialog" aria-modal="true" aria-label="나를 위한 작은 휴가" onClick={e => e.stopPropagation()} className="w-full max-w-md max-h-[82vh] overflow-auto bg-[#fffaf0] rounded-3xl shadow-2xl p-6">
-        <div className="flex justify-between items-center"><h2 className="font-black text-teal-900">나를 위한 작은 휴가</h2><button type="button" className="dialog-close" aria-label="이야기 닫기" onClick={() => setOpen(false)}>✕</button></div>
+        <div className="flex justify-between items-center"><h2 className="font-black text-teal-900">나를 위한 작은 휴가</h2><span className="flex-1" />{onHelp && <button type="button" className="story-help" onClick={() => { setOpen(false); onHelp(); }}>💡 도움말</button>}<button type="button" className="dialog-close" aria-label="이야기 닫기" onClick={() => setOpen(false)}>✕</button></div>
         <div className="mt-3" onClick={e => { if ((e.target as HTMLElement).closest('[data-story-open]')) setOpen(false); }}><DuckStoryList game={game} setGame={setGame} /></div>
         <div className="flex gap-2 my-4"><button onClick={() => setAlbum(false)} className={`px-4 py-2 rounded-full text-sm ${!album ? 'bg-teal-800 text-white' : 'bg-white'}`}>✉️ 오늘의 편지</button><button onClick={() => setAlbum(true)} className={`px-4 py-2 rounded-full text-sm ${album ? 'bg-teal-800 text-white' : 'bg-white'}`}>📔 추억 앨범 · {memories.length}</button></div>
         {album ? <div className="space-y-3">{memories.length === 0 && <p className="text-sm text-slate-500 py-6">작은 휴식을 즐기면 여기에 추억 카드가 쌓여요.</p>}{memories.map(m => <article key={m.chapter} className="bg-white rounded-2xl p-4 border border-amber-100"><span className="text-2xl">{CHAPTERS[m.chapter - 1]?.icon}</span><h3 className="font-bold text-teal-900 my-2">{m.chapter}. {m.title}</h3><p className="text-sm text-slate-600 leading-6">{m.note}</p><p className="text-xs text-slate-400 mt-3">{new Date(m.createdAt).toLocaleDateString('ko-KR')} · {m.weather} · {m.time}</p></article>)}</div> : chapter ? <>

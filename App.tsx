@@ -1157,7 +1157,7 @@ function App() {
       </div>
 
       {saveStatus === 'saved' && <div role="status" aria-live="polite" className="toast-bottom toast-pill bg-emerald-800 text-white px-5 py-3 rounded-full shadow-lg text-sm font-bold">✓ 저장 완료! 편안한 순간을 담았어요.</div>}
-      <IslandStories game={gameState} setGame={setGameState} visiting={visiting} openRequest={storyRequest} hideTrigger />
+      <IslandStories game={gameState} setGame={setGameState} visiting={visiting} openRequest={storyRequest} hideTrigger onHelp={() => { resetOverlayState(); setHelpRequest(n => n + 1); }} />
       <DuckStory game={gameState} setGame={setGameState} visiting={visiting} />
       <RetreatActivities game={gameState} setGame={setGameState} selectedId={activityItemId} onClose={() => setActivityItemId(null)} />
       <TableCookPanel game={gameState} setGame={setGameState} />

@@ -39,8 +39,6 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
     { label: '생활', emoji: '🏠', action: onLife, active: !editing },
     { label: '꾸미기', emoji: '🛠️', action: onBuild, active: editing },
     { label: '이야기', emoji: '📖', action: onStory },
-    { label: '여행', emoji: '🗺️', action: onTravel },
-    { label: '도움말', emoji: '💡', action: onHelp },
   ];
   const statsBlock = statsOpen ? <div className="island-needs" role="group" aria-label="캐릭터 상태">
       <div className="need" title="휴식: 시간이 지나면 조금씩 줄어요. 온천·사우나·요가·튜브로 채워요."><span aria-hidden="true">🌿</span><span className="need-label">휴식</span><span className="need-bar" role="progressbar" aria-label="휴식" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rest}><i style={{ width: `${rest}%`, background: rest < 25 ? '#e0896b' : '#76ab7d' }} /></span><span className="need-value">{rest}/100</span></div>
@@ -62,7 +60,6 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
       {statsBlock}
       </div>
       <div className="island-utilities relative">
-        {onShop && <button className="round-button" onClick={onShop} aria-label="웰니스 가게" title="섬 웰니스 가게"><span aria-hidden="true" style={{ fontSize: 20 }}>🛍️</span></button>}
         <button className={`round-button ${settingsOpen ? 'selected' : ''}`} onClick={() => setSettingsOpen(o => !o)} aria-label="설정" aria-expanded={settingsOpen}><Settings size={22} strokeWidth={2.4} /></button>
         {settingsOpen && <section className="hud-window settings-window" role="dialog" aria-label="설정">
           <div className="hud-window-title"><span>설정</span><button onClick={() => setSettingsOpen(false)} aria-label="설정 닫기"><X size={15} /></button></div>
@@ -92,6 +89,7 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
             {onDance && DANCES.map(d => <button key={d.id} role="menuitem" disabled={isBusy(game)} onClick={() => { setDanceOpen(false); onDance(d.id); }}><span aria-hidden="true">{d.icon}</span>{d.name}</button>)}
           </div>}
         </div>}
+        {!editing && onShop && <button className="dock-button dock-shop" onClick={onShop} aria-label="웰니스 가게"><i className="dock-emoji" aria-hidden="true">🛍️</i><span>쇼핑</span></button>}
       </nav>
       {visiting && <button className="return-home" onClick={onHome}><Home size={17} />내 섬으로</button>}
     </footer>

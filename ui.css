@@ -370,3 +370,96 @@ button:focus-visible, input:focus-visible { outline:3px solid #6ca98c; outline-o
 .tp-check.on { background:var(--ac-green); color:#fff; }
 .ws-card.tp-done { opacity:.72; }
 .tp-empty { margin-top:10px; font-size:12px; color:var(--ac-brown-soft); text-align:center; }
+
+/* =====================================================================
+   Easy-to-read UI (2026-12): Korean system sans in place of the rounded display font,
+   dark ink on white cards, bolder labels, dark main buttons. Comes last on purpose.
+   ===================================================================== */
+:root {
+  --rd-ink: #191f28; --rd-sub: #4e5968; --rd-faint: #8b95a1; --rd-line: #e5e8eb; --rd-fill: #f2f4f6;
+  --rd-main: #333d4b; --rd-accent: #2f9e6b; --rd-accent-soft: #e6f6ee;
+  --rd-font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
+  --rd-card: 0 6px 24px rgba(25, 31, 40, .10);
+}
+.game-hud, .game-hud button, .game-hud input, .action-menu, .emote-menu, .cooking-bubble, .toast-bottom, .island-editor, .island-editor button,
+.wellness-shop-backdrop, .wellness-shop button, [role="dialog"], [role="dialog"] button { font-family: var(--rd-font) !important; letter-spacing: -0.02em; }
+.game-hud { color: var(--rd-ink); }
+
+/* Top bar */
+.profile-card, .res-pill, .round-button { background: rgba(255, 255, 255, .96) !important; border: 0 !important; box-shadow: var(--rd-card) !important; color: var(--rd-ink) !important; }
+.profile-body strong { font-size: 15px; font-weight: 700; color: var(--rd-ink); }
+.profile-gauge em { font-size: 11px; font-weight: 600; color: var(--rd-sub); font-style: normal; }
+.res-pill b { font-size: 16px; font-weight: 700; color: var(--rd-ink); }
+.island-needs { background: #fff !important; border: 0 !important; box-shadow: var(--rd-card) !important; color: var(--rd-ink) !important; }
+.need-label, .need-value { font-weight: 600; }
+
+/* Bottom nav: white bar, icons in soft grey circles, clear labels */
+.island-dock { background: #fff !important; border: 0 !important; border-radius: 28px !important; padding: 8px 6px !important; gap: 2px !important; box-shadow: 0 -2px 0 rgba(255,255,255,.6), 0 8px 30px rgba(25, 31, 40, .16) !important; }
+.island-dock .dock-button { background: transparent !important; box-shadow: none !important; border-radius: 18px !important; min-height: 64px; gap: 4px !important; color: var(--rd-sub) !important; }
+.island-dock .dock-button span { font-size: 12px; font-weight: 600; line-height: 1.1; }
+.island-dock .dock-button:hover { background: var(--rd-fill) !important; }
+.island-dock .dock-emoji { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--rd-fill); font-size: 22px; line-height: 1; filter: none; }
+.island-dock .dock-button.active { background: transparent !important; color: var(--rd-ink) !important; box-shadow: none !important; }
+.island-dock .dock-button.active span { font-weight: 800; }
+.island-dock .dock-button.active .dock-emoji { background: var(--rd-accent-soft); box-shadow: inset 0 0 0 2px var(--rd-accent); }
+.island-dock .dock-button:active { transform: scale(.94); }
+
+/* Choice menus (emotes, item actions): white sheet, grey rows, dark bold text */
+.emote-menu, .action-menu { background: #fff !important; border: 0 !important; border-radius: 22px !important; padding: 8px !important; box-shadow: 0 10px 34px rgba(25, 31, 40, .18) !important; }
+.emote-menu button, .action-menu button { background: var(--rd-fill) !important; color: var(--rd-ink) !important; box-shadow: none !important; border-radius: 14px !important; font-size: 15px !important; font-weight: 600 !important; min-height: 48px; }
+.emote-menu button:hover, .action-menu button:hover { background: #e8ebee !important; }
+.emote-menu button:disabled, .action-menu button:disabled { color: var(--rd-faint) !important; }
+
+/* Toasts: a white pill with dark text */
+.toast-bottom { background: #fff !important; color: var(--rd-ink) !important; border: 0 !important; box-shadow: 0 8px 28px rgba(25, 31, 40, .16) !important; font-weight: 600; }
+.toast-bottom::after { background: #fff; border: 0; }
+.cooking-bubble { background: #fff !important; border: 0 !important; color: var(--rd-ink) !important; box-shadow: var(--rd-card) !important; }
+.cooking-bubble::after { background: #fff; }
+
+/* Main buttons: dark and solid, like 확인 / 나가기 */
+.finish-edit, .ws-visit, .rd-main { background: var(--rd-main) !important; color: #fff !important; border: 0 !important; box-shadow: none !important; font-weight: 700 !important; }
+.finish-edit small { color: rgba(255,255,255,.7); }
+.return-home { background: #fff !important; color: var(--rd-ink) !important; border: 0 !important; box-shadow: var(--rd-card) !important; font-weight: 700; }
+.dialog-close, .ws-close { background: var(--rd-fill) !important; color: var(--rd-sub) !important; box-shadow: none !important; }
+
+/* Settings window */
+.hud-window { background: #fff !important; border: 0 !important; box-shadow: 0 12px 40px rgba(25, 31, 40, .2) !important; }
+.hud-window-title { background: #fff !important; color: var(--rd-ink) !important; font-size: 18px; font-weight: 800; justify-content: flex-start; padding: 16px 18px 6px; }
+.hud-window-title button { background: var(--rd-fill) !important; color: var(--rd-sub) !important; }
+.settings-rows > button, .settings-music > button, .settings-slider { background: var(--rd-fill) !important; box-shadow: none !important; color: var(--rd-ink) !important; font-weight: 600; }
+.settings-rows em, .settings-slider em { color: var(--rd-sub) !important; font-weight: 500; }
+
+/* Decorate panel */
+.island-editor > div { background: #fff !important; box-shadow: 0 12px 40px rgba(25, 31, 40, .2) !important; color: var(--rd-ink) !important; }
+.island-editor > div > div:first-child { background: #fff !important; color: var(--rd-ink) !important; border-bottom: 1px solid var(--rd-line) !important; }
+.island-editor > div > div:first-child h2 { color: var(--rd-ink) !important; font-size: 18px; font-weight: 800; }
+.island-editor > div > div:first-child button { color: var(--rd-sub) !important; }
+.island-editor .panel-done-button { background: var(--rd-main) !important; color: #fff !important; box-shadow: none; font-weight: 700; }
+.island-editor .grid > button { background: var(--rd-fill) !important; box-shadow: none !important; color: var(--rd-ink); font-weight: 600; }
+.catalog-search { border: 0 !important; background: var(--rd-fill) !important; color: var(--rd-ink) !important; }
+.catalog-filters button { background: var(--rd-fill) !important; color: var(--rd-sub) !important; box-shadow: none !important; font-weight: 600 !important; }
+.catalog-filters button.active { background: var(--rd-ink) !important; color: #fff !important; box-shadow: none !important; }
+
+/* Wellness shop */
+.wellness-shop { background: #fff !important; color: var(--rd-ink) !important; border: 0 !important; box-shadow: 0 -8px 40px rgba(25, 31, 40, .2) !important; }
+.ws-head h2 { font-size: 22px; font-weight: 800; }
+.ws-head p, .ws-blurb, .ws-foot, .tp-places { color: var(--rd-sub) !important; }
+.ws-disclosure { background: var(--rd-fill) !important; color: var(--rd-sub) !important; }
+.ws-tabs { background: var(--rd-fill) !important; }
+.ws-tabs button { color: var(--rd-faint) !important; font-weight: 600; }
+.ws-tabs button.on { color: var(--rd-ink) !important; box-shadow: 0 2px 8px rgba(25,31,40,.08) !important; font-weight: 700; }
+.ws-chips button, .tp-when button { background: var(--rd-fill) !important; box-shadow: none !important; color: var(--rd-sub) !important; font-weight: 600; }
+.ws-chips button.on, .tp-when button.on { background: var(--rd-ink) !important; color: #fff !important; }
+.ws-card, .tp-spot { box-shadow: none !important; border: 1px solid var(--rd-line); }
+.ws-card h3, .tp-spot h3, .tp-group h4 { font-weight: 700 !important; color: var(--rd-ink); }
+.ws-price { font-weight: 800 !important; color: var(--rd-ink) !important; }
+
+/* Stories dialog: help shortcut in its header */
+.story-help { padding: 7px 12px; margin-right: 8px; border-radius: 999px; background: var(--rd-fill); color: var(--rd-ink); font-size: 13px; font-weight: 700; }
+
+/* Resting inside a tent: small white sheet with a dark exit button, above the bottom nav */
+.tent-sheet { position: absolute; left: 12px; right: 12px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 92px); z-index: 25; margin: 0 auto; max-width: 440px; display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 18px; border-radius: 22px; background: #fff; box-shadow: 0 10px 34px rgba(25, 31, 40, .18); font-family: var(--rd-font); }
+.tent-sheet-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tent-sheet-title strong { font-size: 16px; font-weight: 800; color: var(--rd-ink); }
+.tent-sheet-title small { font-size: 12px; color: var(--rd-sub); }
+.tent-exit { flex: none; padding: 12px 22px; border-radius: 14px; font-size: 15px; }

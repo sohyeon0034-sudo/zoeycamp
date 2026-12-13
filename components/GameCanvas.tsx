@@ -2032,7 +2032,7 @@ const useComfort = () => {
     useEffect(() => { const on = () => setC(readComfort()); window.addEventListener('zc-comfort', on); return () => window.removeEventListener('zc-comfort', on); }, []);
     return c;
 };
-const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, editFocus = null, dressFocus = false }: { dressFocus?: boolean,  playerRef: React.RefObject<THREE.Group>, controlsRef: React.RefObject<any>, isEditMode?: boolean, focus?: CameraFocus, editFocus?: [number, number, number] | null }) => {
+const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, editFocus = null, dressFocus = false, interior = null }: { interior?: { x: number; z: number; s: number; fromBack?: boolean } | null, dressFocus?: boolean,  playerRef: React.RefObject<THREE.Group>, controlsRef: React.RefObject<any>, isEditMode?: boolean, focus?: CameraFocus, editFocus?: [number, number, number] | null }) => {
   const editGoal = useRef<THREE.Vector3 | null>(null);
   const editKey = editFocus ? editFocus.join(',') : '';
   useEffect(() => { editGoal.current = editFocus ? new THREE.Vector3(editFocus[0], 0.6, editFocus[2]) : null; }, [editKey]);
@@ -2046,6 +2046,9 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
   const glide = useRef(0);
   const lastDrag = useRef(0);
   const underMin = useRef(0);
+  // Resting in a tent: the view slips inside (just in from the door, looking at the bed), then glides back out.
+  const inside = useRef<{ off: THREE.Vector3; fov: number; minD: number } | null>(null);
+  const leaving = useRef<{ off: THREE.Vector3; fov: number; minD: number } | null>(null);
   const focusKey = focus ? `${focus.point?.join(',') ?? 'p'}:${focus.dist}:${focus.elev ?? ''}` : '';
   const lastKey = useRef('');
   const hooked = useRef<any>(null);
@@ -2116,6 +2119,36 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
       }
       controls.update?.();
       return;
+    }
+    const cam = state.camera as THREE.PerspectiveCamera;
+    if (interior) {
+        if (!inside.current) { inside.current = { off: cam.position.clone().sub(controls.target), fov: cam.fov, minD: controls.minDistance }; leaving.current = null; }
+        controls.enabled = false;
+        controls.minDistance = 0.05;
+        const k = 1 - Math.exp(-dt * 2.2), sc = interior.s;
+        // Sitting faces the door, so look from the back wall (her face, with the view out the door behind);
+        // lying or asleep, look in from just inside the door toward the bed.
+        if (interior.fromBack) { tmpC.set(interior.x - 0.35 * sc, 1.1 * sc, interior.z - 1.2 * sc); tmpT.set(interior.x + 0.05 * sc, 0.6 * sc, interior.z + 0.7 * sc); }
+        else { tmpC.set(interior.x - 0.15 * sc, 1.15 * sc, interior.z + 1.45 * sc); tmpT.set(interior.x + 0.3 * sc, 0.5 * sc, interior.z - 0.55 * sc); }
+        cam.position.lerp(tmpC, k); controls.target.lerp(tmpT, k);
+        // Controls are off in here, so they no longer aim the camera: aim it ourselves.
+        cam.lookAt(controls.target);
+        if (Math.abs(cam.fov - 74) > 0.05) { cam.fov = THREE.MathUtils.lerp(cam.fov, 74, k); cam.updateProjectionMatrix(); }
+        prevPos.current.copy(currentPos);
+        return;
+    }
+    if (inside.current) {
+        leaving.current = inside.current; inside.current = null;
+        controls.enabled = true;
+        controls.target.set(currentPos.x, currentPos.y + 1, currentPos.z);
+        prevPos.current.copy(currentPos);
+    }
+    if (leaving.current) {
+        const L = leaving.current, k = 1 - Math.exp(-dt * 2.5);
+        tmpC.copy(controls.target).add(L.off);
+        cam.position.lerp(tmpC, k);
+        cam.fov = THREE.MathUtils.lerp(cam.fov, L.fov, k); cam.updateProjectionMatrix();
+        if (cam.position.distanceTo(tmpC) < 0.05) { cam.position.copy(tmpC); cam.fov = L.fov; cam.updateProjectionMatrix(); controls.minDistance = L.minD; leaving.current = null; }
     }
     // Any drag/pinch/wheel by the player cancels the glide right away.
     if (hooked.current !== controls) { hooked.current = controls; controls.addEventListener('start', () => { glide.current = 0; lastDrag.current = performance.now(); }); }
@@ -5689,6 +5722,7 @@ const GameCanvas = ({
         return () => window.clearTimeout(id);
     }, [snorkeling]);
     const diveOn = snorkeling && diving;
+    const interiorTent: TentState | undefined = !isEditMode && gameState.cameraMode === 'TENT_INTERIOR' ? gameState.tents.find((t: TentState) => t.id === gameState.restingTentId) : undefined;
     useEffect(() => { dive.on = diveOn; dive.cx = gameState.avatar.position[0]; dive.cz = gameState.avatar.position[2]; return () => { dive.on = false; }; }, [diveOn, gameState.avatar.position]);
     useEffect(() => { dive.deep = diveOn && deepDive; }, [diveOn, deepDive]);
     // A short blue fade hides the jump between the surface and the deep.
@@ -6970,7 +7004,7 @@ const GameCanvas = ({
 
                     {!isEditMode && moveTarget && <MoveMarker position={getGroundedPosition(moveTarget)} />}
 
-                    <CameraController playerRef={playerRef} controlsRef={controlsRef} isEditMode={isEditMode} focus={cameraFocus} dressFocus={dressFocus} editFocus={isEditMode && selectedItemId ? (gameState.placedItems.find((i: GameItem) => i.id === selectedItemId)?.position ?? null) : null} />
+                    <CameraController playerRef={playerRef} controlsRef={controlsRef} isEditMode={isEditMode} interior={interiorTent ? { x: interiorTent.position[0], z: interiorTent.position[2], s: getTentScale(interiorTent.size), fromBack: gameState.avatar.pose === 'SIT' } : null} focus={cameraFocus} dressFocus={dressFocus} editFocus={isEditMode && selectedItemId ? (gameState.placedItems.find((i: GameItem) => i.id === selectedItemId)?.position ?? null) : null} />
                     {gooseTarget && <GooseDelivery target={gooseTarget} onDone={() => setGooseTarget(null)} onDrop={() => {
                         const bp = GIFT_ITEMS[0];
                         localStorage.setItem('zoey-cake-year', String(new Date().getFullYear()));
@@ -7010,6 +7044,10 @@ const GameCanvas = ({
             {diveOn && <div className="pointer-events-none absolute inset-0 z-[5]" aria-hidden="true" style={{ background: deepDive
                 ? 'radial-gradient(ellipse at 50% 40%, rgba(40,140,255,0.14) 0%, rgba(10,70,190,0.32) 70%, rgba(5,40,130,0.55) 100%)'
                 : 'linear-gradient(to bottom, rgba(220,250,255,0.18) 0%, rgba(60,170,255,0.06) 30%, rgba(20,110,210,0.22) 75%, rgba(10,70,170,0.4) 100%)' }} />}
+            {interiorTent && <div className="tent-sheet" role="region" aria-label="텐트에서 쉬는 중">
+                <div className="tent-sheet-title"><strong>🏕️ 텐트에서 쉬는 중</strong><small>{gameState.avatar.pose === 'NAP' ? '포근하게 자는 중이에요' : '바깥 소리를 들으며 쉬고 있어요'}</small></div>
+                <button type="button" className="tent-exit rd-main" onClick={() => applyActionPose('IDLE', [interiorTent.position[0], 0, interiorTent.position[2] + 2.2 * getTentScale(interiorTent.size)])}>나가기</button>
+            </div>}
             {gameState.activityJob?.activityId === 'uke' && <UkuleleAudio songId={gameState.activityJob.courseId} />}
         </div>
     );
