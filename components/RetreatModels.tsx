@@ -117,7 +117,10 @@ export const COOKWARE: Record<string, string> = {
   drip: 'kettle', latte: 'kettle', hot_choco: 'stockpot', iced_choco: 'board', tea_green: 'kettle', tea_chamomile: 'kettle', tea_earl: 'kettle', tea_hibiscus: 'kettle',
   riceball: 'board', med_salad: 'board', kimbap: 'board', bento: 'board', tuna_sushi: 'board', spam_musubi: 'grill',
   cookies: 'tray', cake: 'mixbowl', pizza: 'pizzastone',
+  steamed_rice: 'stockpot', grape_juice: 'board', wine_glass: 'board',
 };
+/** Cookware for a recipe; anything not listed is made on the cutting board, so nothing is ever cooked over an empty burner. */
+export const cookwareFor = (recipe: string) => COOKWARE[recipe] ?? 'board';
 
 /** Ring of gas flame under a pan. */
 function BurnerFlame() {
@@ -289,7 +292,7 @@ function KitchenStyleDecor({ style }: { style: string }) {
 function OutdoorKitchen({ recipe, meal, stationId, style = 'island' }: { recipe?: string; meal?: string; stationId?: string; style?: string }) {
   const P = KITCHEN_PALETTE[style] ?? KITCHEN_PALETTE.island;
   const burners: Array<[number, number]> = [[0.45, -0.15], [0.85, -0.15], [0.45, 0.17], [0.85, 0.17]];
-  const ware = recipe ? COOKWARE[recipe] : undefined;
+  const ware = recipe ? cookwareFor(recipe) : undefined;
   const onBoard = ware === 'board';
   return <group>
     {/* Kitchen island: sage cabinets, a white marble top with waterfall ends and a breakfast-bar overhang at the back */}

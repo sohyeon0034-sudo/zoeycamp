@@ -1,4 +1,5 @@
 import { PAINT_SCENES, paintingDataUrl } from './paintings';
+import { TEAS } from './tea';
 import { SODAS } from '../components/SodaCooler';
 import { ICEBOX_DRINKS } from './iceboxDrinks';
 import { CUP_RECIPES, INGREDIENT_ICONS, RECIPES, STARTER_PANTRY, saunaScale } from './retreatActivities';
@@ -824,6 +825,25 @@ export const QUICK_ACTIONS: Record<string, QuickAction> = {
   lantern: { label: '랜턴 불빛 보며 불멍', icon: '🏮', seconds: 10, pose: 'MEDITATE', dist: 0.7, rest: 12, message: '🏮 일렁이는 불빛에 마음이 차분해졌어요' },
   candle: { label: '촛불 앞에서 쉬기', icon: '🕯️', seconds: 10, pose: 'MEDITATE', dist: 0.6, rest: 12, message: '🕯️ 은은한 촛불처럼 마음이 따뜻해요' },
 };
+
+TIMED_ACTIVITIES.push({
+  id: 'tea',
+  // Started from the table menu ("차 내려 마시기"): kettle → teapot → cup → sip, all on the table.
+  stationItemIds: [...TABLE_ITEM_IDS],
+  pose: 'EAT',
+  verb: '티타임',
+  courses: TEAS.map(t => ({ id: t.id, name: t.name, icon: t.icon, seconds: 26, motion: '차를 내리는 중', description: `${t.note} · 휴식 +14` })),
+  placeAvatar: station => {
+    const a = station.rotation[1];
+    const depth = PICNIC_TABLE_IDS.includes(station.itemId) ? 0.8 : 0.7;
+    return { position: [station.position[0] - Math.sin(a) * depth, 0, station.position[2] - Math.cos(a) * depth], rotation: [0, a, 0] };
+  },
+  returnAvatar: station => inFront(station, -1.5),
+  complete: (prev, course, _station, _roll, now) => ({
+    patch: { stats: addRest(prev, 14, now), storyEvents: { ...prev.storyEvents, teaTime: true } },
+    message: `${course.icon} ${course.name} 한 잔, 마음까지 따뜻해졌어요 · 휴식 +14`,
+  }),
+});
 
 TIMED_ACTIVITIES.push({
   id: 'quick',

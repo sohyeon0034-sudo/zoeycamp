@@ -39,7 +39,7 @@ import { CuteUmbrellaCanopy, CuteUmbrellaHandle, CozyItem, COZY_ITEM_IDS, Lively
 import { GIFT_ITEMS } from '../constants';
 import { saunaScale } from '../services/retreatActivities';
 import { CUP_RECIPES, TEA_COLORS } from '../services/retreatActivities';
-import { COOKWARE, FishBread, FoodModel, GradientGlass, RetreatModel, UkuleleModel } from './RetreatModels';
+import { COOKWARE, cookwareFor, FishBread, FoodModel, GradientGlass, RetreatModel, UkuleleModel } from './RetreatModels';
 import { slidePoint, SLIDE_TOP } from './SeaSlide';
 import { SELFCARE_COLORS } from './SelfCareBath';
 import { CraftGoodModel } from './CraftTable';
@@ -71,6 +71,8 @@ import { DoorOpen } from 'lucide-react';
 // --- Constants ---
 const MOVEMENT_SPEED = 5.2;
 import { runSession, sampleRun } from '../services/running';
+import { teaProgress, teaSession, teaStage } from '../services/tea';
+import TeaSet from './TeaSet';
 const ISLAND_RADIUS = 22;
 // Walk all the way down the beach to the wet sand, just short of the waterline (ISLAND_RADIUS + 1.9).
 const WALK_LIMIT = ISLAND_RADIUS + 1.4;
@@ -2109,8 +2111,8 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
   const lastDrag = useRef(0);
   const underMin = useRef(0);
   // Resting in a tent: the view slips inside (just in from the door, looking at the bed), then glides back out.
-  const inside = useRef<{ off: THREE.Vector3; fov: number; minD: number } | null>(null);
-  const leaving = useRef<{ off: THREE.Vector3; fov: number; minD: number } | null>(null);
+  const inside = useRef<{ off: THREE.Vector3; fov: number; minD: number; maxD: number; settled: boolean; at: number } | null>(null);
+  const leaving = useRef<{ off: THREE.Vector3; fov: number; minD: number; maxD: number } | null>(null);
   const focusKey = focus ? `${focus.point?.join(',') ?? 'p'}:${focus.dist}:${focus.elev ?? ''}` : '';
   const lastKey = useRef('');
   const hooked = useRef<any>(null);
@@ -2121,7 +2123,10 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
   const plan = useRef<{ t0: THREE.Vector3; t1: THREE.Vector3; r0: number; r1: number; yaw0: number; yaw1: number; e0: number; e1: number } | null>(null);
   const tmpT = useMemo(() => new THREE.Vector3(), []);
   const tmpC = useMemo(() => new THREE.Vector3(), []);
-  useFrame((state, dt) => {
+  useFrame((state, rawDt) => {
+    // A slow frame (new models compiling when cooking starts, a phone hiccup) must not make the camera jump:
+    // cap the step so the move just carries on smoothly afterwards.
+    const dt = Math.min(rawDt, 1 / 30);
     if (!playerRef.current || !controlsRef.current) return;
     
     // In edit mode the player moves the view themselves; picking an item glides it into view,
@@ -2202,17 +2207,28 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
     }
     const cam = state.camera as THREE.PerspectiveCamera;
     if (interior) {
-        if (!inside.current) { inside.current = { off: cam.position.clone().sub(controls.target), fov: cam.fov, minD: controls.minDistance }; leaving.current = null; }
+        if (!inside.current) { inside.current = { off: cam.position.clone().sub(controls.target), fov: cam.fov, minD: controls.minDistance, maxD: controls.maxDistance, settled: false, at: performance.now() }; leaving.current = null; }
+        const k = 1 - Math.exp(-dt * 2.2), sc = interior.s;
+        // Once the view has slipped in, hand it back: drag to look around, pinch to move closer or back,
+        // kept inside the tent by a short distance range around the bed.
+        if (inside.current.settled) {
+            controls.enabled = true;
+            controls.minDistance = 0.25 * sc;
+            controls.maxDistance = 1.6 * sc;
+            if (Math.abs(cam.fov - 74) > 0.05) { cam.fov = THREE.MathUtils.lerp(cam.fov, 74, k); cam.updateProjectionMatrix(); }
+            prevPos.current.copy(currentPos);
+            return;
+        }
         controls.enabled = false;
         controls.minDistance = 0.05;
-        const k = 1 - Math.exp(-dt * 2.2), sc = interior.s;
         // Sitting faces the door, so look from the back wall (her face, with the view out the door behind);
         // lying or asleep, look in from just inside the door toward the bed.
         if (interior.fromBack) { tmpC.set(interior.x - 0.35 * sc, 1.1 * sc, interior.z - 1.2 * sc); tmpT.set(interior.x + 0.05 * sc, 0.6 * sc, interior.z + 0.7 * sc); }
         else { tmpC.set(interior.x - 0.15 * sc, 1.15 * sc, interior.z + 1.45 * sc); tmpT.set(interior.x + 0.3 * sc, 0.5 * sc, interior.z - 0.55 * sc); }
         cam.position.lerp(tmpC, k); controls.target.lerp(tmpT, k);
-        // Controls are off in here, so they no longer aim the camera: aim it ourselves.
+        // Controls are off while gliding in, so they no longer aim the camera: aim it ourselves.
         cam.lookAt(controls.target);
+        if (cam.position.distanceTo(tmpC) < 0.08 && controls.target.distanceTo(tmpT) < 0.08) inside.current.settled = true;
         if (Math.abs(cam.fov - 74) > 0.05) { cam.fov = THREE.MathUtils.lerp(cam.fov, 74, k); cam.updateProjectionMatrix(); }
         prevPos.current.copy(currentPos);
         return;
@@ -2220,6 +2236,7 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
     if (inside.current) {
         leaving.current = inside.current; inside.current = null;
         controls.enabled = true;
+        controls.maxDistance = leaving.current.maxD;
         controls.target.set(currentPos.x, currentPos.y + 1, currentPos.z);
         prevPos.current.copy(currentPos);
     }
@@ -3250,7 +3267,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         const hasManualInput = isForward || isBackward || isLeft || isRight || isJump;
         wantsJump = isJump;
 
-        const applySteeredMove = (dir: THREE.Vector3) => {
+        // ghost: the auto jog loop goes straight through furniture so a run never gets stuck on something.
+        const applySteeredMove = (dir: THREE.Vector3, ghost = false) => {
             if (dir.lengthSq() === 0) return { moved: false, moveVec: tempVec.set(0, 0, 0) };
             const desiredDir = dir.clone().normalize();
             const stepSize = MOVEMENT_SPEED * (avatar.pose === 'RIDE' ? 1.65 : !isPartner && runSession.active ? 0.62 : 1) * delta;
@@ -3259,7 +3277,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             nextPos.set(currentX, 0, currentZ).addScaledVector(desiredDir, stepSize);
 
             avoidVec.set(0, 0, 0);
-            obstacles.forEach(obs => {
+            if (!ghost) obstacles.forEach(obs => {
                 const minDist = obs.radius + 0.35;
                 tempVec.set(obs.position[0], 0, obs.position[2]);
                 const dist = nextPos.distanceTo(tempVec);
@@ -3280,7 +3298,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
 
             if (nextPos.length() > WALK_LIMIT) nextPos.setLength(WALK_LIMIT);
 
-            obstacles.forEach(obs => {
+            if (!ghost) obstacles.forEach(obs => {
                 const minDist = obs.radius + 0.3;
                 tempVec.set(obs.position[0], 0, obs.position[2]);
                 const dist = nextPos.distanceTo(tempVec);
@@ -3337,7 +3355,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
             const a = Math.atan2(p.x, p.z) + 0.3;
             const ring = ISLAND_RADIUS - 5;
             const toTarget = tempVec.set(Math.sin(a) * ring - p.x, 0, Math.cos(a) * ring - p.z).clone();
-            const { moved, moveVec } = applySteeredMove(toTarget);
+            const { moved, moveVec } = applySteeredMove(toTarget, true);
             isMoving = moved;
             if (moved) {
                 runSession.meters += moveVec.length();
@@ -3838,6 +3856,19 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         if (leftArm.current) leftArm.current.rotation.set(-1.1 + Math.sin(t * 1.3) * 0.15, 0, 0.2);
         if (rightArm.current) rightArm.current.rotation.set(-0.9 - flip * 0.7, 0, -0.15);
         if (headRef.current) headRef.current.rotation.set(0.3, 0, 0);
+        return;
+    }
+    if (avatar.pose === 'EAT' && mealId?.startsWith('tea:')) {
+        // Tea time: right hand pours (kettle, then pot), she waits while it steeps, then cups the tea and sips.
+        const t = state.clock.elapsedTime, st = teaStage(teaProgress());
+        groupRef.current.position.y = groundY + (avatar.position[1] ?? 0);
+        seatLegs();
+        const sipPhase = (t % 3.4) / 3.4, sip = st === 'sip' && sipPhase < 0.45 ? Math.sin((sipPhase / 0.45) * Math.PI) : 0;
+        groupRef.current.rotation.set(st === 'sip' ? 0.06 + sip * 0.06 : 0.04, avatar.rotation[1], 0);
+        const pourArm = st === 'pour' || st === 'serve';
+        if (rightArm.current) rightArm.current.rotation.set(pourArm ? -1.25 + Math.sin(t * 1.5) * 0.04 : st === 'sip' ? -1.09 : -0.85, 0, pourArm ? -0.35 : st === 'sip' ? -0.28 : -0.12);
+        if (leftArm.current) leftArm.current.rotation.set(st === 'sip' ? -1.09 : -0.8, 0, st === 'sip' ? 0.28 : 0.2);
+        if (headRef.current) headRef.current.rotation.set(st === 'sip' ? 0.12 + sip * 0.25 : st === 'steep' ? 0.18 + Math.sin(t * 0.8) * 0.04 : 0.14, st === 'steep' ? Math.sin(t * 0.5) * 0.12 : 0, 0);
         return;
     }
     if (avatar.pose === 'EAT' && (mealId?.startsWith('cocktail:') || CUP_RECIPES.includes(mealId ?? ''))) {
@@ -5004,7 +5035,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                   </mesh>
               )}
               <group position={[0, -(taperH + armHUsed + handHUsed / 2) + 0.018, 0]}><MittenHand r={handW * 0.5} side={1} color={skinColor} /></group>
-              {avatar.pose === 'EAT' && !CUP_RECIPES.includes(mealId ?? '') && !mealId?.startsWith('cocktail:') && !mealId?.startsWith('snack:') && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.04]} rotation={[0.6, 0, 0]}>
+              {avatar.pose === 'EAT' && !CUP_RECIPES.includes(mealId ?? '') && !mealId?.startsWith('cocktail:') && !mealId?.startsWith('snack:') && !mealId?.startsWith('tea:') && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.04]} rotation={[0.6, 0, 0]}>
                   {mealId?.startsWith('table:')
                     ? [-0.012, 0.012].map(x => <mesh key={x} position={[x, -0.04, 0]}><cylinderGeometry args={[0.005, 0.007, 0.22, 6]} /><meshStandardMaterial color={x < 0 ? '#e0553f' : '#2f2f52'} /></mesh>)
                     : <><mesh><cylinderGeometry args={[0.008, 0.008, 0.18, 6]} /><meshStandardMaterial color="#c9ced2" metalness={0.7} roughness={0.3} /></mesh>
@@ -5063,7 +5094,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
               </group>}
               {avatar.pose === 'COOK' && CUP_RECIPES.includes(cookingRecipe ?? '') && <mesh position={[0, -(taperH + armHUsed), 0.08]}><cylinderGeometry args={[0.05, 0.07, 0.1, 12]} /><meshStandardMaterial color="#a9b4b0" /></mesh>}
               {avatar.pose === 'COOK' && cookingRecipe === 'riceball' && <mesh position={[0, -(taperH + armHUsed), 0.06]}><sphereGeometry args={[0.045, 10, 8]} /><meshStandardMaterial color="#fff5da" /></mesh>}
-              {avatar.pose === 'COOK' && !CUP_RECIPES.includes(cookingRecipe ?? '') && cookingRecipe !== 'riceball' && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.04]}>
+              {avatar.pose === 'COOK' && !CUP_RECIPES.includes(cookingRecipe ?? '') && !['riceball', 'grape_juice', 'wine_glass'].includes(cookingRecipe ?? '') && <group position={[0, -(taperH + armHUsed + handHUsed / 2), 0.04]}>
                   <mesh rotation={[0.5, 0, 0]}><cylinderGeometry args={[0.009, 0.009, 0.24, 8]} /><meshStandardMaterial color="#9e7951" /></mesh>
                   <mesh position={[0, -0.11, -0.05]} scale={[0.6, 1, 0.3]}><sphereGeometry args={[0.04, 10, 8]} /><meshStandardMaterial color="#9e7951" /></mesh>
               </group>}
@@ -6016,7 +6047,7 @@ const GameCanvas = ({
         if (cj) {
             const st = gameState.placedItems.find(i => i.id === cj.stationId);
             if (st?.itemId === 'outdoor_kitchen') {
-                const r = st.rotation?.[1] ?? 0, lx = COOKWARE[cj.recipeId] === 'board' ? -0.55 : 0.45, lz = 0.17;
+                const r = st.rotation?.[1] ?? 0, lx = cookwareFor(cj.recipeId) === 'board' ? -0.55 : 0.45, lz = cookwareFor(cj.recipeId) === 'board' ? 0.05 : 0.17;
                 return { point: [st.position[0] + lx * Math.cos(r) + lz * Math.sin(r), (st.position[1] ?? 0) + 0.6, st.position[2] - lx * Math.sin(r) + lz * Math.cos(r)], dist: 2.7, elev: 0.75 };
             }
             return { dist: 3.8 };
@@ -6025,6 +6056,11 @@ const GameCanvas = ({
         if (tc) {
             const table = gameState.placedItems.find(i => i.id === tc.tableId);
             if (table) return { point: [table.position[0], (table.itemId === 'camping_table' ? 0.54 : 0.56) - 0.9, table.position[2]], dist: 3.6, elev: 0.95 };
+        }
+        // Eating or sipping: look across the table at her face with the plate in between.
+        if (job && ['eat', 'sip', 'snack', 'tea'].includes(job.activityId)) {
+            const st = gameState.placedItems.find(i => i.id === job.stationId);
+            if (st) return { point: [st.position[0], (st.position[1] ?? 0) + 0.15, st.position[2]], dist: 3.3, elev: 0.5 };
         }
         if (petCare) return { dist: 3.2 };
         if (job && !['boat', 'paddle', 'kite', 'slide', 'surf', 'ride', 'bike'].includes(job.activityId)) return { dist: 4.2 };
@@ -7068,6 +7104,13 @@ const GameCanvas = ({
                                 return <group key={i} position={[(c - (inRow - 1) / 2) * 0.36, 0, (r - (rows - 1) / 2) * 0.32 + (eating ? 0.12 : 0)]} scale={0.82}><FoodModel meal={d} /></group>; })}
                         </group>;
                     })}
+                    {gameState.activityJob?.activityId === 'tea' && (() => {
+                        const j = gameState.activityJob!;
+                        teaSession.start = j.startedAt; teaSession.end = j.finishAt;
+                        const table = gameState.placedItems.find(i => i.id === j.stationId);
+                        if (!table) return null;
+                        return <TeaSet teaId={j.courseId} position={table.position} rotationY={table.rotation?.[1] ?? 0} topY={table.itemId === 'camping_table' ? 0.54 : 0.56} />;
+                    })()}
                     {gameState.tableCook && (() => {
                         const tc = gameState.tableCook;
                         const table = gameState.placedItems.find(i => i.id === tc.tableId);
@@ -7095,7 +7138,7 @@ const GameCanvas = ({
                         freeSwim={gameState.activityJob?.activityId === 'sea'}
                         injured={!!gameState.injury && gameState.injury.until > Date.now()}
                         eyeMood={playerMood} flushSpan={flushSpan}
-                        mealId={gameState.tableCook ? `table:${gameState.tableCook.cooker}` : petCare && !gameState.activityJob ? (petCare.kind === 'pat' ? 'act:pet' : 'act:crouch') : gameState.activityJob?.activityId === 'volunteer' ? `act:${VOLUNTEER_TASKS.find(v => v.id === gameState.activityJob!.courseId)?.kind ?? 'crouch'}` : gameState.activityJob?.activityId === 'soda' ? `soda:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'quick' ? `act:${QUICK_ACTIONS[gameState.activityJob.courseId]?.kind ?? ''}` : gameState.activityJob?.activityId === 'paddle' ? `paddle:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'boat' ? `boat:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'beachcomb' ? (gameState.activityJob.courseId === 'treasure' ? 'act:dig' : 'act:crouch') : gameState.activityJob?.activityId === 'tidepool' ? 'act:crouch' : gameState.activityJob?.activityId === 'plankton' ? 'act:wade' : gameState.activityJob?.activityId === 'kite' ? `kite:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'paint' ? `paint:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'sandbath' ? 'act:crouch' : gameState.activityJob?.activityId === 'yoga' ? `roll:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'dance' ? `dance:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'selfcare' ? `act:${SELFCARE_KINDS[gameState.activityJob.courseId] ?? 'shower'}` : gameState.activityJob?.activityId === 'roast' ? `roast:${['tteok', 'sweet_potato', 'salmon'].includes(gameState.activityJob.courseId) ? gameState.activityJob.courseId : 'marshmallow'}` : gameState.activityJob?.activityId === 'craftshow' ? `show:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'craft' ? `craft:${CRAFT_GOODS.find(g => g.id === gameState.activityJob!.courseId)?.tag ?? 'hand'}` : gameState.activityJob?.activityId === 'uke' ? `uke:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'photo' ? `photo:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'eat' ? gameState.activityJob.courseId : gameState.activityJob?.activityId === 'sip' ? `cocktail:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'snack' ? `snack:${gameState.activityJob.courseId}` : gameState.restingTentId && gameState.avatar.pose === 'NAP' ? 'bed' : undefined}
+                        mealId={gameState.tableCook ? `table:${gameState.tableCook.cooker}` : gameState.activityJob?.activityId === 'tea' ? `tea:${gameState.activityJob.courseId}` : petCare && !gameState.activityJob ? (petCare.kind === 'pat' ? 'act:pet' : 'act:crouch') : gameState.activityJob?.activityId === 'volunteer' ? `act:${VOLUNTEER_TASKS.find(v => v.id === gameState.activityJob!.courseId)?.kind ?? 'crouch'}` : gameState.activityJob?.activityId === 'soda' ? `soda:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'quick' ? `act:${QUICK_ACTIONS[gameState.activityJob.courseId]?.kind ?? ''}` : gameState.activityJob?.activityId === 'paddle' ? `paddle:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'boat' ? `boat:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'beachcomb' ? (gameState.activityJob.courseId === 'treasure' ? 'act:dig' : 'act:crouch') : gameState.activityJob?.activityId === 'tidepool' ? 'act:crouch' : gameState.activityJob?.activityId === 'plankton' ? 'act:wade' : gameState.activityJob?.activityId === 'kite' ? `kite:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'paint' ? `paint:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'sandbath' ? 'act:crouch' : gameState.activityJob?.activityId === 'yoga' ? `roll:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'dance' ? `dance:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'selfcare' ? `act:${SELFCARE_KINDS[gameState.activityJob.courseId] ?? 'shower'}` : gameState.activityJob?.activityId === 'roast' ? `roast:${['tteok', 'sweet_potato', 'salmon'].includes(gameState.activityJob.courseId) ? gameState.activityJob.courseId : 'marshmallow'}` : gameState.activityJob?.activityId === 'craftshow' ? `show:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'craft' ? `craft:${CRAFT_GOODS.find(g => g.id === gameState.activityJob!.courseId)?.tag ?? 'hand'}` : gameState.activityJob?.activityId === 'uke' ? `uke:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'photo' ? `photo:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'eat' ? gameState.activityJob.courseId : gameState.activityJob?.activityId === 'sip' ? `cocktail:${gameState.activityJob.courseId}` : gameState.activityJob?.activityId === 'snack' ? `snack:${gameState.activityJob.courseId}` : gameState.restingTentId && gameState.avatar.pose === 'NAP' ? 'bed' : undefined}
                         avatar={dressedAvatar} 
                         playerRef={playerRef}
                         moveTarget={isEditMode ? null : moveTarget}

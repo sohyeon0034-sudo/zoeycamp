@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { COOKWARE, KITCHEN_STYLES } from './RetreatModels';
+import { cookwareFor, KITCHEN_STYLES } from './RetreatModels';
 import { GRAPE_GROW_TIME, RICE_GROW_TIME, WINE_TIME, SELL_PRICE } from './FarmPlus';
 import { DEFAULT_ICEBOX } from './TravelProps';
 import { ICEBOX_DRINKS, ICEBOX_MAX, validDrinks } from '../services/iceboxDrinks';
@@ -126,7 +126,7 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
       Object.entries(recipe.needs).forEach(([key, n]) => { stock[key] -= n; });
       const a = station.rotation[1];
       // Stand at the cutting board for no-heat dishes, at the front burner otherwise.
-      const lx = COOKWARE[recipe.id] === 'board' ? -0.55 : 0.45;
+      const lx = cookwareFor(recipe.id) === 'board' ? -0.55 : 0.45;
       const startedAt = Date.now();
       return { ...prev, pantry: stock, cameraMode: 'ISLAND', cookingJob: { recipeId: recipe.id, stationId: station.id, startedAt, finishAt: startedAt + recipe.seconds * 1000 }, avatar: { ...prev.avatar, pose: 'COOK', position: [station.position[0] + Math.sin(a) * 0.7 + Math.cos(a) * lx, 0, station.position[2] + Math.cos(a) * 0.7 - Math.sin(a) * lx], rotation: [0, a + Math.PI, 0] } };
     });

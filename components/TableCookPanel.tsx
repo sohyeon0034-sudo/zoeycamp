@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { TEAS } from '../services/tea';
 import { GameState } from '../types';
-import { addRest, eatSpread, findActivity, getShells, inFront, isBusy } from '../services/timedActivities';
+import { addRest, eatSpread, findActivity, getShells, inFront, isBusy, startActivity } from '../services/timedActivities';
 import { RECIPES } from '../services/retreatActivities';
 import { ICEBOX_DRINKS } from '../services/iceboxDrinks';
 import { COOKERS, CookerId, findBroth, HUOGUO_BROTHS, EOMUK_BROTH, findFilling, KIMBAP_FILLINGS, KIMBAP_MAX_FILLINGS, KIMBAP_RECIPES, KIMBAP_ROLL_MS, KIMBAP_SLICES, kimbapRecipe, kimbapSlicePoints, findIngredient, mixSauce, pieceState, PieceState, SAUCE_BASES, TABLE_INGREDIENTS, TableCookSession } from '../services/tableCook';
@@ -212,6 +213,11 @@ export default function TableCookPanel({ game, setGame }: { game: GameState; set
               <button type="button" onClick={clear} className="rounded-xl bg-white border border-slate-200 text-slate-600 font-bold px-3 py-2.5 text-sm">↩️ 주방으로</button>
             </div>
           </div>; })()}
+        <div className="mb-4 rounded-2xl bg-[#e6f6ee] p-3">
+          <p className="font-bold text-[#191f28] text-sm mb-0.5">🍵 차 내려 마시기</p>
+          <p className="text-xs text-[#4e5968] mb-2">물 붓고, 우리고, 따라서 한 모금. 휴식 +14</p>
+          <div className="flex flex-wrap gap-1.5">{TEAS.map(t => <button key={t.id} type="button" onClick={() => { const id = picker!; setPicker(null); setGame(prev => startActivity(prev, 'tea', t.id, id)); }} className="rounded-full bg-white px-3 py-1.5 text-[13px] font-bold text-[#191f28]">{t.icon} {t.name}</button>)}</div>
+        </div>
         <div className="space-y-2">{COOKERS.map(c => <button key={c.id} type="button" onClick={() => start(c.id)} className="w-full text-left rounded-2xl border border-[#e5e8eb] bg-white px-4 py-3 hover:bg-amber-50">
           <span className="block font-bold text-[#191f28]">{c.icon} {c.dish} <span className="text-xs font-normal text-slate-500">· {c.name}</span></span>
         </button>)}
