@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fe2cf"/><stop offset="1" stop-color="#1fb3ad"/></linearGradient>
+<radialGradient id="p" cx="256" cy="256" r="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffbf2e"/><stop offset="0.28" stop-color="#ffe27a"/><stop offset="0.5" stop-color="#fff8ea"/><stop offset="1" stop-color="#ffffff"/></radialGradient>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g transform="rotate(-90 256 256)"><path d="M256 256 C 266 181, 406 136, 446 216 C 471 271, 406 316, 256 256 Z" fill="url(#p)"/></g><g transform="rotate(-18 256 256)"><path d="M256 256 C 266 181, 406 136, 446 216 C 471 271, 406 316, 256 256 Z" fill="url(#p)"/></g><g transform="rotate(54 256 256)"><path d="M256 256 C 266 181, 406 136, 446 216 C 471 271, 406 316, 256 256 Z" fill="url(#p)"/></g><g transform="rotate(126 256 256)"><path d="M256 256 C 266 181, 406 136, 446 216 C 471 271, 406 316, 256 256 Z" fill="url(#p)"/></g><g transform="rotate(198 256 256)"><path d="M256 256 C 266 181, 406 136, 446 216 C 471 271, 406 316, 256 256 Z" fill="url(#p)"/></g>
+</svg>
