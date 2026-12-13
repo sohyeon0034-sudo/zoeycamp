@@ -17,7 +17,8 @@ root.render(
   </React.StrictMode>
 );
 // Offline cache for the installed app (production builds only; the dev server stays uncached).
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// No service worker inside the iOS app: its files are already on the phone.
+if (import.meta.env.PROD && import.meta.env.VITE_TARGET !== 'app' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(error => console.error('Service worker registration failed', error));
   });

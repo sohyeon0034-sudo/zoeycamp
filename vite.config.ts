@@ -8,7 +8,8 @@ export default defineConfig(({ mode }) => {
     // builds (GitHub Pages is public); it is only used by the local dev server.
     const geminiKey = mode === 'production' ? '' : env.GEMINI_API_KEY;
     return {
-      base: '/zoeycamp/',
+      // The iOS app (VITE_TARGET=app) loads files from inside the app, so paths are relative there.
+      base: process.env.VITE_TARGET === 'app' ? './' : '/zoeycamp/',
       server: {
         port: Number(process.env.PORT) || 3000,
         host: '0.0.0.0',

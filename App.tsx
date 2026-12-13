@@ -95,13 +95,12 @@ const createDefaultGameState = (): GameState => decorateBaliRetreat({
     id: 'main_avatar',
     gender: 'FEMALE',
     skinTone: 'TONE1',
-    // Signature look from the style concept: long hair with a cream ribbon, lavender crop cardigan,
-    // ivory satin skirt, headphones around the neck and cosy cream boots.
-    outfit: 'LAVENDER_CARDIGAN',
+    // Starting look: a plain white long dress, long hair, nothing carried or worn on top.
+    outfit: 'WHITE_LONG_DRESS',
     shoes: 'CREAM_FLUFFY_BOOTS',
     hairstyle: 'LONG',
     blush: 'SOFT_PINK',
-    accessories: ['RIBBON_BOW', 'HEADPHONES_NECK'],
+    accessories: [],
     position: [0, 0, 0],
     rotation: [0, 0, 0],
     pose: 'IDLE'
