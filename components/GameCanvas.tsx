@@ -6299,6 +6299,7 @@ const GameCanvas = ({
         // Kaikōura: green coastal grassland inland (the grey shingle is drawn as a shore band).
         if (gameState.islandTheme === KAIKOURA_THEME) return '#7fae5f';
         // Bora Bora: powder-white coral sand.
+        if (gameState.islandTheme === ICELAND_THEME) return '#94b07a';   // mossy turf (snow patches drawn on top)
         if (gameState.islandTheme === BORA_THEME) return '#f7eed6';      // powder-white motu sand
         if (gameState.islandTheme === PHUKET_THEME) return '#ecdcb4';    // warm Andaman sand
         if (gameState.islandTheme === GILI_THEME) return '#f8f1de';      // bright white coral sand

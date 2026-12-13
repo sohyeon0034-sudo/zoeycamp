@@ -25,7 +25,7 @@ function BasaltColumns({ angle }: { angle: number }) {
 /** Curtains of green and violet light drifting across the night sky. */
 function Aurora() {
   const bands = useRef<THREE.Mesh[]>([]);
-  const geometries = useMemo(() => [0, 1, 2].map(() => new THREE.PlaneGeometry(90, 14, 60, 1)), []);
+  const geometries = useMemo(() => [0, 1, 2].map(() => new THREE.PlaneGeometry(150, 20, 80, 1)), []);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     bands.current.forEach((m, b) => {
@@ -36,11 +36,11 @@ function Aurora() {
         pos.setZ(i, Math.sin(x * 0.08 + t * 0.35 + b) * 4 + Math.sin(x * 0.21 - t * 0.5) * 1.2);
       }
       pos.needsUpdate = true;
-      (m.material as THREE.MeshBasicMaterial).opacity = 0.22 + Math.sin(t * 0.6 + b * 1.7) * 0.08;
+      (m.material as THREE.MeshBasicMaterial).opacity = 0.36 + Math.sin(t * 0.6 + b * 1.7) * 0.1;
     });
   });
-  const colors = ['#5dffb0', '#3ad6a0', '#b38cff'];
-  return <group position={[0, 30, -55]} rotation={[-0.25, 0, 0]}>
+  const colors = ['#5dffb0', '#2fe0a0', '#c38cff'];
+  return <group position={[0, 30, -90]} rotation={[-0.1, 0, 0]}>
     {geometries.map((g, i) => <mesh key={i} ref={el => { if (el) bands.current[i] = el; }} geometry={g} position={[i * 6 - 6, i * 4, i * -6]}>
       <meshBasicMaterial color={colors[i]} transparent opacity={0.25} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} />
     </mesh>)}
@@ -96,17 +96,17 @@ function FallSheet({ width, height, position, rotation = 0 }: { width: number; h
 
 /** Gullfoss-style two-tier waterfall: a wide upper step, a turn, then a tall drop into a narrow gorge. */
 function Gullfoss() {
-  const rock = '#4a4f52';
-  return <group position={[24, 0, -44]} rotation={[0, -0.45, 0]}>
-    {/* Plateau and gorge walls */}
-    <mesh position={[0, 7, -6]}><boxGeometry args={[30, 14, 8]} /><meshStandardMaterial color={rock} flatShading /></mesh>
-    <mesh position={[-9, 3.5, 3]}><boxGeometry args={[10, 7.5, 10]} /><meshStandardMaterial color="#555a5d" flatShading /></mesh>
-    <mesh position={[9, 3.5, 3]}><boxGeometry args={[10, 7.5, 10]} /><meshStandardMaterial color="#555a5d" flatShading /></mesh>
-    {/* Snow on the plateau tops */}
-    <mesh position={[0, 14.05, -6]}><boxGeometry args={[30.2, 0.2, 8.2]} /><meshStandardMaterial color="#f5f8fb" /></mesh>
-    {[-9, 9].map(x => <mesh key={x} position={[x, 7.3, 3]}><boxGeometry args={[10.2, 0.2, 10.2]} /><meshStandardMaterial color="#f5f8fb" /></mesh>)}
+  const rock = '#3d4549';
+  return <group position={[30, 0, -66]} rotation={[0, -0.45, 0]}>
+    {/* Rounded plateau and gorge walls, capped with snow (soft shapes, not slabs) */}
+    <mesh position={[0, 6, -7]} scale={[16, 9, 6]}><sphereGeometry args={[1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color={rock} roughness={1} flatShading /></mesh>
+    <mesh position={[0, 12.6, -7]} scale={[13, 2.6, 5]}><sphereGeometry args={[1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#f2f6fa" roughness={1} /></mesh>
+    {[-1, 1].map(sd => <group key={sd}>
+      <mesh position={[sd * 9, -0.5, 3]} scale={[6, 7.5, 5.5]}><sphereGeometry args={[1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#4a5357" roughness={1} flatShading /></mesh>
+      <mesh position={[sd * 9, 5.2, 3]} scale={[4.8, 2, 4.4]}><sphereGeometry args={[1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#f2f6fa" roughness={1} /></mesh>
+    </group>)}
     {/* River on the upper step */}
-    <mesh position={[0, 7.1, -1.5]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[8, 3]} /><meshStandardMaterial color="#8fd0dc" /></mesh>
+    <mesh position={[0, 7.1, -1.5]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[6, 3]} /><meshStandardMaterial color="#8fd0dc" /></mesh>
     {/* Upper tier (from the plateau to the step) and lower tier (step into the gorge) */}
     <FallSheet width={8} height={7} position={[0, 10.5, -1.98]} />
     <FallSheet width={6} height={7.2} position={[0, 3.5, 0.05]} />
@@ -115,9 +115,39 @@ function Gullfoss() {
   </group>;
 }
 
+/** One broad snow-covered mountain behind the island with dark rock showing on its flanks, low enough for the aurora above. */
+function SnowDome() {
+  return <group>
+    <mesh position={[-12, -0.5, -100]} scale={[46, 22, 26]}><sphereGeometry args={[1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#eef3f8" roughness={1} /></mesh>
+    {[[-34, 6, -82, 7, 5], [-20, 9, -78, 5, 6], [6, 7, -80, 6, 5], [22, 4, -86, 7, 4]].map(([x, y, z, w, h], i) => <mesh key={i} position={[x, y, z]} rotation={[0.3, i, 0]} scale={[w, h, 2]}><dodecahedronGeometry args={[1, 0]} /><meshStandardMaterial color="#3e4448" roughness={1} flatShading /></mesh>)}
+    {[[-60, -78, 24, 10], [42, -90, 28, 12], [70, -70, 20, 8]].map(([x, z, w, h], i) => <mesh key={`l${i}`} position={[x, -0.5, z]} scale={[w, h, 14]}><sphereGeometry args={[1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#dfe8ef" roughness={1} /></mesh>)}
+  </group>;
+}
+
+/** Soft snow patches and pink heather tufts over the mossy turf (as in the concept art). */
+function MossAndSnow() {
+  const patches = useMemo(() => Array.from({ length: 16 }, (_, i) => {
+    const a = i * 2.399, r = 4 + ((i * 37) % 100) / 100 * 11;
+    return { p: [Math.cos(a) * r, 0.02, Math.sin(a) * r] as [number, number, number], sx: 1.2 + (i % 4) * 0.5, sz: 0.8 + ((i * 3) % 4) * 0.35, rot: i * 0.9 };
+  }), []);
+  const heather = useMemo(() => Array.from({ length: 34 }, (_, i) => {
+    const a = i * 2.399 + 1.1, r = 5 + ((i * 53) % 100) / 100 * 11;
+    return { p: [Math.cos(a) * r, 0, Math.sin(a) * r] as [number, number, number], s: 0.7 + (i % 3) * 0.2, c: ['#d977b8', '#c75fa6', '#e79acb'][i % 3] };
+  }), []);
+  return <group>
+    {patches.map((q, i) => <mesh key={i} position={q.p} rotation={[-Math.PI / 2, 0, q.rot]} scale={[q.sx, q.sz, 1]} receiveShadow>
+      <circleGeometry args={[1, 18]} /><meshStandardMaterial color="#f3f7fa" roughness={1} polygonOffset polygonOffsetFactor={-3} />
+    </mesh>)}
+    {heather.map((h, i) => <group key={`h${i}`} position={h.p} scale={h.s}>
+      {[[0, 0.12, 0], [0.12, 0.09, 0.05], [-0.1, 0.1, -0.06]].map(([x, y, z], k) => <mesh key={k} position={[x, y, z]}><sphereGeometry args={[0.13, 8, 6]} /><meshToonMaterial color={k ? h.c : '#5d7a4a'} /></mesh>)}
+    </group>)}
+  </group>;
+}
+
 export function IcelandScenery({ night }: { night: boolean }) {
   return <group>
-    <MountainRange rock="#dfe7ee" hills={['#c9d4dc', '#d7e0e6']} snowLine={0.72} />
+    <SnowDome />
+    <MossAndSnow />
     {/* Wide black-sand winter beach with stranded diamond ice and sea stacks offshore */}
     <ShoreBand color="#26272b" pebble="#3a3c40" inner={ISLAND_RADIUS - 5} />
     <ShoreRocks color="#2e3033" dark="#232427" />
