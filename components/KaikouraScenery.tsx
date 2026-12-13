@@ -116,13 +116,39 @@ function WhaleFluke() {
   </group>;
 }
 
+/** Bright green rolling hills between the beach and the mountains. */
+function RollingHills() {
+  const hills: [number, number, number, number, number, string][] = [
+    [-70, -66, 30, 9, 16, '#6fa85a'], [-30, -72, 34, 11, 16, '#7bb463'], [12, -70, 30, 9, 15, '#6fa85a'], [52, -66, 32, 10, 16, '#7bb463'], [92, -54, 26, 7, 14, '#86bd6c'], [-104, -50, 24, 7, 14, '#86bd6c'],
+  ];
+  return <group>{hills.map(([x, z, w, h, d, c], i) => <mesh key={i} position={[x, -0.5, z]} scale={[w, h, d]}><sphereGeometry args={[1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color={c} roughness={1} /></mesh>)}</group>;
+}
+
+/** Clumps of tall purple and pink lupins on the grass round the back of the island. */
+function Lupins() {
+  const clumps = useMemo(() => Array.from({ length: 16 }, (_, i) => {
+    const deg = 70 + i * 14; const a = deg * Math.PI / 180, r = ISLAND_RADIUS - 5.5 - (i % 3) * 1.1;
+    return { p: [Math.sin(a) * r, 0, Math.cos(a) * r] as [number, number, number], colors: [['#8b5fd6', '#b58cff', '#e889c1'], ['#e889c1', '#f3b3d8', '#8b5fd6']][i % 2] };
+  }), []);
+  return <group>{clumps.map((c, i) => <group key={i} position={c.p}>
+    {Array.from({ length: 5 }, (_, k) => { const a = k * 1.3 + i, d = 0.15 + (k % 2) * 0.25, h = 0.7 + ((k + i) % 3) * 0.18; return <group key={k} position={[Math.cos(a) * d, 0, Math.sin(a) * d]}>
+      <mesh position={[0, h * 0.3, 0]}><cylinderGeometry args={[0.02, 0.03, h * 0.6, 5]} /><meshToonMaterial color="#4f8a42" /></mesh>
+      <mesh position={[0, h * 0.75, 0]}><coneGeometry args={[0.09, h * 0.6, 8]} /><meshToonMaterial color={c.colors[k % 3]} /></mesh>
+    </group>; })}
+    <mesh position={[0, 0.08, 0]} scale={[1, 0.4, 1]}><sphereGeometry args={[0.35, 10, 6]} /><meshToonMaterial color="#5d9a4c" /></mesh>
+  </group>)}</group>;
+}
+
 export default function KaikouraScenery() {
   const seals = useMemo(() => [0.6, 1.9, 3.4, 5.2].map((a, i) => {
     const r = ISLAND_RADIUS + 0.9;
     return { position: [Math.cos(a) * r, 0.05, Math.sin(a) * r] as [number, number, number], rotation: -a + Math.PI / 2 + (i % 2 ? 0.6 : -0.4), phase: i * 2.3 };
   }), []);
   return <group>
-    <MountainRange />
+    {/* Snowy Seaward Kaikōura range far back in soft blue, green rolling hills in front, lupins inland (from the concept art) */}
+    <group position={[0, 0, -40]} scale={[1.35, 0.85, 1]}><MountainRange rock="#8797ab" hills={['#7fae6a', '#8cba72']} snowLine={0.55} /></group>
+    <RollingHills />
+    <Lupins />
     <ShoreBand color="#a7a49e" pebble="#7d7b78" />
     <ShoreRocks />
     {seals.map((s, i) => <FurSeal key={i} {...s} />)}

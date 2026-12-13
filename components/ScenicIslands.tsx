@@ -653,16 +653,60 @@ function CliffFlowers() {
   </group>;
 }
 
+/** Babadağ and the Lycian coast: rounded mountains furred with pine forest, pale limestone showing at the tops. */
+function PineMountains() {
+  const hills: [number, number, number, number, number][] = [
+    // x, z, width, height, depth
+    [-84, -104, 38, 19, 24], [-36, -118, 40, 25, 26], [16, -122, 36, 21, 24], [66, -110, 38, 18, 24], [114, -78, 28, 13, 20], [-124, -66, 28, 12, 20],
+  ];
+  const pines = useMemo(() => hills.flatMap(([x, z, w, h, d], hi) => Array.from({ length: 22 }, (_, i) => {
+    const a = (i / 22) * Math.PI - Math.PI / 2 + ((i * 7) % 5) * 0.04; // front half of each hill
+    const e = 0.15 + ((i * 13) % 10) / 10 * 0.55;
+    return { p: [x + Math.sin(a) * Math.cos(e) * w, -0.5 + Math.sin(e) * h, z + Math.cos(a) * Math.cos(e) * d] as [number, number, number], s: 1.6 + ((i + hi) % 3) * 0.5 };
+  })), []);
+  return <group>
+    {hills.map(([x, z, w, h, d], i) => <group key={i}>
+      <mesh position={[x, -0.5, z]} scale={[w, h, d]}><sphereGeometry args={[1, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color={i % 2 ? '#3f7446' : '#467d4c'} roughness={1} /></mesh>
+      {/* Pale limestone crown */}
+      <mesh position={[x, -0.5 + h * 0.78, z]} scale={[w * 0.5, h * 0.24, d * 0.5]}><sphereGeometry args={[1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#c9c2b2" roughness={1} flatShading /></mesh>
+    </group>)}
+    {pines.map((t, i) => <mesh key={`p${i}`} position={t.p}><coneGeometry args={[t.s * 0.45, t.s * 1.6, 6]} /><meshStandardMaterial color={i % 3 ? '#2f5f38' : '#386b40'} roughness={1} /></mesh>)}
+  </group>;
+}
+
+/** Paragliders drifting slowly down from the mountain (gentle movement only). */
+function Paragliders() {
+  const list = useMemo(() => [
+    { c: ['#ff6b5a', '#ffb347'], x: 12, y: 17, z: -30, ph: 0 },
+    { c: ['#ffd84a', '#6fc3e8'], x: -16, y: 15, z: -26, ph: 2.1 },
+    { c: ['#b58cff', '#ff8fc6'], x: 28, y: 13, z: -18, ph: 4.2 },
+  ], []);
+  const refs = useRef<Array<THREE.Group | null>>([]);
+  useFrame(({ clock }) => list.forEach((g, i) => {
+    const el = refs.current[i]; if (!el) return;
+    const t = clock.elapsedTime * 0.05 + g.ph;
+    el.position.set(g.x + Math.sin(t) * 10, g.y + Math.sin(t * 1.7) * 1.2, g.z + Math.cos(t) * 6);
+    el.rotation.y = -t; el.rotation.z = Math.sin(t * 2) * 0.08;
+  }));
+  return <group>{list.map((g, i) => <group key={i} ref={el => { refs.current[i] = el; }}>
+    {/* Curved canopy in two colours */}
+    {[-1, 1].map(sd => <mesh key={sd} position={[sd * 1.1, 0, 0]} rotation={[0, 0, -sd * 0.35]} scale={[1.2, 0.18, 0.55]}><sphereGeometry args={[1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color={g.c[sd < 0 ? 0 : 1]} side={THREE.DoubleSide} /></mesh>)}
+    {[-1.6, -0.5, 0.5, 1.6].map(x => <mesh key={x} position={[x * 0.5, -1.4, 0]} rotation={[0, 0, x * 0.25]}><cylinderGeometry args={[0.01, 0.01, 2.6, 3]} /><meshBasicMaterial color="#e8e8e8" /></mesh>)}
+    <mesh position={[0, -2.8, 0]}><boxGeometry args={[0.35, 0.5, 0.3]} /><meshStandardMaterial color="#2f4f6f" /></mesh>
+  </group>)}</group>;
+}
+
 export function AntalyaScenery() {
   return <group>
-    {/* Snow-capped Taurus mountains rising behind the coast */}
-    <MountainRange rock="#8d8f86" hills={['#4f7d4c', '#5d8a55']} snowLine={0.72} />
+    {/* Pine-forested mountains behind the lagoon and paragliders overhead (from the concept art) */}
+    <PineMountains />
+    <Paragliders />
     <CliffWaterfall />
     <CliffFlowers />
     <MediterraneanBlooms />
     <Gulet position={[-12, 0, 32]} rotation={0.4} />
     <Gulet position={[20, 0, 30]} rotation={-0.6} />
-    <ShoreBand color="#ece4d6" pebble="#d8cdbb" inner={ISLAND_RADIUS - 4} />
+    <ShoreBand color="#eeeae2" pebble="#d4cbbb" inner={ISLAND_RADIUS - 5} />
   </group>;
 }
 

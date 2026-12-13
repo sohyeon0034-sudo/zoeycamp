@@ -6297,7 +6297,7 @@ const GameCanvas = ({
     // Keep the selected surface's pigment; lighting supplies the time-of-day tint.
     const getGroundColor = () => {
         // Kaikōura: green coastal grassland inland (the grey shingle is drawn as a shore band).
-        if (gameState.islandTheme === KAIKOURA_THEME) return '#7fae5f';
+        if (gameState.islandTheme === KAIKOURA_THEME) return '#8cc466';
         // Bora Bora: powder-white coral sand.
         if (gameState.islandTheme === ICELAND_THEME) return '#94b07a';   // mossy turf (snow patches drawn on top)
         if (gameState.islandTheme === BORA_THEME) return '#7fbf66';      // green palm garden (powder-white beach drawn as a shore band)
@@ -6305,7 +6305,7 @@ const GameCanvas = ({
         if (gameState.islandTheme === GILI_THEME) return '#f8f1de';      // bright white coral sand
         if (gameState.islandTheme === MALDIVES_THEME) return '#7fc46a';  // green island garden (white beach drawn as a shore band)
         if (gameState.islandTheme === HAWAII_THEME) return '#6db65a';    // lush green inland (golden beach drawn as a shore band)
-        if (gameState.islandTheme === OLUDENIZ_THEME) return '#d9d3c6';  // pale pebble beach
+        if (gameState.islandTheme === OLUDENIZ_THEME) return '#ddd8cd';  // pale pebble beach
         if (gameState.islandTheme === GREEK_THEME) return '#f7f2ea';     // whitewashed stone
         // Red Sea: warm golden desert sand.
         if (gameState.islandTheme === REDSEA_THEME) return '#f4dfb2';   // pale golden coral sand
