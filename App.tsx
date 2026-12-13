@@ -9,6 +9,8 @@ import FriendInvite from './components/FriendInvite';
 import { decodeCard, decodeSave, extractCode, friendFromCard, islandFromCard } from './services/shareLinks';
 import PhoneDetox from './components/PhoneDetox';
 import ShellShop from './components/ShellShop';
+import ProfileSheet from './components/ProfileSheet';
+import RunSheet from './components/RunSheet';
 import BagSheet from './components/BagSheet';
 import RetreatActivities from './components/RetreatActivities';
 import TableCookPanel from './components/TableCookPanel';
@@ -532,6 +534,7 @@ function App() {
   if (import.meta.env.DEV) (window as any).__zcTravel = travelTo;
   if (import.meta.env.DEV) (window as any).__zcDock = () => setDockOpen(true);
   if (import.meta.env.DEV) (window as any).__zcAvatar = (a: Partial<GameState['avatar']>) => setGameState(p => ({ ...p, avatar: { ...p.avatar, ...a } }));
+  if (import.meta.env.DEV) (window as any).__zcGame = setGameState;
 
   useEffect(() => {
     return () => {
@@ -556,24 +559,29 @@ function App() {
   const [phoneSheet, setPhoneSheet] = useState<'phone' | 'jail' | null>(null);
   const [shellShopOpen, setShellShopOpen] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  useEffect(() => { const o = () => setProfileOpen(true); window.addEventListener('zc-profile-open', o); return () => window.removeEventListener('zc-profile-open', o); }, []);
   // Running: a one-minute jog loop (services/running.ts); the pill shows time left and ends it early.
   const [runLeft, setRunLeft] = useState(0);
+  const [runSheet, setRunSheet] = useState<{ open: boolean; latest: NonNullable<GameState['runLog']>[number] | null }>({ open: false, latest: null });
+  const beginRun = () => {
+    setRunSheet({ open: false, latest: null });
+    if (runSession.active) return;
+    Object.assign(runSession, { active: true, start: Date.now(), until: Date.now() + RUN_SECONDS * 1000, meters: 0, path: [], lastSample: 0 });
+    setRunLeft(RUN_SECONDS);
+  };
   const endRun = useCallback((finished: boolean) => {
     if (!runSession.active) return;
     runSession.active = false;
     setRunLeft(0);
     if (finished) {
-      setGameState(prev => ({ ...prev, stats: addRest(prev, RUN_REWARD.rest, Date.now()), shells: getShells(prev) + RUN_REWARD.shells }));
-      setToast(`🏃 러닝 완료! ${Math.round(runSession.meters * 3)}m · 휴식 +${RUN_REWARD.rest} · 🐚 +${RUN_REWARD.shells}`);
+      const run = { at: Date.now(), seconds: Math.round((Date.now() - runSession.start) / 1000), meters: Math.round(runSession.meters * 10) / 10, path: runSession.path.slice(), island: visiting ?? undefined };
+      setGameState(prev => ({ ...prev, stats: addRest(prev, RUN_REWARD.rest, Date.now()), shells: getShells(prev) + RUN_REWARD.shells, runLog: [...(prev.runLog ?? []), run].slice(-60) }));
+      setRunSheet({ open: true, latest: run });
     }
-  }, []);
+  }, [visiting]);
   useEffect(() => {
-    const start = () => {
-      if (runSession.active) return;
-      Object.assign(runSession, { active: true, start: Date.now(), until: Date.now() + RUN_SECONDS * 1000, meters: 0 });
-      setRunLeft(RUN_SECONDS);
-      setGameState(prev => prev.avatar.shoes.startsWith('RUN_') ? prev : { ...prev });
-    };
+    const start = () => setRunSheet({ open: true, latest: null });
     window.addEventListener('zc-run-start', start);
     const tick = window.setInterval(() => {
       if (!runSession.active) return;
@@ -1212,6 +1220,8 @@ function App() {
       <RetreatActivities game={gameState} setGame={setGameState} selectedId={activityItemId} onClose={() => setActivityItemId(null)} />
       <TableCookPanel game={gameState} setGame={setGameState} />
       <BagSheet game={gameState} open={bagOpen} onClose={() => setBagOpen(false)} />
+      <RunSheet game={gameState} open={runSheet.open} latest={runSheet.latest} onStart={beginRun} onClose={() => setRunSheet({ open: false, latest: null })} />
+      <ProfileSheet game={gameState} setGame={setGameState} open={profileOpen} onClose={() => setProfileOpen(false)} />
       <ShellShop game={gameState} setGame={setGameState} open={shellShopOpen} onClose={() => setShellShopOpen(false)} />
       <PhoneDetox game={gameState} setGame={setGameState} kind={phoneSheet} onClose={() => setPhoneSheet(null)} />
       <IslandJourney hideTriggers tutorialRequest={helpRequest} open={dockOpen} onClose={() => setDockOpen(false)} visiting={visiting} onTravel={travelTo} onHome={returnHome} onBoatChange={setBoatReady} onInvite={() => { setDockOpen(false); setInviteOpen(true); }} />

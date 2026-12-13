@@ -322,9 +322,9 @@ function OutdoorKitchen({ recipe, meal, stationId, style = 'island' }: { recipe?
     {burners.map(([x, z], i) => <group key={i} position={[x, 0.545, z]}>
       <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.1, 0.008, 4, 18]} /><meshStandardMaterial color="#4a5054" /></mesh>
       {[0, Math.PI / 2].map(r => <mesh key={r} position={[0, 0.008, 0]} rotation={[0, r, 0]}><boxGeometry args={[0.22, 0.012, 0.012]} /><meshStandardMaterial color="#4a5054" /></mesh>)}
-      {ware && !onBoard && i === 0 && <><BurnerFlame /><group position={[0, 0.015, 0]}><Cookware kind={ware} recipe={recipe!} /></group></>}
+      {ware && !onBoard && i === 2 && <><BurnerFlame /><group position={[0, 0.015, 0]}><Cookware kind={ware} recipe={recipe!} /></group></>}
     </group>)}
-    {[0.4, 0.55, 0.75, 0.9].map((x, i) => <mesh key={x} position={[x, 0.5, 0.415]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.022, 0.022, 0.025, 12]} /><meshStandardMaterial color={ware && !onBoard && i === 0 ? '#e85d3b' : '#d9dde1'} /></mesh>)}
+    {[0.4, 0.55, 0.75, 0.9].map((x, i) => <mesh key={x} position={[x, 0.5, 0.415]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.022, 0.022, 0.025, 12]} /><meshStandardMaterial color={ware && !onBoard && i === 1 ? '#e85d3b' : '#d9dde1'} /></mesh>)}
     {/* Idle pans resting on the back burners */}
     {!ware && <group position={[0.85, 0.56, -0.15]}><Cookware kind="kettle" recipe="drip" /></group>}
     {/* Cutting board with knife and veg; salads and rice balls are made here */}

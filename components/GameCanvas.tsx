@@ -70,7 +70,7 @@ import { DoorOpen } from 'lucide-react';
 
 // --- Constants ---
 const MOVEMENT_SPEED = 5.2;
-import { runSession } from '../services/running';
+import { runSession, sampleRun } from '../services/running';
 const ISLAND_RADIUS = 22;
 // Walk all the way down the beach to the wet sand, just short of the waterline (ISLAND_RADIUS + 1.9).
 const WALK_LIMIT = ISLAND_RADIUS + 1.4;
@@ -2105,6 +2105,7 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
   // A close-up glides in once when a focus starts (or changes), then leaves the camera alone:
   // it never snaps back, and the player can zoom or orbit freely from there.
   const glide = useRef(0);
+  const glideTotal = useRef(GLIDE_TIME);
   const lastDrag = useRef(0);
   const underMin = useRef(0);
   // Resting in a tent: the view slips inside (just in from the door, looking at the bed), then glides back out.
@@ -2241,19 +2242,23 @@ const CameraController = ({ playerRef, controlsRef, isEditMode, focus = null, ed
         if (focus.point) endT.lerp(new THREE.Vector3(...focus.point), 0.5);
         const off = state.camera.position.clone().sub(controls.target);
         const r0 = off.length(), yaw0 = Math.atan2(off.x, off.z), e0 = Math.asin(THREE.MathUtils.clamp(off.y / (r0 || 1), -1, 1));
-        // Comfort first: no orbiting at all — just a gentle push-in along the current view, with only a
-        // slight tilt toward the target angle and a modest change in distance.
-        void p;
+        // Swing round to the character's front (a little to one side, so whatever they hold — a pan, a plate —
+        // stays in view), in one slow eased move. The longer the turn, the longer the glide, so it never whips.
+        const front = p.rotation.y;
+        const side = Math.atan2(Math.sin(yaw0 - front), Math.cos(yaw0 - front)) >= 0 ? 0.5 : -0.5;
+        const want = front + side;
+        const yaw1 = yaw0 + Math.atan2(Math.sin(want - yaw0), Math.cos(want - yaw0));
         const r1 = Math.max(focus.dist, r0 * 0.55);
         const e1 = THREE.MathUtils.lerp(e0, focus.elev ?? 0.32, 0.3);
-        plan.current = { t0: controls.target.clone(), t1: endT, r0, r1, yaw0, yaw1: yaw0, e0, e1 };
-        glide.current = GLIDE_TIME;
+        plan.current = { t0: controls.target.clone(), t1: endT, r0, r1, yaw0, yaw1, e0, e1 };
+        glide.current = GLIDE_TIME + Math.abs(yaw1 - yaw0) * 0.9;
+        glideTotal.current = glide.current;
       }
     }
     if (focus && glide.current > 0 && plan.current) {
       glide.current = Math.max(0, glide.current - dt);
       controls.minDistance = 1.2;
-      const pl = plan.current, x = 1 - glide.current / GLIDE_TIME;
+      const pl = plan.current, x = 1 - glide.current / (glideTotal.current || GLIDE_TIME);
       const k = x * x * x * (x * (x * 6 - 15) + 10); // smootherstep: gentle start and stop
       tmpT.lerpVectors(pl.t0, pl.t1, k);
       const r = THREE.MathUtils.lerp(pl.r0, pl.r1, k), yaw = THREE.MathUtils.lerp(pl.yaw0, pl.yaw1, k), e = THREE.MathUtils.lerp(pl.e0, pl.e1, k);
@@ -2668,9 +2673,9 @@ const PhotoCapture = ({ job, booth, onCapture, onFlash }: { job: { startedAt: nu
             const sw = winW / scale, sh = winH / scale;
             ctx.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, pad, pad, winW, winH);
             ctx.fillStyle = '#c0392b'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText(booth.itemId === 'photo_zone' ? 'Merry Christmas' : '길리기라섬', W / 2, H - 38);
+            ctx.fillText(booth.itemId === 'photo_zone' ? 'Merry Christmas' : '마이마이섬', W / 2, H - 38);
             ctx.fillStyle = '#7f8c8d'; ctx.font = '13px sans-serif';
-            ctx.fillText(`길리기라섬 · ${new Date().toLocaleDateString('ko-KR')}`, W / 2, H - 16);
+            ctx.fillText(`마이마이섬 · ${new Date().toLocaleDateString('ko-KR')}`, W / 2, H - 16);
             onCapture(out.toDataURL('image/jpeg', 0.82));
         } catch (error) { console.error('Photo capture failed', error); }
         onFlash();
@@ -4206,6 +4211,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
         // Jogging: arms swing opposite the legs, bent forward a little.
         leftArm.current.rotation.x = (jog ? -0.35 : 0) + Math.sin(tArm + (jog ? 0 : Math.PI)) * (jog ? 0.55 : 0.25);
         rightArm.current.rotation.x = (jog ? -0.35 : 0) + Math.sin(tArm + (jog ? Math.PI : 0)) * (jog ? 0.55 : 0.25);
+        if (jog && groupRef.current) sampleRun(groupRef.current.position.x, groupRef.current.position.z, performance.now());
         if (jog && groupRef.current) groupRef.current.position.y = (getGroundY ? getGroundY(groupRef.current.position.x, groupRef.current.position.z) : 0) + Math.abs(Math.sin(tLeg)) * 0.05;
     } else if (isJumping.current && leftLeg.current && rightLeg.current && leftArm.current && rightArm.current) {
         leftLeg.current.rotation.x = 0.5;
@@ -6010,7 +6016,7 @@ const GameCanvas = ({
         if (cj) {
             const st = gameState.placedItems.find(i => i.id === cj.stationId);
             if (st?.itemId === 'outdoor_kitchen') {
-                const r = st.rotation?.[1] ?? 0, lx = COOKWARE[cj.recipeId] === 'board' ? -0.55 : 0.45, lz = -0.15;
+                const r = st.rotation?.[1] ?? 0, lx = COOKWARE[cj.recipeId] === 'board' ? -0.55 : 0.45, lz = 0.17;
                 return { point: [st.position[0] + lx * Math.cos(r) + lz * Math.sin(r), (st.position[1] ?? 0) + 0.6, st.position[2] - lx * Math.sin(r) + lz * Math.cos(r)], dist: 2.7, elev: 0.75 };
             }
             return { dist: 3.8 };

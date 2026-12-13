@@ -140,6 +140,8 @@ export interface IslandMemory {
 export interface GameState {
   /** Digital detox: the smartphone is locked in the phone jail until this time. */
   phoneDetox?: { start: number; until: number };
+  /** Finished jogs: when, how long and far, and the course as [x, z] points (rounded) for the finisher card. */
+  runLog?: Array<{ at: number; seconds: number; meters: number; path: Array<[number, number]>; island?: string }>;
   /** Rewarded-ad shell bonuses claimed today. */
   adRewards?: { day: string; count: number };
   /** A triggerfish nipped a toe: swollen and bandaged until this time. */

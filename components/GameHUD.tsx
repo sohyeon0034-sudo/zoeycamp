@@ -54,12 +54,12 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
     <header className="island-topbar">
       <div className="island-brand-stack">
       <div className="hud-row">
-        <div className="profile-card" title={`v${__BUILD_STAMP__}`}>
+        <button type="button" className="profile-card" title={`v${__BUILD_STAMP__}`} aria-label="내 이름과 휴식 게이지 보기" onClick={() => window.dispatchEvent(new Event('zc-profile-open'))}>
           <span className="profile-avatar" aria-hidden="true"><img src={`${import.meta.env.BASE_URL}icons/logo-160.jpg`} alt="" /></span>
-          <span className="profile-body"><strong>{game.ownerName?.trim() ? `${game.ownerName.trim()}의 길리기라섬` : '나의 길리기라섬'}</strong>
+          <span className="profile-body"><strong>{game.ownerName?.trim() ? `${game.ownerName.trim()}의 마이마이섬` : '나의 마이마이섬'}</strong>
             <span className="profile-gauge" role="progressbar" aria-label="휴식" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rest}><i style={{ width: `${rest}%` }} /><em>🌿 휴식 {rest}/100</em></span>
           </span>
-        </div>
+        </button>
         <button type="button" className="res-pill" aria-label={`조개조각 ${shells}개 · 충전하기`} onClick={() => window.dispatchEvent(new Event('zc-shell-shop'))} key={shells}><span aria-hidden="true">🐚</span><b>{shells}</b><i className="res-plus" aria-hidden="true">+</i></button>
       </div>
       </div>

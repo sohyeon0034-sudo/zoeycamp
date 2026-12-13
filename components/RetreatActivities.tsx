@@ -128,7 +128,7 @@ export default function RetreatActivities({ game, setGame, selectedId, onClose }
       // Stand at the cutting board for no-heat dishes, at the front burner otherwise.
       const lx = COOKWARE[recipe.id] === 'board' ? -0.55 : 0.45;
       const startedAt = Date.now();
-      return { ...prev, pantry: stock, cameraMode: 'ISLAND', cookingJob: { recipeId: recipe.id, stationId: station.id, startedAt, finishAt: startedAt + recipe.seconds * 1000 }, avatar: { ...prev.avatar, pose: 'COOK', position: [station.position[0] + Math.sin(a) * 0.78 + Math.cos(a) * lx, 0, station.position[2] + Math.cos(a) * 0.78 - Math.sin(a) * lx], rotation: [0, a + Math.PI, 0] } };
+      return { ...prev, pantry: stock, cameraMode: 'ISLAND', cookingJob: { recipeId: recipe.id, stationId: station.id, startedAt, finishAt: startedAt + recipe.seconds * 1000 }, avatar: { ...prev.avatar, pose: 'COOK', position: [station.position[0] + Math.sin(a) * 0.7 + Math.cos(a) * lx, 0, station.position[2] + Math.cos(a) * 0.7 - Math.sin(a) * lx], rotation: [0, a + Math.PI, 0] } };
     });
     onClose();
   };
