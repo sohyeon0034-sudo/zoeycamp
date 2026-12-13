@@ -447,10 +447,11 @@ export function RedSeaScenery() {
 
 /** A big hazy volcano on the horizon (like the one seen across the strait from the Gili islands). */
 function Volcano() {
-  return <group position={[-34, 0, -92]}>
-    <mesh position={[0, 15, 0]}><coneGeometry args={[46, 34, 28, 1, true]} /><meshStandardMaterial color="#8a9aa6" roughness={1} flatShading side={THREE.DoubleSide} /></mesh>
-    <mesh position={[0, 30, 0]}><cylinderGeometry args={[6.5, 9, 4, 16]} /><meshStandardMaterial color="#7d8b96" roughness={1} flatShading /></mesh>
-    <mesh position={[0, 5, 6]} scale={[1.05, 0.35, 1]}><coneGeometry args={[48, 22, 24, 1, true]} /><meshStandardMaterial color="#6f9a6a" roughness={1} flatShading side={THREE.DoubleSide} /></mesh>
+  // Hazy across the strait: far off, smaller, in soft blue-grey so it reads as distance (as in the concept art).
+  return <group position={[-50, 0, -150]} scale={0.75}>
+    <mesh position={[0, 15, 0]}><coneGeometry args={[46, 34, 28, 1, true]} /><meshStandardMaterial color="#a9bccb" roughness={1} flatShading side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, 30, 0]}><cylinderGeometry args={[6.5, 9, 4, 16]} /><meshStandardMaterial color="#9fb1bf" roughness={1} flatShading /></mesh>
+    <mesh position={[0, 5, 6]} scale={[1.05, 0.35, 1]}><coneGeometry args={[48, 22, 24, 1, true]} /><meshStandardMaterial color="#93b7a0" roughness={1} flatShading side={THREE.DoubleSide} /></mesh>
     {/* A wisp of cloud at the summit */}
     {[[-5, 34, 2, 5], [2, 35, 0, 6], [8, 33.5, 1, 4]].map(([x, y, z, r], i) => <mesh key={i} position={[x, y, z]} scale={[1.6, 0.6, 1]}><sphereGeometry args={[r, 10, 8]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.85} /></mesh>)}
   </group>;
@@ -484,9 +485,49 @@ function Turtles() {
   </group>)}</group>;
 }
 
+/** Balinese stone lantern (candi-style): stacked carved blocks with a little roofed light box. */
+function BaliLantern({ position }: { position: [number, number, number] }) {
+  const stone = '#8d8a80', moss = '#7d8a6a';
+  return <group position={position}>
+    <mesh position={[0, 0.15, 0]} castShadow><boxGeometry args={[0.6, 0.3, 0.6]} /><meshStandardMaterial color={moss} flatShading /></mesh>
+    <mesh position={[0, 0.6, 0]}><boxGeometry args={[0.36, 0.6, 0.36]} /><meshStandardMaterial color={stone} flatShading /></mesh>
+    <mesh position={[0, 1.05, 0]}><boxGeometry args={[0.5, 0.3, 0.5]} /><meshStandardMaterial color={stone} flatShading /></mesh>
+    <mesh position={[0, 1.05, 0]}><boxGeometry args={[0.32, 0.2, 0.52]} /><meshBasicMaterial color="#ffd98a" toneMapped={false} /></mesh>
+    <mesh position={[0, 1.38, 0]}><coneGeometry args={[0.4, 0.4, 4]} /><meshStandardMaterial color={stone} flatShading /></mesh>
+  </group>;
+}
+
+/** Thatched Balinese bale: a raised daybed platform under a steep alang-alang roof. */
+function BaleHut({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
+  return <group position={position} rotation={[0, rotation, 0]}>
+    <mesh position={[0, 0.45, 0]} castShadow><boxGeometry args={[3, 0.18, 2.4]} /><meshStandardMaterial color="#a8774a" /></mesh>
+    <mesh position={[0, 0.6, 0]}><boxGeometry args={[2.7, 0.14, 2.1]} /><meshStandardMaterial color="#f3ead8" /></mesh>
+    {[[-1.35, -1.05], [1.35, -1.05], [-1.35, 1.05], [1.35, 1.05]].map(([x, z], k) => <mesh key={k} position={[x, 1.2, z]}><cylinderGeometry args={[0.07, 0.08, 2.4, 6]} /><meshStandardMaterial color="#7a5232" /></mesh>)}
+    <mesh position={[0, 2.95, 0]} rotation={[0, Math.PI / 4, 0]} scale={[1, 1, 0.82]} castShadow><coneGeometry args={[2.6, 1.7, 4]} /><meshStandardMaterial color="#c9a46a" roughness={1} flatShading /></mesh>
+    {[-0.6, 0.6].map(x => <mesh key={x} position={[x, 0.78, -0.5]}><boxGeometry args={[0.8, 0.22, 0.5]} /><meshStandardMaterial color={x < 0 ? '#e8a87c' : '#9fd3c7'} /></mesh>)}
+  </group>;
+}
+
+/** White plumeria shrubs along the beach edge. */
+function PlumeriaShrubs() {
+  const list = useMemo(() => Array.from({ length: 16 }, (_, i) => {
+    const deg = 58 + i * 15.5; const a = deg * Math.PI / 180, r = ISLAND_RADIUS - 5 - (i % 2) * 0.9;
+    return { p: [Math.sin(a) * r, 0, Math.cos(a) * r] as [number, number, number], s: 0.8 + (i % 3) * 0.15 };
+  }), []);
+  return <group>{list.map((b, i) => <group key={i} position={b.p} scale={b.s}>
+    {[[0, 0.4, 0, 0.5], [0.4, 0.3, 0.1, 0.38], [-0.36, 0.32, -0.08, 0.4]].map(([x, y, z, r], k) => <mesh key={k} position={[x, y, z]} castShadow><sphereGeometry args={[r, 12, 10]} /><meshToonMaterial color={k ? '#4f9a48' : '#3f8a3e'} /></mesh>)}
+    {Array.from({ length: 6 }, (_, k) => { const t = k * 1.05 + i; return <mesh key={`f${k}`} position={[Math.cos(t) * 0.42, 0.45 + (k % 3) * 0.13, Math.sin(t) * 0.42]}><sphereGeometry args={[0.1, 8, 6]} /><meshToonMaterial color={k % 3 ? '#fffcf3' : '#ffe9a0'} /></mesh>; })}
+  </group>)}</group>;
+}
+
 export function GiliScenery() {
   return <group>
     <Volcano />
+    {/* Daytime white-sand island: a thatched bale, Balinese stone lanterns, plumeria shrubs and corals off the beach */}
+    <BaleHut position={[8.5, 0, -14.5]} rotation={-0.5} />
+    {[[-4.2, 11], [4.2, 11], [-12, 6], [12, 6]].map(([x, z], i) => <BaliLantern key={i} position={[x, 0, z]} />)}
+    <PlumeriaShrubs />
+    <CoralReef />
     <Islet position={[58, 0, -38]} r={10} palms={5} />
     <Islet position={[-62, 0, -26]} r={7} palms={3} />
     <Turtles />
