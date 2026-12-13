@@ -86,6 +86,8 @@ export interface AvatarState {
   hairstyle: 'LONG' | 'SHORT' | 'PONYTAIL' | 'PONYTAIL_PINK' | 'BUN_GREEN' | 'HIPPIE' | 'PIXIE_BLACK' | 'SCURL_MEDIUM' | 'SCURL_SOFT';
   blush: 'NONE' | 'SOFT_PINK' | 'HOT_PINK' | 'ORANGE' | 'PEACH' | 'CORAL' | 'ROSE' | 'LILAC' | 'SUNBURN';
   accessories: string[]; 
+  /** Golden tan from days without sunscreen (0 = none). Colour only. */
+  tan?: number;
   position: [number, number, number];
   rotation: [number, number, number]; // Added rotation for movable friends
   pose: PoseType; 
@@ -163,6 +165,14 @@ export interface GameState {
   pearls?: number;
   /** What the duck MC calls the island's owner (the player). */
   ownerName?: string;
+  /** Island card picture: 'flower:<colour>' or a small uploaded photo (data URL). */
+  profileIcon?: string;
+  /** Sunscreen days: lastDay is the last day settled, protectedDay the day sunscreen went on. */
+  sunCare?: { lastDay: string; protectedDay?: string };
+  /** Goose letters: today's quest and the stamps collected (services/gooseMail). */
+  gooseMail?: import('./services/gooseMail').GooseMail;
+  /** Completion counters the letters read: act:<id>, act:<id>:<course>, tag:<tag>. */
+  questCounts?: Record<string, number>;
   /** Starter-layout version of a travel island (see FRIEND_ISLAND_VERSION). */
   islandLayout?: string;
   unlocks?: string[];

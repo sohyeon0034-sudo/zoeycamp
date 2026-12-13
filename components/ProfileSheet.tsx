@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { GameState } from '../types';
 import { currentRest } from '../services/timedActivities';
+import { FLOWER_ICONS, FlowerIcon, photoToIcon, ProfileIcon } from './FlowerIcon';
+import { sunscreenToday, tanLabel, tannedSkin } from '../services/sun';
 
 /** Tapping the top-left island card: set the islander's name, and read what the 휴식 gauge means. */
 export default function ProfileSheet({ game, setGame, open, onClose }: {
@@ -17,12 +19,23 @@ export default function ProfileSheet({ game, setGame, open, onClose }: {
   return <div className="pd-backdrop" onClick={onClose}>
     <section className="pd-sheet pf-sheet" role="dialog" aria-modal="true" aria-label="내 섬 프로필" onClick={e => e.stopPropagation()}>
       <header className="pd-head"><h2>🌺 {name ? `${name}의 마이마이섬` : '나의 마이마이섬'}</h2><button type="button" className="pd-close" aria-label="닫기" onClick={onClose}><X size={18} /></button></header>
+      <div className="pf-icon-row">
+        <span className="pf-icon-now"><ProfileIcon icon={game.profileIcon} /></span>
+        <div className="pf-icons" role="radiogroup" aria-label="섬 아이콘">
+          {Object.entries(FLOWER_ICONS).map(([id, f]) => <button key={id} type="button" role="radio" aria-checked={(game.profileIcon ?? 'flower:classic') === `flower:${id}`} aria-label={`${f.label} 꽃`} className={(game.profileIcon ?? 'flower:classic') === `flower:${id}` ? 'on' : ''} onClick={() => setGame(prev => ({ ...prev, profileIcon: `flower:${id}` }))}><FlowerIcon id={id} /></button>)}
+          <label className={`pf-photo ${game.profileIcon?.startsWith('data:') ? 'on' : ''}`} aria-label="사진으로 설정">📷<input type="file" accept="image/*" onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { const icon = await photoToIcon(f); setGame(prev => ({ ...prev, profileIcon: icon })); } catch { /* unreadable image: keep the current icon */ } }} /></label>
+        </div>
+      </div>
       <label className="pf-label" htmlFor="pf-name">내 이름</label>
       <form className="pf-row" onSubmit={e => { e.preventDefault(); save(); }}>
         <input id="pf-name" value={draft} onChange={e => { setDraft(e.target.value); setSaved(false); }} maxLength={12} placeholder="이름을 적어 주세요 (12자까지)" autoComplete="nickname" />
         <button type="submit" disabled={name === (game.ownerName ?? '').trim()}>저장</button>
       </form>
       {saved && <p className="pf-saved" role="status">저장했어요! 오리도 이 이름으로 불러줄 거예요.</p>}
+      <div className="pf-sun">
+        <span className="pf-sun-dot" style={{ background: tannedSkin('#ffdecb', game.avatar.tan) }} aria-hidden="true" />
+        <span><b>☀️ {tanLabel(game.avatar.tan)}</b><small>{sunscreenToday(game) ? '오늘은 썬크림을 발랐어요 ✓' : '썬크림 없이 하루가 지나면 조금씩 햇볕에 타요 (캐릭터를 눌러 🧴)'}</small></span>
+      </div>
       <div className="pf-rest">
         <div className="pf-rest-head"><b>🌿 휴식 게이지</b><span>{rest}/100</span></div>
         <div className="pf-bar"><i style={{ width: `${rest}%` }} /></div>

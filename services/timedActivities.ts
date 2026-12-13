@@ -1,4 +1,5 @@
 import { PAINT_SCENES, paintingDataUrl } from './paintings';
+import { countQuest } from './gooseMail';
 import { TEAS } from './tea';
 import { SODAS } from '../components/SodaCooler';
 import { ICEBOX_DRINKS } from './iceboxDrinks';
@@ -1212,8 +1213,10 @@ export function completeActivity(prev: GameState, now: number, roll: number): { 
       avatar: endAvatar(patch.avatar ? { ...prev, avatar: patch.avatar } : prev),
       storyEvents: { ...prev.storyEvents, ...patch.storyEvents, ...(activity.storyEvent ? { [activity.storyEvent]: true } : {}) },
   };
+  // Goose letters count finished activities.
+  const counted = countQuest(done, [`act:${job.activityId}`, `act:${job.activityId}:${job.courseId}`, ...(course.tag ? [`tag:${course.tag}`] : [])]);
   // Chain into the follow-up activity (it starts now, so its timer begins at `now`).
-  return { message, state: next ? startActivity(done, next.activityId, next.courseId, job.stationId) : done };
+  return { message, state: next ? startActivity(counted, next.activityId, next.courseId, job.stationId) : counted };
 }
 
 // ---------------------------------------------------------------- ocean play (kayak, boats, beachcombing, swimming, tide pools, plankton, volleyball, kites, painting)

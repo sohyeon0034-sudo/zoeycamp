@@ -293,6 +293,8 @@ export const AVATAR_ACCESSORIES = [
   { id: 'RUN_HEADBAND', name: '러닝 헤어밴드', icon: '🏃' },
   { id: 'HEADPHONES_NECK', name: '목에 건 헤드폰', icon: '🎧' },
   { id: 'FLOWER_LEI', name: '하와이 꽃 목걸이', icon: '🌺' },
+  { id: 'SUNGLASSES', name: '동글 선글라스', icon: '🕶️' },
+  { id: 'SUNGLASSES_TORT', name: '호피 선글라스', icon: '😎' },
   { id: 'HAT', name: 'Cap', icon: '🧢' },
   { id: 'SAUNA_HAT_FELT', name: '양모 펠트 사우나 모자', icon: '🛖' },
   { id: 'SAUNA_HAT_MUSHROOM', name: '버섯 사우나 모자', icon: '🍄' },

@@ -92,8 +92,6 @@ export function HappyMouth({ mood }: { mood: FaceMood }) {
   });
   if (mood === 'yummy') return <group position={[0, -0.066, 0.014]}>
     <group ref={chew}>{[-1, 1].map(s => <mesh key={s} position={[s * 0.011, 0, 0]} rotation={[0, 0, Math.PI]}><torusGeometry args={[0.011, 0.003, 6, 12, Math.PI]} /><meshBasicMaterial color="#5a2a22" /></mesh>)}</group>
-    {/* Puffed, chewing cheek and a crumb */}
-    <mesh position={[0.07, 0.01, -0.012]} scale={[1, 0.9, 0.6]}><sphereGeometry args={[0.03, 12, 10]} /><meshBasicMaterial color="#ffc2b8" /></mesh>
     <mesh position={[-0.03, -0.015, 0.002]}><sphereGeometry args={[0.005, 6, 5]} /><meshBasicMaterial color="#e9b26a" /></mesh>
   </group>;
   // Full tummy: a contented closed "ω" smile.

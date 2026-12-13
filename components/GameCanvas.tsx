@@ -22,7 +22,8 @@ import { BeachSlope, SeabedCaustics, WATERLINE_R } from './PastelNature';
 import { DistantIslets, GradientSky, PuffyClouds, ShoreWater, StarSparkles } from './PastelNature';
 import { BeachCrabs, SwimTube, ToyFish, ToyFishVariant } from './SeaToys';
 import { PINE_COLORS, SmoothPine, SmoothRoundTree } from './SmoothNature';
-import { BigBlush, HappyEyes, HappyMouth, HeadEmotes, OutfitPoof, SaunaFlush, type EmoteKind, type FaceMood } from './FaceFX';
+import { HappyEyes, HappyMouth, HeadEmotes, OutfitPoof, SaunaFlush, type EmoteKind, type FaceMood } from './FaceFX';
+import { tannedSkin } from '../services/sun';
 import { ThumbBaker } from './ItemThumbs';
 import { paintTentPattern } from './TentLooks';
 import { PICNIC_TABLE_VARIANTS, PicnicTableVariant } from './PicnicTables';
@@ -4281,7 +4282,8 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
     TONE3: '#d79a7a',
     TONE4: '#b87958'
   };
-  const skinColor = skinToneMap[avatar.skinTone] ?? '#ffdecb';
+  const skinColor = tannedSkin(skinToneMap[avatar.skinTone] ?? '#ffdecb', avatar.tan);
+  const glowCheeks = ['happy', 'yummy', 'joy', 'full'].includes(eyeMood ?? '') || (eyeMood === 'bliss' && !flushSpan);
   const blushTexture = useMemo(() => {
     const size = 128;
     const canvas = document.createElement('canvas');
@@ -5139,7 +5141,7 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                 </mesh>
             </group>;
         })()}
-        {avatar.pose === 'EAT' && !mealId?.startsWith('cocktail:') && mealId && !CUP_RECIPES.includes(mealId) && !mealId.startsWith('snack:') && !mealId.startsWith('table:') && <group position={[0, legH + 0.23, 0.46]} scale={1.4}><FoodModel meal={mealId} /></group>}
+        {avatar.pose === 'EAT' && !mealId?.startsWith('cocktail:') && mealId && !CUP_RECIPES.includes(mealId) && !mealId.startsWith('snack:') && !mealId.startsWith('table:') && !mealId.startsWith('tea:') && <group position={[0, legH + 0.23, 0.46]} scale={1.4}><FoodModel meal={mealId} /></group>}
         {/* Drinks stay on the table; you lean in and sip through the straw */}
         {avatar.pose === 'EAT' && mealId && CUP_RECIPES.includes(mealId) && <group position={[0, legH + 0.23, 0.3]} scale={1.5}><FoodModel meal={mealId} /></group>}
         {/* Ukulele held across the body, neck toward the left hand */}
@@ -5227,9 +5229,9 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                    : <ChibiEyes face={avatar.face} blinking={isBlinking} mood={eyeMood === 'excited' ? 'excited' : eyeMood === 'sleepy' ? 'sleepy' : 'default'} />}
                </group>
                {eyeMood === 'happy' || eyeMood === 'yummy' || eyeMood === 'joy' || eyeMood === 'full'
-                 ? <><HappyMouth mood={eyeMood as FaceMood} /><BigBlush /></>
+                 ? <HappyMouth mood={eyeMood as FaceMood} />
                  : <ChibiMouth face={avatar.face} mood={eyeMood === 'excited' ? 'excited' : eyeMood === 'sleepy' || eyeMood === 'sleep' ? 'sleepy' : 'default'} />}
-               {eyeMood === 'bliss' && (flushSpan ? <SaunaFlush span={flushSpan} /> : <BigBlush color="#ff7a8a" />)}
+               {eyeMood === 'bliss' && flushSpan && <SaunaFlush span={flushSpan} />}
                {/* Floating feelings above the head */}
                {!isPartner && (() => {
                  const k: EmoteKind | null = eyeMood === 'yummy' || eyeMood === 'full' ? 'hearts' : eyeMood === 'happy' ? 'notes' : eyeMood === 'excited' || eyeMood === 'joy' ? 'sparkles' : eyeMood === 'bliss' ? 'steam' : null;
@@ -5248,17 +5250,18 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                     <meshBasicMaterial color="#ff9fb0" transparent opacity={0.55} />
                  </mesh>)}
                </group>
-               {avatar.blush !== 'NONE' && (
+               {(avatar.blush !== 'NONE' || glowCheeks) && (
                  // Blush painted on the cheek curvature (a thin spherical patch just outside the head),
-                 // so it never gets cut by the head like a flat disc did.
+                 // so it never gets cut by the head like a flat disc did. Smiles and warm baths just paint it
+                 // a little stronger (separate 3D ovals on top used to look like lumps).
                  <group position={[0, 0, -0.20]}>
                    {[2.15, 0.991].map(phi => <mesh key={phi} renderOrder={2}>
                       <sphereGeometry args={[0.2235, 14, 10, phi - 0.3, 0.6, 1.662 - 0.22, 0.44]} />
                       <meshBasicMaterial
                         map={blushTexture}
-                        color={BLUSH_COLORS[avatar.blush] ?? '#ffb7b2'}
+                        color={glowCheeks ? (eyeMood === 'bliss' ? '#ff7a8a' : avatar.blush !== 'NONE' ? new THREE.Color(BLUSH_COLORS[avatar.blush] ?? '#ffb7b2').lerp(new THREE.Color('#ff7f9c'), 0.35).getStyle() : '#ff9fb5') : BLUSH_COLORS[avatar.blush] ?? '#ffb7b2'}
                         transparent
-                        opacity={0.85}
+                        opacity={glowCheeks ? 1 : 0.85}
                         depthWrite={false}
                         polygonOffset
                         polygonOffsetFactor={-2}
@@ -5266,6 +5269,18 @@ const Player = ({ avatar, playerRef, isPartner = false, moveTarget, setMoveTarge
                    </mesh>)}
                  </group>
                )}
+               {(avatar.accessories.includes('SUNGLASSES') || avatar.accessories.includes('SUNGLASSES_TORT')) && (() => {
+                 const tort = !avatar.accessories.includes('SUNGLASSES');
+                 const frame = tort ? '#7a4a2a' : '#1d1f24';
+                 return <group position={[0, 0.03, 0.055]}>
+                   {[-0.08, 0.08].map(x => <group key={x} position={[x, 0, 0]}>
+                     <mesh><circleGeometry args={[0.05, 28]} /><meshBasicMaterial color={tort ? '#4a3426' : '#262a33'} transparent opacity={0.9} /></mesh>
+                     <mesh position={[-0.016, 0.017, 0.001]} scale={[1, 0.55, 1]}><circleGeometry args={[0.011, 12]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.35} /></mesh>
+                     <mesh position={[0, 0, 0.001]}><ringGeometry args={[0.048, 0.058, 32]} /><meshBasicMaterial color={frame} side={THREE.DoubleSide} /></mesh>
+                   </group>)}
+                   <mesh position={[0, 0.012, 0.001]}><SoftBoxGeometry args={[0.05, 0.008, 0.01]} /><meshBasicMaterial color={frame} /></mesh>
+                 </group>;
+               })()}
                {avatar.accessories.includes('GLASSES') && (
                    <group position={[0, 0.03, 0.05]}>
                        <mesh position={[-0.08, 0, 0]}>
@@ -6030,18 +6045,24 @@ const GameCanvas = ({
     // and it stays for the little cheer when the job is done.
     // Birthday: a white goose flies a cake over once on the player's birthday (set in the island guide).
     const [gooseTarget, setGooseTarget] = useState<[number, number, number] | null>(null);
+    const [gooseLoad, setGooseLoad] = useState<'cake' | 'letter'>('cake');
+    const gooseMailUnread = useRef(false);
+    gooseMailUnread.current = !!gameState.gooseMail?.unread && !isBusy(gameState);
     const [birthdayCheer, setBirthdayCheer] = useState<{ pos: [number, number, number]; text: string } | null>(null);
     useEffect(() => {
         const check = () => {
-            if (gooseTarget || document.body.dataset.visiting || !birthdayToday() || !playerRef.current) return;
+            if (gooseTarget || document.body.dataset.visiting || !playerRef.current) return;
+            const cake = birthdayToday();
+            if (!cake && !gooseMailUnread.current) return;
+            setGooseLoad(cake ? 'cake' : 'letter');
             const p = playerRef.current.position, a = playerRef.current.rotation.y;
             setGooseTarget([p.x + Math.sin(a) * 1.3, 0, p.z + Math.cos(a) * 1.3]);
         };
         const first = window.setTimeout(check, 4000);
-        const every = window.setInterval(check, 60000);
+        const every = window.setInterval(check, 15000);
         window.addEventListener('zc-birthday-set', check);
         return () => { window.clearTimeout(first); window.clearInterval(every); window.removeEventListener('zc-birthday-set', check); };
-    }, [gooseTarget]);
+    }, [gooseTarget, gameState.gooseMail?.unread]);
     const cameraFocus = useMemo<CameraFocus>(() => {
         const cj = gameState.cookingJob;
         if (cj) {
@@ -7224,7 +7245,8 @@ const GameCanvas = ({
                     {!isEditMode && moveTarget && <MoveMarker position={getGroundedPosition(moveTarget)} />}
 
                     <CameraController playerRef={playerRef} controlsRef={controlsRef} isEditMode={isEditMode} interior={interiorTent ? { x: interiorTent.position[0], z: interiorTent.position[2], s: getTentScale(interiorTent.size), fromBack: gameState.avatar.pose === 'SIT' } : null} focus={cameraFocus} dressFocus={dressFocus} editFocus={isEditMode && selectedItemId ? (gameState.placedItems.find((i: GameItem) => i.id === selectedItemId)?.position ?? null) : null} />
-                    {gooseTarget && <GooseDelivery target={gooseTarget} onDone={() => setGooseTarget(null)} onDrop={() => {
+                    {gooseTarget && <GooseDelivery target={gooseTarget} load={gooseLoad} onDone={() => setGooseTarget(null)} onDrop={() => {
+                        if (gooseLoad === 'letter') { setBirthdayCheer({ pos: gooseTarget, text: '💌 흰 기러기가 편지를 가져왔어요!' }); window.setTimeout(() => setBirthdayCheer(null), 5000); setGameState((prev: GameState) => prev.gooseMail ? { ...prev, gooseMail: { ...prev.gooseMail, unread: false } } : prev); window.dispatchEvent(new Event('zc-letter-open')); return; }
                         const bp = GIFT_ITEMS[0];
                         localStorage.setItem('zoey-cake-year', String(new Date().getFullYear()));
                         setGameState((prev: GameState) => ({ ...prev, placedItems: [...prev.placedItems, { ...bp, itemId: bp.id, id: `birthday_cake_${Date.now()}`, position: [gooseTarget[0], 0, gooseTarget[2]], rotation: [0, 0, 0] }] }));

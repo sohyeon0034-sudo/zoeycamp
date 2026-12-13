@@ -16,6 +16,9 @@ import RetreatActivities from './components/RetreatActivities';
 import TableCookPanel from './components/TableCookPanel';
 import { addRest, cancelActivity, findActivity, findCourse, getShells, HERE_STATION, isBusy, startActivity } from './services/timedActivities';
 import { RUN_REWARD, RUN_SECONDS, runSession } from './services/running';
+import { applySunscreen, rollSunDays } from './services/sun';
+import { rollGooseMail } from './services/gooseMail';
+import GooseLetterSheet from './components/GooseLetterSheet';
 import { createActivitySpots, createChristmasDecor, createHealingSpots, createHealingCorner, createOrchardItems, createPalmGroves, createTropicalPlaza, CHRISTMAS_PROP_IDS, missingEssentials, createScentedBaths, STARTER_PANTRY, tidyHomeIsland } from './services/retreatActivities';
 import IslandStories from './components/IslandStories';
 import DuckStory from './components/DuckStory';
@@ -436,6 +439,7 @@ function App() {
   }, [shopVisible]);
   const closeShop = useCallback(() => setShop({ open: false }), []);
   const [toast, setToast] = useState<string | null>(null);
+  const [letterOpen, setLetterOpen] = useState(false);
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 4000); return () => window.clearTimeout(t); }, [toast]);
 
   const openShared = async (text: string) => {
@@ -576,7 +580,7 @@ function App() {
     setRunLeft(0);
     if (finished) {
       const run = { at: Date.now(), seconds: Math.round((Date.now() - runSession.start) / 1000), meters: Math.round(runSession.meters * 10) / 10, path: runSession.path.slice(), island: visiting ?? undefined };
-      setGameState(prev => ({ ...prev, stats: addRest(prev, RUN_REWARD.rest, Date.now()), shells: getShells(prev) + RUN_REWARD.shells, runLog: [...(prev.runLog ?? []), run].slice(-60) }));
+      setGameState(prev => ({ ...prev, stats: addRest(prev, RUN_REWARD.rest, Date.now()), shells: getShells(prev) + RUN_REWARD.shells, runLog: [...(prev.runLog ?? []), run].slice(-60), questCounts: { ...(prev.questCounts ?? {}), 'act:run': (prev.questCounts?.['act:run'] ?? 0) + 1 } }));
       setRunSheet({ open: true, latest: run });
     }
   }, [visiting]);
@@ -590,6 +594,21 @@ function App() {
     }, 500);
     return () => { window.removeEventListener('zc-run-start', start); window.clearInterval(tick); };
   }, [endRun]);
+  // Sunscreen: settle passed days (gentle tan when a day ends without it) and apply from the character menu.
+  useEffect(() => {
+    if (visiting) return;
+    const roll = () => setGameState(prev => rollGooseMail(rollSunDays(prev)));
+    roll();
+    const t = window.setInterval(roll, 60_000);
+    const apply = () => {
+      setGameState(prev => applySunscreen(prev));
+      setToast('🧴 썬크림을 꼼꼼히 발랐어요! 오늘은 햇볕에 타지 않아요.');
+    };
+    window.addEventListener('zc-sunscreen', apply);
+    const letter = () => setLetterOpen(true);
+    window.addEventListener('zc-letter-open', letter);
+    return () => { window.clearInterval(t); window.removeEventListener('zc-sunscreen', apply); window.removeEventListener('zc-letter-open', letter); };
+  }, [visiting]);
   useEffect(() => {
     const bag = () => setBagOpen(true), phone = () => setPhoneSheet('phone');
     window.addEventListener('zc-bag-open', bag); window.addEventListener('zc-phone-open', phone);
@@ -1221,6 +1240,7 @@ function App() {
       <TableCookPanel game={gameState} setGame={setGameState} />
       <BagSheet game={gameState} open={bagOpen} onClose={() => setBagOpen(false)} />
       <RunSheet game={gameState} open={runSheet.open} latest={runSheet.latest} onStart={beginRun} onClose={() => setRunSheet({ open: false, latest: null })} />
+      <GooseLetterSheet game={gameState} setGame={setGameState} open={letterOpen} onClose={() => { setLetterOpen(false); setGameState(prev => prev.gooseMail?.unread ? { ...prev, gooseMail: { ...prev.gooseMail, unread: false } } : prev); }} onToast={setToast} />
       <ProfileSheet game={gameState} setGame={setGameState} open={profileOpen} onClose={() => setProfileOpen(false)} />
       <ShellShop game={gameState} setGame={setGameState} open={shellShopOpen} onClose={() => setShellShopOpen(false)} />
       <PhoneDetox game={gameState} setGame={setGameState} kind={phoneSheet} onClose={() => setPhoneSheet(null)} />

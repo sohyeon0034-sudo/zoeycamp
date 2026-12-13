@@ -428,11 +428,20 @@ function CakeBox() {
   </group>;
 }
 
+/** A sealed envelope with a heart sticker (what the goose brings with a letter). */
+function Envelope() {
+  return <group position={[0, 0.05, 0]} rotation={[-0.25, 0, 0]}>
+    <mesh><boxGeometry args={[0.36, 0.24, 0.02]} /><meshStandardMaterial color="#fffaf0" /></mesh>
+    <mesh position={[0, 0.045, 0.012]} rotation={[0, 0, Math.PI / 4]} scale={[1, 1, 0.1]}><boxGeometry args={[0.18, 0.18, 0.02]} /><meshStandardMaterial color="#f6ead3" /></mesh>
+    <mesh position={[0, -0.01, 0.016]}><circleGeometry args={[0.03, 16]} /><meshStandardMaterial color="#ff7a8a" /></mesh>
+  </group>;
+}
+
 /**
  * A white goose flies in from over the sea carrying a cake box from its beak, sets it down in front of the player,
  * then flies off. `onDrop` fires when the box touches down (the caller places the real cake there).
  */
-export function GooseDelivery({ target, onDrop, onDone }: { target: [number, number, number]; onDrop: () => void; onDone: () => void }) {
+export function GooseDelivery({ target, onDrop, onDone, load = 'cake' }: { target: [number, number, number]; onDrop: () => void; onDone: () => void; load?: 'cake' | 'letter' }) {
   const goose = useRef<THREE.Group>(null);
   const box = useRef<THREE.Group>(null);
   const flap = useRef(1);
@@ -463,7 +472,7 @@ export function GooseDelivery({ target, onDrop, onDone }: { target: [number, num
   });
   return <group>
     <group ref={goose} position={from.toArray()}><group scale={1.1}><Goose flap={flap} /></group></group>
-    <group ref={box}><CakeBox /></group>
+    <group ref={box}>{load === 'letter' ? <Envelope /> : <CakeBox />}</group>
   </group>;
 }
 

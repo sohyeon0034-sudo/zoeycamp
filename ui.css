@@ -623,3 +623,42 @@ button:focus-visible, input:focus-visible { outline:3px solid #6ca98c; outline-o
 .run-log-head span { font-size: 12px; color: var(--rd-faint); }
 .run-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .run-empty { text-align: center; font-size: 13px; color: var(--rd-faint); padding: 18px 0; }
+.pf-icon-row { display: flex; gap: 14px; align-items: center; margin: 2px 0 14px; }
+.pf-icon-now { flex: none; width: 64px; height: 64px; border-radius: 20px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.pf-icons { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-icons > button, .pf-photo { width: 36px; height: 36px; border-radius: 11px; overflow: hidden; outline: 2px solid transparent; outline-offset: 2px; }
+.pf-icons > button.on, .pf-photo.on { outline-color: var(--rd-ink); }
+.pf-photo { display: grid; place-items: center; background: var(--rd-fill); font-size: 17px; cursor: pointer; position: relative; }
+.pf-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* Top bar on narrow screens: items flow onto the next line instead of overlapping.
+   First the settings button drops below (kept on the right), then the shell pill drops under the card. */
+.island-topbar { flex-wrap: wrap; row-gap: 8px; }
+.island-topbar > .island-brand-stack { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.island-topbar > .island-utilities { margin-left: auto; }
+.hud-row { flex-wrap: wrap; row-gap: 8px; max-width: 100%; }
+.profile-card { min-width: 0; max-width: 100%; }
+.profile-body { min-width: 0; }
+.profile-body strong { display: block; max-width: min(46vw, 220px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-sun { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; background: #fff7e8; }
+.pf-sun-dot { flex: none; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,.7); }
+.pf-sun b { display: block; font-size: 13px; color: var(--rd-ink); }
+.pf-sun small { display: block; font-size: 11.5px; color: var(--rd-sub); margin-top: 2px; }
+.gl-tabs { display: flex; gap: 6px; margin: 4px 0 12px; }
+.gl-tabs button { flex: 1; height: 34px; border-radius: 10px; background: var(--rd-fill); color: var(--rd-sub); font-size: 13px; font-weight: 700; }
+.gl-tabs button.on { background: var(--rd-ink); color: #fff; }
+.gl-letter { position: relative; padding: 16px 16px 14px; border-radius: 16px; background: #fffaf0; box-shadow: inset 0 0 0 1px #f1e6cf; }
+.gl-letter small { color: var(--rd-faint); font-size: 11.5px; font-weight: 700; }
+.gl-letter h3 { margin: 4px 64px 8px 0; font-size: 16px; font-weight: 800; color: var(--rd-ink); }
+.gl-letter p { font-size: 14px; line-height: 1.6; color: var(--rd-sub); }
+.gl-stamp { position: absolute; top: 12px; right: 12px; width: 48px; height: 56px; display: grid; place-items: center; font-size: 26px; background: #fff; border-radius: 6px; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #e9c98a; transform: rotate(4deg); }
+.gl-goal { margin: 12px 0; padding: 12px; border-radius: 14px; background: var(--rd-fill); }
+.gl-goal-head { display: flex; justify-content: space-between; font-size: 13px; color: var(--rd-ink); margin-bottom: 6px; }
+.gl-goal small { display: block; margin-top: 8px; font-size: 12px; color: var(--rd-sub); }
+.gl-claim { width: 100%; height: 48px; border-radius: 14px; background: var(--rd-accent); color: #fff; font-weight: 800; font-size: 15px; }
+.gl-claim:disabled { background: var(--rd-fill); color: var(--rd-faint); font-size: 13px; }
+.gl-wait { text-align: center; font-size: 13px; color: var(--rd-sub); padding: 10px 0; }
+.gl-stamps { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; }
+.gl-stamps span { aspect-ratio: 5/6; display: grid; place-items: center; font-size: 20px; border-radius: 6px; background: var(--rd-fill); color: var(--rd-faint); }
+.gl-stamps span.on { background: #fff; box-shadow: 0 0 0 1px #e9c98a; }
+.player-quick .gl-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ff5a5a; margin-left: 3px; vertical-align: top; }

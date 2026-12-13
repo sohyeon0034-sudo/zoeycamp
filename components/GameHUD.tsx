@@ -1,4 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { ProfileIcon } from './FlowerIcon';
+import { sunscreenToday } from '../services/sun';
+import { questProgress } from '../services/gooseMail';
 import { BookOpen, Check, Diamond, Hammer, HelpCircle, Home, Map, Save, Settings, Sun, Video, Volume2, VolumeX, X, ChevronDown, ChevronUp, Smile, Shirt, ShoppingBag } from 'lucide-react';
 import { BirthdayField } from './IslandJourney';
 import { GameState, TimeOfDay, WeatherType } from '../types';
@@ -55,7 +58,7 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
       <div className="island-brand-stack">
       <div className="hud-row">
         <button type="button" className="profile-card" title={`v${__BUILD_STAMP__}`} aria-label="내 이름과 휴식 게이지 보기" onClick={() => window.dispatchEvent(new Event('zc-profile-open'))}>
-          <span className="profile-avatar" aria-hidden="true"><img src={`${import.meta.env.BASE_URL}icons/logo-160.jpg`} alt="" /></span>
+          <span className="profile-avatar" aria-hidden="true"><ProfileIcon icon={game.profileIcon} /></span>
           <span className="profile-body"><strong>{game.ownerName?.trim() ? `${game.ownerName.trim()}의 마이마이섬` : '나의 마이마이섬'}</strong>
             <span className="profile-gauge" role="progressbar" aria-label="휴식" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rest}><i style={{ width: `${rest}%` }} /><em>🌿 휴식 {rest}/100</em></span>
           </span>
@@ -95,6 +98,8 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
             <button type="button" onClick={() => { setDanceOpen(false); window.dispatchEvent(new Event('zc-bag-open')); }}><span aria-hidden="true">🎒</span>가방 보기</button>
             <button type="button" onClick={() => { setDanceOpen(false); window.dispatchEvent(new Event('zc-phone-open')); }}><span aria-hidden="true">📱</span>휴대폰</button>
             <button type="button" disabled={isBusy(game)} onClick={() => { setDanceOpen(false); window.dispatchEvent(new Event('zc-run-start')); }}><span aria-hidden="true">🏃</span>러닝</button>
+            <button type="button" onClick={() => { setDanceOpen(false); window.dispatchEvent(new Event('zc-sunscreen')); }}><span aria-hidden="true">🧴</span>{sunscreenToday(game) ? '발랐어요' : '썬크림'}</button>
+            <button type="button" onClick={() => { setDanceOpen(false); window.dispatchEvent(new Event('zc-letter-open')); }}><span aria-hidden="true">💌</span>편지{(game.gooseMail?.unread || (questProgress(game).done && !game.gooseMail?.claimed)) && <i className="gl-dot" aria-label="새 소식" />}</button>
           </div>
           <p className="emote-title"><Smile size={16} /> 표현하기</p>
           {onUmbrella && <button role="menuitem" onClick={() => { setDanceOpen(false); onUmbrella(); }} aria-pressed={!!game.umbrella}><span aria-hidden="true">☂️</span>{game.umbrella ? '우산 접기' : '우산 쓰기'}</button>}
