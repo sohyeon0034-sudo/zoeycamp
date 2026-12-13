@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-13",
+  "disclosure": {
+    "coupang": "[광고] 이 숍의 일부 상품은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.",
+    "ohouse": "[광고] 이 상품은 오늘의집 큐레이터 활동의 일환으로, 구매 시 이에 따른 일정액의 수수료를 제공받습니다."
+  },
+  "themes": [
+    {
+      "id": "sauna-day",
+      "title": "사우나 데이",
+      "subtitle": "땀 빼고 개운하게",
+      "emoji": "🧖",
+      "sortOrder": 1,
+      "isActive": true
+    },
+    {
+      "id": "bali-trip",
+      "title": "발리 갈 때",
+      "subtitle": "휴양지 느낌 그대로, 빠른 배송으로",
+      "emoji": "🌴",
+      "sortOrder": 2,
+      "isActive": true
+    }
+  ],
+  "items": [
+    {
+      "id": "sauna-hat-01",
+      "name": "여기에 실제 상품명",
+      "imageUrl": "여기에 상품 이미지 주소",
+      "toyItemId": "toy-sauna-hat-01",
+      "merchant": "coupang",
+      "affiliateUrl": "여기에 쿠팡 파트너스 링크 그대로",
+      "comment": "여기에 한 줄 코멘트",
+      "themeIds": ["sauna-day"],
+      "sortOrder": 1,
+      "isActive": false,
+      "updatedAt": "2026-12-13"
+    },
+    {
+      "id": "sauna-hat-02",
+      "name": "여기에 실제 상품명",
+      "imageUrl": "여기에 상품 이미지 주소",
+      "toyItemId": "toy-sauna-hat-02",
+      "merchant": "coupang",
+      "affiliateUrl": "여기에 쿠팡 파트너스 링크 그대로",
+      "comment": "여기에 한 줄 코멘트",
+      "themeIds": ["sauna-day"],
+      "sortOrder": 2,
+      "isActive": false,
+      "updatedAt": "2026-12-13"
+    },
+    {
+      "id": "sauna-hat-03",
+      "name": "여기에 실제 상품명",
+      "imageUrl": "여기에 상품 이미지 주소",
+      "toyItemId": "toy-sauna-hat-03",
+      "merchant": "coupang",
+      "affiliateUrl": "여기에 쿠팡 파트너스 링크 그대로",
+      "comment": "여기에 한 줄 코멘트",
+      "themeIds": ["sauna-day"],
+      "sortOrder": 3,
+      "isActive": false,
+      "updatedAt": "2026-12-13"
+    }
+  ]
+}
