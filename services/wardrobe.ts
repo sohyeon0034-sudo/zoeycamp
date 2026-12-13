@@ -10,7 +10,7 @@ export const TOPS: TopDef[] = [
   { id: 'tee_pink', name: '핑크 반팔 티', icon: '🩷', color: '#ffc2d4', style: 'tee' },
   { id: 'tee_stripe', name: '마린 줄무늬 티', icon: '⚓', color: '#ffffff', style: 'tee', print: 'stripe' },
   { id: 'crop_blue_floral', name: '파란 꽃 크롭티', icon: '💙', color: '#5b8fe0', style: 'crop', print: 'blue_floral', trim: '#4a7bd0' },
-  { id: 'tank_brown', name: '브라운 나시', icon: '🤎', color: '#8a5a3c', style: 'tank' },
+  { id: 'tank_brown', name: '브라운 나시', icon: '🤎', color: '#a0714f', style: 'tank' },
   { id: 'tank_green', name: '풀색 나시', icon: '💚', color: '#7cc35a', style: 'tank' },
   { id: 'tank_black', name: '블랙 나시', icon: '🖤', color: '#2b2b2e', style: 'tank' },
   { id: 'blouse_white', name: '흰 오프숄더 블라우스', icon: '🤍', color: '#fbf8f2', style: 'blouse' },

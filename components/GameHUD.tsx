@@ -48,7 +48,7 @@ export default function GameHUD({ game, editing, weatherOpen, musicOpen, musicOn
   const nav = [
     { label: '홈', emoji: <Home size={23} strokeWidth={1.9} />, action: onLife, active: !editing && !dressOpen },
     { label: '섬꾸미기', emoji: <Hammer size={23} strokeWidth={1.9} />, action: onBuild, active: editing },
-    ...(onDress && !visiting ? [{ label: '옷장', emoji: <Shirt size={23} strokeWidth={1.9} />, action: onDress, active: dressOpen }] : []),
+    ...(onDress ? [{ label: '옷장', emoji: <Shirt size={23} strokeWidth={1.9} />, action: onDress, active: dressOpen }] : []),
     { label: '스토리', emoji: <BookOpen size={23} strokeWidth={1.9} />, action: onStory },
   ];
   const statsBlock = statsOpen ? <div className="island-needs" role="group" aria-label="캐릭터 상태">

@@ -97,7 +97,7 @@ export function MixOutfit({ top, bottom, skin, legMode, w, h, d, legH, layer = f
       {[0.06, 0, -0.06].map(y => <mesh key={y} position={[0.025, topY + y, d / 2 + 0.024]}><sphereGeometry args={[0.009, 8, 6]} /><meshToonMaterial color={T.trim ?? '#ffffff'} /></mesh>)}
     </> : crop
       ? <mesh><BodyShellGeometry w={w} h={h} d={d} y0={h / 2 - topH} y1={h / 2} mw={0.015} md={0.02} /><meshToonMaterial color={topMap ? '#ffffff' : T.color} map={topMap} /></mesh>
-      : <mesh><BodyShellGeometry w={w} h={h} d={d} y0={-h / 2 + 0.012} y1={h / 2} mw={0.015} md={0.02} /><meshToonMaterial color={topMap ? '#ffffff' : T.color} map={topMap} /></mesh>}
+      : <mesh><BodyShellGeometry w={w} h={h} d={d} y0={-h / 2 + 0.012} y1={T.style === 'tank' ? h / 2 - 0.045 : h / 2} mw={0.015} md={0.02} /><meshToonMaterial color={topMap ? '#ffffff' : T.color} map={topMap} /></mesh>}
     {/* Rounded shoulder line: a soft yoke across the top so the torso flows into the sleeves instead of a boxy corner */}
     {T.style === 'cardigan' && <mesh position={[0, h / 2 - 0.05, T.style === 'cardigan' ? -0.02 : 0]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, (d + 0.04) / 0.11]}><capsuleGeometry args={[0.055, w - 0.07, 6, 16]} /><meshToonMaterial color={topMap ? (T.print === 'stripe' ? '#ffffff' : T.color) : T.color} /></mesh>}
     {T.style === 'runvest' && <>
@@ -111,8 +111,8 @@ export function MixOutfit({ top, bottom, skin, legMode, w, h, d, legH, layer = f
       <mesh position={[0, 0.05, d / 2 + 0.04]}><boxGeometry args={[0.12, 0.012, 0.008]} /><meshToonMaterial color={T.trim ?? '#ffffff'} /></mesh>
       <mesh position={[0, -0.02, -d / 2 - 0.02]}><SoftBoxGeometry args={[w - 0.04, h * 0.6, 0.04]} /><meshToonMaterial color={T.color} /></mesh>
     </>}
-    {T.style === 'tank' && [-1, 1].map(s => <mesh key={s} position={[s * (w / 2 - 0.07), h / 2 - 0.02, 0]}><SoftBoxGeometry args={[0.05, 0.07, d + 0.05]} /><meshToonMaterial color={T.color} /></mesh>)}
-    {T.style === 'tank' && [-0.08, -0.04, 0, 0.04, 0.08].map(x => <mesh key={x} position={[x, 0.02, d / 2 + 0.021]}><boxGeometry args={[0.004, h - 0.14, 0.003]} /><meshToonMaterial color={new THREE.Color(T.color).multiplyScalar(0.88).getStyle()} /></mesh>)}
+    {/* Tank: the body stops below the collarbone and two thin rounded straps go over the shoulders (no ribs: they read as a box). */}
+    {T.style === 'tank' && [-1, 1].map(s => <mesh key={s} position={[s * (w / 2 - 0.085), h / 2 - 0.03, 0]} rotation={[Math.PI / 2, 0, 0]}><capsuleGeometry args={[0.016, d - 0.01, 4, 10]} /><meshToonMaterial color={T.color} /></mesh>)}
     {(T.style === 'tee' || T.style === 'crop' || T.style === 'runvest') && <TeeCollar h={h} rim={T.print === 'stripe' ? '#2b4a8a' : new THREE.Color(T.color).multiplyScalar(0.92).getStyle()} />}
     {T.style === 'blouse' && <>
       <mesh position={[0, h / 2 - 0.09, 0]}><SoftBoxGeometry args={[w + 0.09, 0.08, d + 0.09]} /><meshToonMaterial color={T.color} /></mesh>
