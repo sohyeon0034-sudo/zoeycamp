@@ -1368,10 +1368,10 @@ TIMED_ACTIVITIES.push({
   pose: 'VOLLEY',
   verb: '비치발리볼',
   storyEvent: 'volleyed',
-  courses: [{ id: 'rally', name: '랠리 이어가기', icon: '🏐', seconds: 12, motion: '언더! 토스! 스파이크!', description: '친구와 랠리 · 휴식 +10' }],
+  courses: [{ id: 'rally', name: '덕덕이와 랠리', icon: '🏐', seconds: 12, motion: '꽥! 덕덕이가 헤딩으로 받아요', description: '덕덕이와 랠리 · 휴식 +10' }],
   placeAvatar: station => local(station, 0, -1.7, 0),
   returnAvatar: station => inFront(station, -3.4),
-  complete: (prev, _c, _s, roll, now) => ({ patch: { stats: addRest(prev, 10, now) }, message: `🏐 랠리 ${8 + Math.floor(roll * 15)}번 성공! 모래 위에서 신나게 · 휴식 +10` }),
+  complete: (prev, _c, _s, roll, now) => ({ patch: { stats: addRest(prev, 10, now) }, message: `🏐 덕덕이와 랠리 ${8 + Math.floor(roll * 15)}번 성공! 꽥꽥, 모래 위에서 신나게 · 휴식 +10` }),
 });
 
 export const KITES = [

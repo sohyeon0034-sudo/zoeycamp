@@ -263,6 +263,78 @@ export function VolleyballCourt({ active }: { active: boolean }) {
     <mesh position={[0, 1.38, 0]}><boxGeometry args={[3.7, 0.36, 0.01]} /><meshStandardMaterial color="#ffffff" transparent opacity={0.35} wireframe /></mesh>
     <mesh position={[0, 1.57, 0]}><boxGeometry args={[3.7, 0.05, 0.02]} /><meshStandardMaterial color="#ffffff" /></mesh>
     <mesh ref={ball} position={[0.9, 0.11, -2.3]} castShadow><sphereGeometry args={[0.11, 14, 10]} /><meshStandardMaterial color="#fff6d8" /></mesh>
+    {active && <DuckBuddy />}
+  </group>;
+}
+
+const DUCK = { body: '#ffd84d', head: '#ffe066', wing: '#ffcc2e', beak: '#ff9a2e', bow: '#e8434f', knot: '#c22f3c', cheek: '#ffb1a8', eye: '#2b2118' };
+
+/**
+ * 덕덕이 (the island's duck MC from the story scenes) as a little clay buddy on the far side of the net.
+ * Only there while a rally is on: pops in, sidesteps under the ball, and sends it back over the net,
+ * a jumping header on one rally and a wing bump on the next, with a quack (beak opens) and a happy wiggle.
+ * About 20 small meshes, mounted only during play.
+ */
+function DuckBuddy() {
+  const root = useRef<THREE.Group>(null);
+  const hop = useRef<THREE.Group>(null);
+  const head = useRef<THREE.Group>(null);
+  const wingL = useRef<THREE.Group>(null);
+  const wingR = useRef<THREE.Group>(null);
+  const lowerBeak = useRef<THREE.Group>(null);
+  const born = useRef(-1);
+  useFrame(({ clock }) => {
+    if (!root.current || !hop.current) return;
+    const t = clock.elapsedTime;
+    if (born.current < 0) born.current = t;
+    const pop = Math.min(1, (t - born.current) / 0.35);
+    // The ball reaches this side at the middle of each cycle (see VolleyballCourt).
+    const p = (t % VOLLEY_CYCLE) / VOLLEY_CYCLE;
+    const header = Math.floor(t / VOLLEY_CYCLE) % 2 === 0;
+    const near = Math.max(0, 1 - Math.abs(p - 0.5) / 0.14); // 0 → 1 at contact
+    const crouch = p > 0.34 && p < 0.44 ? Math.sin(((p - 0.34) / 0.1) * Math.PI) : 0;
+    const jump = header ? Math.sin(Math.min(1, near) * Math.PI / 2) * 0.3 : near * 0.08;
+    root.current.position.x = Math.sin(p * Math.PI * 2) * 0.3; // stays under the ball
+    root.current.scale.setScalar(0.001 + pop * (1 + Math.sin(pop * Math.PI) * 0.18));
+    hop.current.position.y = jump;
+    hop.current.scale.set(1 + crouch * 0.12, 1 - crouch * 0.16 + jump * 0.25, 1 + crouch * 0.12);
+    hop.current.rotation.z = near > 0 ? 0 : Math.sin(t * 7) * 0.07; // waddle while waiting
+    if (head.current) head.current.rotation.x = header ? -near * 0.45 : Math.sin(t * 3) * 0.06;
+    const flap = Math.sin(t * 9) * 0.15;
+    // Wings hang out a little and flap; arms-up on a header, one big wing bump on the other rallies.
+    if (wingL.current) wingL.current.rotation.z = -0.25 - flap - (header ? near * 0.9 : 0);
+    if (wingR.current) wingR.current.rotation.z = 0.25 + flap + (header ? near * 0.9 : near * 2.1);
+    if (lowerBeak.current) lowerBeak.current.rotation.x = near > 0.4 ? 0.5 : 0.05;
+  });
+  return <group ref={root} position={[0, 0, 2.15]} rotation={[0, Math.PI, 0]}>
+    <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.24, 18]} /><meshBasicMaterial color="#000000" transparent opacity={0.12} depthWrite={false} /></mesh>
+    <group ref={hop}>
+      {[-1, 1].map(s => <mesh key={s} position={[s * 0.1, 0.03, 0.06]} scale={[1, 0.45, 1.4]}><sphereGeometry args={[0.07, 12, 8]} /><meshStandardMaterial color={DUCK.beak} roughness={0.55} /></mesh>)}
+      <mesh position={[0, 0.27, 0]} scale={[1, 0.88, 0.95]} castShadow><sphereGeometry args={[0.25, 22, 16]} /><meshStandardMaterial color={DUCK.body} roughness={0.5} /></mesh>
+      <mesh position={[0, 0.3, -0.24]} rotation={[-0.9, 0, 0]}><coneGeometry args={[0.08, 0.16, 12]} /><meshStandardMaterial color={DUCK.body} roughness={0.5} /></mesh>
+      {[[-1, wingL], [1, wingR]].map(([s, ref]) => <group key={s as number} ref={ref as React.RefObject<THREE.Group>} position={[(s as number) * 0.22, 0.34, -0.01]}>
+        <mesh position={[(s as number) * 0.05, -0.08, 0]} scale={[0.45, 1, 0.8]}><sphereGeometry args={[0.13, 14, 10]} /><meshStandardMaterial color={DUCK.wing} roughness={0.5} /></mesh>
+      </group>)}
+      {/* Red bow tie at the neck */}
+      <group position={[0, 0.45, 0.19]}>
+        {[-1, 1].map(s => <mesh key={s} position={[s * 0.05, 0, 0]} rotation={[0, 0, s * Math.PI / 2]}><coneGeometry args={[0.045, 0.08, 4]} /><meshStandardMaterial color={DUCK.bow} roughness={0.45} /></mesh>)}
+        <mesh><sphereGeometry args={[0.025, 10, 8]} /><meshStandardMaterial color={DUCK.knot} roughness={0.45} /></mesh>
+      </group>
+      <group ref={head} position={[0, 0.6, 0.03]}>
+        <mesh castShadow><sphereGeometry args={[0.19, 22, 16]} /><meshStandardMaterial color={DUCK.head} roughness={0.5} /></mesh>
+        <mesh position={[0.02, 0.2, -0.02]} rotation={[0, 0, -0.5]}><coneGeometry args={[0.035, 0.1, 10]} /><meshStandardMaterial color={DUCK.body} roughness={0.5} /></mesh>
+        {/* Beak: upper half stays, lower half opens for a quack */}
+        <mesh position={[0, -0.02, 0.17]} scale={[1.25, 0.42, 1]}><sphereGeometry args={[0.08, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color={DUCK.beak} roughness={0.5} side={THREE.DoubleSide} /></mesh>
+        <group ref={lowerBeak} position={[0, -0.025, 0.14]}>
+          <mesh position={[0, 0, 0.03]} scale={[1.15, 0.35, 0.95]}><sphereGeometry args={[0.075, 14, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} /><meshStandardMaterial color="#f08a22" roughness={0.5} side={THREE.DoubleSide} /></mesh>
+        </group>
+        {[-1, 1].map(s => <group key={s}>
+          <mesh position={[s * 0.07, 0.05, 0.16]}><sphereGeometry args={[0.026, 10, 8]} /><meshBasicMaterial color={DUCK.eye} /></mesh>
+          <mesh position={[s * 0.07 + 0.008, 0.062, 0.182]}><sphereGeometry args={[0.008, 6, 5]} /><meshBasicMaterial color="#ffffff" /></mesh>
+          <mesh position={[s * 0.12, -0.03, 0.13]} scale={[1, 0.7, 0.4]}><sphereGeometry args={[0.035, 10, 8]} /><meshStandardMaterial color={DUCK.cheek} roughness={0.6} transparent opacity={0.85} /></mesh>
+        </group>)}
+      </group>
+    </group>
   </group>;
 }
 
